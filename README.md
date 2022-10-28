@@ -1,5 +1,14 @@
 # 3D-Product-Tracking-WA
 This repository will serve as a client web application to track products in three dimensions, such as warehouses using RFID technology.
+
+
+
+
+![image](https://user-images.githubusercontent.com/19861956/198682979-a1b066cc-1e94-4ee2-bb68-b30936853e79.jpeg)
+
+
+
+
 # ASP .NET Core Project Template
 ASP .NET Core Project Template for GSA FM IT team.  Every one should be able to use this templae to build a ASP .NET Core web app with PostgreSQL database and beautifully looking U.S. Web Deisgn Standard UI. 
 
