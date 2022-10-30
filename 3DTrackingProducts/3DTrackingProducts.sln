@@ -5,7 +5,7 @@ VisualStudioVersion = 25.0.1703.8
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "3DTrackingProducts", "3DTrackingProducts\3DTrackingProducts.csproj", "{563ABF0F-0DE7-4BD5-95D5-F35695622FA1}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "3DTrackingProducts.Api", "3DTrackingProducts.Api\3DTrackingProducts.Api.csproj", "{3D98C237-C5CA-434F-8C31-649397310433}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "3DTrackingProducts.Api", "3DTrackingProducts.Api\3DTrackingProducts.Api.csproj", "{A40A5F61-08B6-4C83-9E30-2FFD0719AFC1}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -17,10 +17,10 @@ Global
 		{563ABF0F-0DE7-4BD5-95D5-F35695622FA1}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{563ABF0F-0DE7-4BD5-95D5-F35695622FA1}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{563ABF0F-0DE7-4BD5-95D5-F35695622FA1}.Release|Any CPU.Build.0 = Release|Any CPU
-		{3D98C237-C5CA-434F-8C31-649397310433}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{3D98C237-C5CA-434F-8C31-649397310433}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{3D98C237-C5CA-434F-8C31-649397310433}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{3D98C237-C5CA-434F-8C31-649397310433}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A40A5F61-08B6-4C83-9E30-2FFD0719AFC1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A40A5F61-08B6-4C83-9E30-2FFD0719AFC1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A40A5F61-08B6-4C83-9E30-2FFD0719AFC1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A40A5F61-08B6-4C83-9E30-2FFD0719AFC1}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
