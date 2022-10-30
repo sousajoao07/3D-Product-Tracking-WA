@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "dgSpecHash": "Oft2jbjuXySeZKPStk4UC+DpgThEBcZtYf7RB0hUTS+GQnB88E2AcjHG6Fx9nJcM8kpCGxvYwkX1YYm4bJu8NQ==",
+  "success": true,
+  "projectFilePath": "/Users/joaosousa/Desktop/Dissertação/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProjects.Api/3DTrackingProjects.Api.csproj",
+  "expectedPackageFiles": [
+    "/Users/joaosousa/.nuget/packages/microsoft.extensions.apidescription.server/3.0.0/microsoft.extensions.apidescription.server.3.0.0.nupkg.sha512",
+    "/Users/joaosousa/.nuget/packages/microsoft.openapi/1.2.3/microsoft.openapi.1.2.3.nupkg.sha512",
+    "/Users/joaosousa/.nuget/packages/swashbuckle.aspnetcore/6.2.3/swashbuckle.aspnetcore.6.2.3.nupkg.sha512",
+    "/Users/joaosousa/.nuget/packages/swashbuckle.aspnetcore.swagger/6.2.3/swashbuckle.aspnetcore.swagger.6.2.3.nupkg.sha512",
+    "/Users/joaosousa/.nuget/packages/swashbuckle.aspnetcore.swaggergen/6.2.3/swashbuckle.aspnetcore.swaggergen.6.2.3.nupkg.sha512",
+    "/Users/joaosousa/.nuget/packages/swashbuckle.aspnetcore.swaggerui/6.2.3/swashbuckle.aspnetcore.swaggerui.6.2.3.nupkg.sha512"
+  ],
+  "logs": []
+}
