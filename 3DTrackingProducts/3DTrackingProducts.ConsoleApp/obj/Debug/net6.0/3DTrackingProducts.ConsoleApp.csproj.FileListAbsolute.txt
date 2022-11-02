@@ -1,0 +1,15 @@
+/Users/joaosousa/Desktop/Dissertação/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.ConsoleApp/bin/Debug/net6.0/3DTrackingProducts.ConsoleApp
+/Users/joaosousa/Desktop/Dissertação/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.ConsoleApp/bin/Debug/net6.0/3DTrackingProducts.ConsoleApp.deps.json
+/Users/joaosousa/Desktop/Dissertação/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.ConsoleApp/bin/Debug/net6.0/3DTrackingProducts.ConsoleApp.runtimeconfig.json
+/Users/joaosousa/Desktop/Dissertação/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.ConsoleApp/bin/Debug/net6.0/3DTrackingProducts.ConsoleApp.dll
+/Users/joaosousa/Desktop/Dissertação/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.ConsoleApp/bin/Debug/net6.0/3DTrackingProducts.ConsoleApp.pdb
+/Users/joaosousa/Desktop/Dissertação/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.ConsoleApp/obj/Debug/net6.0/3DTrackingProducts.ConsoleApp.csproj.AssemblyReference.cache
+/Users/joaosousa/Desktop/Dissertação/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.ConsoleApp/obj/Debug/net6.0/3DTrackingProducts.ConsoleApp.GeneratedMSBuildEditorConfig.editorconfig
+/Users/joaosousa/Desktop/Dissertação/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.ConsoleApp/obj/Debug/net6.0/3DTrackingProducts.ConsoleApp.AssemblyInfoInputs.cache
+/Users/joaosousa/Desktop/Dissertação/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.ConsoleApp/obj/Debug/net6.0/3DTrackingProducts.ConsoleApp.AssemblyInfo.cs
+/Users/joaosousa/Desktop/Dissertação/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.ConsoleApp/obj/Debug/net6.0/3DTrackingProducts.ConsoleApp.csproj.CoreCompileInputs.cache
+/Users/joaosousa/Desktop/Dissertação/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.ConsoleApp/obj/Debug/net6.0/3DTrackingProducts.ConsoleApp.dll
+/Users/joaosousa/Desktop/Dissertação/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.ConsoleApp/obj/Debug/net6.0/refint/3DTrackingProducts.ConsoleApp.dll
+/Users/joaosousa/Desktop/Dissertação/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.ConsoleApp/obj/Debug/net6.0/3DTrackingProducts.ConsoleApp.pdb
+/Users/joaosousa/Desktop/Dissertação/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.ConsoleApp/obj/Debug/net6.0/3DTrackingProducts.ConsoleApp.genruntimeconfig.cache
+/Users/joaosousa/Desktop/Dissertação/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.ConsoleApp/obj/Debug/net6.0/ref/3DTrackingProducts.ConsoleApp.dll
