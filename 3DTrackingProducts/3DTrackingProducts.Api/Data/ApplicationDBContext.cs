@@ -5,10 +5,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace _3DTrackingProducts.Api.Data
 {
-    public class AppDBContext : IdentityDbContext<User, Role, Guid>
+    public class ApplicationDBContext : IdentityDbContext<User, Role, Guid>
     {
 
-        public AppDBContext(DbContextOptions<AppDBContext> options)
+        public ApplicationDBContext(DbContextOptions<ApplicationDBContext> options)
             : base(options)
         { }
 
