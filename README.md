@@ -9,6 +9,7 @@ This repository will serve as a client web application to track products in thre
 
 ## Setup Project
 ### Create appsettings.json:
+```
 {
   "ConnectionStrings": {
     "DefaultConnection": "Server=localhost,1433;Database=3D_TP_Test;User ID=sa;Password=WebapiCalendar#.2022" //example
@@ -21,6 +22,8 @@ This repository will serve as a client web application to track products in thre
   },
   "AllowedHosts": "*"
 }
+```
+
 
 ### Setup Database
  - dotnet ef update database
