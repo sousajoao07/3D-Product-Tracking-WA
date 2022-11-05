@@ -26,11 +26,11 @@ This repository will serve as a client web application to track products in thre
 
 
 ### Setup Database
- - dotnet ef update database
+ - dotnet ef database update
 
 ### Add Migration
  - dotnet ef migrations add [migration_name]
- - dotnet ef update database
+ - dotnet ef database update
 
 
 # ASP .NET Core Project Template
