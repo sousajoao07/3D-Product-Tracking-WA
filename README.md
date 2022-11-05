@@ -7,6 +7,27 @@ This repository will serve as a client web application to track products in thre
 ![image](https://user-images.githubusercontent.com/19861956/198682979-a1b066cc-1e94-4ee2-bb68-b30936853e79.jpeg)
 
 
+##Setup Project
+###Create appsettings.json:
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=localhost,1433;Database=3D_TP_Test;User ID=sa;Password=WebapiCalendar#.2022" //example
+  },
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "AllowedHosts": "*"
+}
+
+###Setup Database
+ - dotnet ef update database
+
+###Add Migration
+ - dotnet ef migrations add [migration_name]
+ - dotnet ef update database
 
 
 # ASP .NET Core Project Template
