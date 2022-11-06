@@ -10,7 +10,7 @@ using _3DTrackingProducts.Api.Data;
 
 namespace _3DTrackingProducts.Api.Migrations
 {
-    [DbContext(typeof(ApplicationDBContext))]
+    [DbContext(typeof(ApplicationDbContext))]
     partial class ApplicationDBContextModelSnapshot : ModelSnapshot
     {
         protected override void BuildModel(ModelBuilder modelBuilder)
@@ -48,6 +48,22 @@ namespace _3DTrackingProducts.Api.Migrations
                         .HasFilter("[NormalizedName] IS NOT NULL");
 
                     b.ToTable("AspNetRoles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("15c86f2f-7c05-4590-b7bb-1337c0055db9"),
+                            ConcurrencyStamp = "7cc70d78-1ebf-46cc-9671-7f0d76a583d4",
+                            Name = "Administrator",
+                            NormalizedName = "ADMINISTRATOR"
+                        },
+                        new
+                        {
+                            Id = new Guid("d4e1506b-76f9-4774-b6d1-3a57ddb47f32"),
+                            ConcurrencyStamp = "fc323545-de0a-4477-a41d-7608f1d9d339",
+                            Name = "Client",
+                            NormalizedName = "CLIENT"
+                        });
                 });
 
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.Identity.User", b =>
@@ -71,11 +87,9 @@ namespace _3DTrackingProducts.Api.Migrations
                         .HasColumnType("bit");
 
                     b.Property<string>("FirstName")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("LastName")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("LockoutEnabled")
@@ -122,6 +136,22 @@ namespace _3DTrackingProducts.Api.Migrations
                         .HasFilter("[NormalizedUserName] IS NOT NULL");
 
                     b.ToTable("AspNetUsers", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("466e1dc3-3ca3-442f-a8b2-a477a935bc52"),
+                            AccessFailedCount = 0,
+                            ConcurrencyStamp = "3c0ebe19-a50d-4322-9bb2-2ad7714282e9",
+                            Email = "admin@email.pt",
+                            EmailConfirmed = false,
+                            LockoutEnabled = false,
+                            NormalizedEmail = "ADMIN@EMAIL.PT",
+                            PasswordHash = "AQAAAAEAACcQAAAAECAI2XUZaChataN12ZZLqsDm9dtM68THAT33IBy/B99A8rDYWOvU6FsAkuMJMVhlUw==",
+                            PhoneNumberConfirmed = false,
+                            TwoFactorEnabled = false,
+                            UserName = "admin@email.pt"
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -206,6 +236,13 @@ namespace _3DTrackingProducts.Api.Migrations
                     b.HasIndex("RoleId");
 
                     b.ToTable("AspNetUserRoles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            UserId = new Guid("466e1dc3-3ca3-442f-a8b2-a477a935bc52"),
+                            RoleId = new Guid("15c86f2f-7c05-4590-b7bb-1337c0055db9")
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>

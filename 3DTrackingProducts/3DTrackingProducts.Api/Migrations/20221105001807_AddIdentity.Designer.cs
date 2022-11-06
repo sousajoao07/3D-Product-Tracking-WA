@@ -11,7 +11,7 @@ using _3DTrackingProducts.Api.Data;
 
 namespace _3DTrackingProducts.Api.Migrations
 {
-    [DbContext(typeof(ApplicationDBContext))]
+    [DbContext(typeof(ApplicationDbContext))]
     [Migration("20221105001807_AddIdentity")]
     partial class AddIdentity
     {

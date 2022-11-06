@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Reflection.Emit;
 using _3DTrackingProducts.Api.Models.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -6,10 +7,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace _3DTrackingProducts.Api.Data
 {
-    public class ApplicationDBContext : IdentityDbContext<User, Role, Guid>
+    public class ApplicationDbContext : IdentityDbContext<User, Role, Guid>
     {
 
-        public ApplicationDBContext(DbContextOptions<ApplicationDBContext> options)
+        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
             : base(options)
         { }
 
@@ -23,41 +24,39 @@ namespace _3DTrackingProducts.Api.Data
                 b.Property(u => u.LastName).IsRequired(false);
             });
 
-            this.SeedUsers(builder);
-            this.SeedUserRoles(builder);
-        }
-
-
-        private void SeedUsers(ModelBuilder builder)
-        {
-            User user = new User()
+            builder.Entity<Role>().HasData(new Role
             {
-                Id = Guid.Parse("b74ddd14-6340-4840-95c2-db12554843e5"),
-                UserName = "Admin",
-                Email = "admin@email.com",
-                LockoutEnabled = false
+                Id = Guid.Parse("15c86f2f-7c05-4590-b7bb-1337c0055db9"),
+                Name = "Administrator",
+                NormalizedName = "Administrator".ToUpper(),
+
+            });
+
+            builder.Entity<Role>().HasData(new Role
+            {
+                Id = Guid.Parse("d4e1506b-76f9-4774-b6d1-3a57ddb47f32"),
+                Name = "Client",
+                NormalizedName = "Client".ToUpper()
+            });
+
+            var adminUser = new User
+            {
+                Id = Guid.Parse("466e1dc3-3ca3-442f-a8b2-a477a935bc52"),
+                UserName = "admin@email.pt",
+                Email = "admin@email.pt",
+                NormalizedEmail = "admin@email.pt".ToUpper()
             };
+            var passwordHasher = new PasswordHasher<User>();
+            adminUser.PasswordHash = passwordHasher.HashPassword(adminUser, "Admin#.2022");
 
-            PasswordHasher<User> passwordHasher = new PasswordHasher<User>();
-            passwordHasher.HashPassword(user, "Admin#.123");
+            builder.Entity<User>().HasData(adminUser);
 
-            builder.Entity<User>().HasData(user);
-        }
-
-        private void SeedRoles(ModelBuilder builder)
-        {
-            builder.Entity<IdentityRole>().HasData(
-                new IdentityRole() { Id = "fab4fac1-c546-41de-aebc-a14da6895711", Name = "Admin", ConcurrencyStamp = "1", NormalizedName = "Admin".ToUpper() },
-                new IdentityRole() { Id = "c7b013f0-5201-4317-abd8-c211f91b7330", Name = "Client", ConcurrencyStamp = "2", NormalizedName = "Client".ToUpper() }
-                );
-        }
-
-        private void SeedUserRoles(ModelBuilder builder)
-        {
-            builder.Entity<IdentityUserRole<string>>().HasData(
-                new IdentityUserRole<string>() { RoleId = "fab4fac1-c546-41de-aebc-a14da6895711", UserId = "b74ddd14-6340-4840-95c2-db12554843e5" }
-                );
-        }
+            builder.Entity<IdentityUserRole<Guid>>().HasData(new IdentityUserRole<Guid>
+            {
+                RoleId = Guid.Parse("15c86f2f-7c05-4590-b7bb-1337c0055db9"),
+                UserId = Guid.Parse("466e1dc3-3ca3-442f-a8b2-a477a935bc52")
+            });
+        }       
     }
 }
 
