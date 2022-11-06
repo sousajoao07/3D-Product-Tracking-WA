@@ -77,10 +77,48 @@ namespace _3DTrackingProducts.Api.Controllers.Identity
             return BadRequest("Email or password incorrect.");
         }
 
-        [HttpDelete]
 
+        [HttpPost("user/{userEmail}/role")]
+        public async Task<IActionResult> AddUserToRole(string userEmail, [FromBody] string roleName)
+        {
+            var user = _userManager.Users.SingleOrDefault(u => u.UserName == userEmail);
+            if (user is null)
+            {
+                return NotFound("User not found");
+            }
 
+            var result = await _userManager.AddToRoleAsync(user, roleName);
 
+            if (result.Succeeded)
+            {
+                return Ok();
+            }
+
+            return Problem(result.Errors.First().Description, null, 500);
+        }
+
+        [HttpPost("roles")]
+        public async Task<IActionResult> CreateRole(string roleName)
+        {
+            if (string.IsNullOrWhiteSpace(roleName))
+            {
+                return BadRequest("Role name should be provided.");
+            }
+
+            var newRole = new Role
+            {
+                Name = roleName
+            };
+
+            var roleResult = await _roleManager.CreateAsync(newRole);
+
+            if (roleResult.Succeeded)
+            {
+                return Ok();
+            }
+
+            return Problem(roleResult.Errors.First().Description, null, 500);
+        }
 
         private string GenerateJwt(User user, IList<string> roles)
         {
