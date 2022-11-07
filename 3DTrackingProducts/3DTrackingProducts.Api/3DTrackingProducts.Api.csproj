@@ -26,7 +26,6 @@
     <None Remove="Microsoft.EntityFrameworkCore.Design" />
   </ItemGroup>
   <ItemGroup>
-    <Folder Include="Models\" />
     <Folder Include="Models\Identity\" />
     <Folder Include="Data\" />
   </ItemGroup>
