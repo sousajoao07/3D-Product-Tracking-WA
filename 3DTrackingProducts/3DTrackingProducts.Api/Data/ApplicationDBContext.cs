@@ -10,8 +10,8 @@ namespace _3DTrackingProducts.Api.Data
 {
     public class ApplicationDbContext : IdentityDbContext<User, Role, Guid>
     {
-        public DbSet<Tag> Tags { get; set; }
-        public DbSet<Log> Logs { get; set; }
+        public DbSet<Log> Logs;
+        public DbSet<Tag> Tags;
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
             : base(options)
         { }

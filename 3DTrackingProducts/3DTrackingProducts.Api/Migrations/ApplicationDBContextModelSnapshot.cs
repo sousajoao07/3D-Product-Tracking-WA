@@ -17,7 +17,7 @@ namespace _3DTrackingProducts.Api.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "6.0.10")
+                .HasAnnotation("ProductVersion", "6.0.11")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder, 1L, 1);
@@ -53,14 +53,14 @@ namespace _3DTrackingProducts.Api.Migrations
                         new
                         {
                             Id = new Guid("15c86f2f-7c05-4590-b7bb-1337c0055db9"),
-                            ConcurrencyStamp = "7cc70d78-1ebf-46cc-9671-7f0d76a583d4",
+                            ConcurrencyStamp = "9851a310-a52c-4ef7-9ce6-275ac64d3d05",
                             Name = "Administrator",
                             NormalizedName = "ADMINISTRATOR"
                         },
                         new
                         {
                             Id = new Guid("d4e1506b-76f9-4774-b6d1-3a57ddb47f32"),
-                            ConcurrencyStamp = "fc323545-de0a-4477-a41d-7608f1d9d339",
+                            ConcurrencyStamp = "f6b946b2-73ca-40ba-a890-fd46b53943e2",
                             Name = "Client",
                             NormalizedName = "CLIENT"
                         });
@@ -142,16 +142,61 @@ namespace _3DTrackingProducts.Api.Migrations
                         {
                             Id = new Guid("466e1dc3-3ca3-442f-a8b2-a477a935bc52"),
                             AccessFailedCount = 0,
-                            ConcurrencyStamp = "3c0ebe19-a50d-4322-9bb2-2ad7714282e9",
+                            ConcurrencyStamp = "4fc2906e-7e44-4918-8397-058c34795781",
                             Email = "admin@email.pt",
                             EmailConfirmed = false,
                             LockoutEnabled = false,
                             NormalizedEmail = "ADMIN@EMAIL.PT",
-                            PasswordHash = "AQAAAAEAACcQAAAAECAI2XUZaChataN12ZZLqsDm9dtM68THAT33IBy/B99A8rDYWOvU6FsAkuMJMVhlUw==",
+                            PasswordHash = "AQAAAAEAACcQAAAAEG+ad2BFj3Wi1TI+QGLUtMdI45a4Xnx5ZyarQsXSau2dQtnhGvHhB2mW5TeF3ql7iQ==",
                             PhoneNumberConfirmed = false,
                             TwoFactorEnabled = false,
                             UserName = "admin@email.pt"
                         });
+                });
+
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.Log", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<double>("Angle")
+                        .HasColumnType("float");
+
+                    b.Property<string>("IPAddress")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("RSSI")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TagId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("Timestamp")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TagId");
+
+                    b.ToTable("Log");
+                });
+
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.Tag", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"), 1L, 1);
+
+                    b.Property<string>("EPC")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Tag");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -264,6 +309,17 @@ namespace _3DTrackingProducts.Api.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.Log", b =>
+                {
+                    b.HasOne("_3DTrackingProducts.Api.Models.Tag", "Tag")
+                        .WithMany("Logs")
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tag");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
                 {
                     b.HasOne("_3DTrackingProducts.Api.Models.Identity.Role", null)
@@ -313,6 +369,11 @@ namespace _3DTrackingProducts.Api.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.Tag", b =>
+                {
+                    b.Navigation("Logs");
                 });
 #pragma warning restore 612, 618
         }
