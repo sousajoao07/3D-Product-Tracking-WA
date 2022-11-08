@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace _3DTrackingProducts.Api.Controllers
 {
     [ApiController]
-    [Route("[controller]")]
+    [Route("api/logs")]
     public class LogController : Controller
     {
         private readonly ILogger<LogController> _logger;
@@ -17,10 +17,88 @@ namespace _3DTrackingProducts.Api.Controllers
             _context = context;
         }
 
-        [HttpGet(Name = "GetLogs")]
-        public async Task<ActionResult<List<Log>>> GetLogs()
+
+        //Get endpoint to return all records in logs table
+        [HttpGet("all")]
+        public async Task<ActionResult<List<Log>>> GetAllLogs()
         {
             return Ok(await _context.Logs.ToListAsync());
         }
+
+
+        //Get endpoint to return records from log table from tag with especific epc
+        [HttpGet("{epc}")]
+        public async Task<ActionResult<List<Log>>> GetLogsWithEPC (string epc)
+        {
+            List<Log> epcLogs = await _context.Logs.Where(log => log.Tag.EPC == epc).ToListAsync();
+            if(epcLogs.Count == 0 || epcLogs == null)
+            {
+                return NotFound($"Tag with {epc} doesn't have any logs");
+            }
+            return Ok(epcLogs);
+        }
+
+        //Get endpoint to return records from log table from tag with especific epc from especific ipadress (reader)
+        [HttpGet("/{epc}/{ipaddress}")]
+        public async Task<ActionResult<List<Log>>> GetLogsWithEPCFromIPAdress(string epc, string ipaddress)
+        {
+            List<Log> epcLogs = await _context.Logs.Where(log => log.Tag.EPC == epc && log.IPAddress == ipaddress).ToListAsync();
+            if (epcLogs.Count == 0 || epcLogs == null)
+            {
+                return NotFound($"Tag with {epc} doesn't have any logs from IPAddress: {ipaddress}");
+            }
+            return Ok(epcLogs);
+        }
+
+        //Get endpoint to get angle from tag with especific epc between ipaddresses
+        [HttpGet("/angle/{epc}/{ipaddress1}/{ipaddress2}/{dist_readers?}/{real_x?}/{real_y?}")]
+        public async Task<ActionResult<List<Log>>> GetAngleFromTagWithEPC(string epc, string ipaddress1, string ipaddress2, int dist_readers = 0, int real_x = 0, int real_y = 0)
+        {
+            int rssiInterval = 4;
+            int limit = 1000;
+            int maxRSSI = 0;
+            double angle1 = 0;
+            double angle2 = 0;
+
+            List<Log> epcLogs = await _context.Logs.Where(log => log.Tag.EPC == epc && log.IPAddress == ipaddress1).ToListAsync();
+            if (epcLogs.Count == 0 || epcLogs == null)
+            {
+                return NotFound($"Tag with {epc} doesn't have any logs from IPAddress: {ipaddress1}");
+            }
+
+            int maxRSSIAux = 0;
+            foreach(Log log in epcLogs)
+            {
+                maxRSSIAux = log.RSSI;
+                if (maxRSSIAux > maxRSSI)
+                {
+                    maxRSSI = maxRSSIAux;
+                    angle1 = log.Angle;
+                }
+            }
+
+            return Ok(epcLogs);
+        }
+
+        //Delete endpoint to delete records from log table from tag with especific epc
+        [HttpDelete("{epc}")]
+        public async Task<ActionResult<List<Log>>> DeleteLogsWithEPC(string epc)
+        {
+            List<Log> epcLogs = await _context.Logs.Where(log => log.Tag.EPC == epc).ToListAsync();
+            if (epcLogs.Count == 0 || epcLogs == null)
+            {
+                return BadRequest($"Tag with {epc} doesn't have any logs");
+            }
+
+            foreach(Log log in epcLogs)
+            {
+                _context.Logs.Remove(log);
+            }
+            await _context.SaveChangesAsync();
+
+            return Ok(await _context.Logs.ToListAsync());
+        }
+
+
     }
 }
