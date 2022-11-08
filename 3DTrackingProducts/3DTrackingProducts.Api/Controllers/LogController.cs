@@ -52,32 +52,25 @@ namespace _3DTrackingProducts.Api.Controllers
 
         //Get endpoint to get angle from tag with especific epc between ipaddresses
         [HttpGet("/angle/{epc}/{ipaddress1}/{ipaddress2}/{dist_readers?}/{real_x?}/{real_y?}")]
-        public async Task<ActionResult<List<Log>>> GetAngleFromTagWithEPC(string epc, string ipaddress1, string ipaddress2, int dist_readers = 0, int real_x = 0, int real_y = 0)
+        public async Task<ActionResult<AngleInfo>> GetAngleFromTagWithEPC(string epc, string ipaddress1, string ipaddress2, int dist_readers = 0, int real_x = 0, int real_y = 0)
         {
-            int rssiInterval = 4;
-            int limit = 1000;
-            int maxRSSI = 0;
-            double angle1 = 0;
-            double angle2 = 0;
-
-            List<Log> epcLogs = await _context.Logs.Where(log => log.Tag.EPC == epc && log.IPAddress == ipaddress1).ToListAsync();
-            if (epcLogs.Count == 0 || epcLogs == null)
+            //Search when IPAddress1
+            List<Log> epcLogsFromIPAddress1 = await _context.Logs.Where(log => log.Tag.EPC == epc && log.IPAddress == ipaddress1).ToListAsync();
+            if (epcLogsFromIPAddress1.Count == 0 || epcLogsFromIPAddress1 == null)
             {
                 return NotFound($"Tag with {epc} doesn't have any logs from IPAddress: {ipaddress1}");
             }
 
-            int maxRSSIAux = 0;
-            foreach(Log log in epcLogs)
+            //Search when IPAddress2
+            List<Log> epcLogsFromIPAddress2 = await _context.Logs.Where(log => log.Tag.EPC == epc && log.IPAddress == ipaddress2).ToListAsync();
+            if (epcLogsFromIPAddress2.Count == 0 || epcLogsFromIPAddress2 == null)
             {
-                maxRSSIAux = log.RSSI;
-                if (maxRSSIAux > maxRSSI)
-                {
-                    maxRSSI = maxRSSIAux;
-                    angle1 = log.Angle;
-                }
+                return NotFound($"Tag with {epc} doesn't have any logs from IPAddress: {ipaddress2}");
             }
 
-            return Ok(epcLogs);
+            AngleInfo result = AngleInfo.calculateAngle(epcLogsFromIPAddress1, epcLogsFromIPAddress2, dist_readers, real_x, real_y);
+
+            return Ok(result);
         }
 
         //Delete endpoint to delete records from log table from tag with especific epc
