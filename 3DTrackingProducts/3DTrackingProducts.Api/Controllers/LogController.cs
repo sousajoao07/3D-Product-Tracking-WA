@@ -10,8 +10,8 @@ namespace _3DTrackingProducts.Api.Controllers
     public class LogController : Controller
     {
         private readonly ILogger<LogController> _logger;
-        private readonly AppDBContext _context;
-        public LogController(AppDBContext context, ILogger<LogController> logger)
+        private readonly ApplicationDbContext _context;
+        public LogController(ApplicationDbContext context, ILogger<LogController> logger)
         {
             _logger = logger;
             _context = context;
@@ -73,6 +73,23 @@ namespace _3DTrackingProducts.Api.Controllers
             return Ok(result);
         }
 
+        [HttpPost]
+        public async Task<ActionResult<List<Log>>> AddLog(Log log)
+        {
+            Tag tag = await _context.Tags.FirstAsync(tag => tag.EPC == log.Tag.EPC);
+            if(tag == null)
+            {
+                return NotFound("Can't insert log from non registered tag");
+            }
+
+            _context.Logs.Add(log);
+            await _context.SaveChangesAsync();
+
+            List<Log> logs = await _context.Logs.ToListAsync();
+            return Ok(logs);
+        }
+
+
         //Delete endpoint to delete records from log table from tag with especific epc
         [HttpDelete("{epc}")]
         public async Task<ActionResult<List<Log>>> DeleteLogsWithEPC(string epc)
@@ -80,7 +97,7 @@ namespace _3DTrackingProducts.Api.Controllers
             List<Log> epcLogs = await _context.Logs.Where(log => log.Tag.EPC == epc).ToListAsync();
             if (epcLogs.Count == 0 || epcLogs == null)
             {
-                return BadRequest($"Tag with {epc} doesn't have any logs");
+                return NotFound($"Tag with {epc} doesn't have any logs");
             }
 
             foreach(Log log in epcLogs)

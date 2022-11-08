@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Reflection.Emit;
+using _3DTrackingProducts.Api.Models;
 using _3DTrackingProducts.Api.Models.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -9,7 +10,8 @@ namespace _3DTrackingProducts.Api.Data
 {
     public class ApplicationDbContext : IdentityDbContext<User, Role, Guid>
     {
-
+        public DbSet<Tag> Tags { get; set; }
+        public DbSet<Log> Logs { get; set; }
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
             : base(options)
         { }
@@ -17,6 +19,8 @@ namespace _3DTrackingProducts.Api.Data
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
+
+            builder.Entity<Tag>().HasMany<Log>(t => t.Logs).WithOne(l => l.Tag).HasForeignKey(l => l.TagId);
 
             builder.Entity<User>(b =>
             {
