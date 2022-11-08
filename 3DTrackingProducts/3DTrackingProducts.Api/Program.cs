@@ -8,29 +8,43 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.OpenApi.Models;
 using _3DTrackingProducts.Api.Extensions;
 
+
+
 var builder = WebApplication.CreateBuilder(args);
+
+
 
 // Add services to the container.
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
 var jwtSettings = builder.Configuration.GetSection("Jwt").Get<JwtSettings>();
 
 
+
+
 builder.Services.AddControllers();
+
+
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
+
+
 builder.Services.AddIdentity<User, Role>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
+
+
 
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo { Title = "3D Tracking Product API", Version = "v1" });
+
+
 
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
@@ -40,9 +54,11 @@ builder.Services.AddSwaggerGen(options =>
         Type = SecuritySchemeType.ApiKey,
     });
 
+
+
     var security =
-       new OpenApiSecurityRequirement
-       {
+        new OpenApiSecurityRequirement
+        {
             {
                 new OpenApiSecurityScheme
                 {
@@ -55,14 +71,22 @@ builder.Services.AddSwaggerGen(options =>
                 },
                 new List<string>()
             }
-       };
+        };
+
+
 
     options.AddSecurityRequirement(security);
 });
 
+
+
 builder.Services.AddAuth(jwtSettings);
 
+
+
 var app = builder.Build();
+
+
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -72,17 +96,29 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+
+
 app.UseHttpsRedirection();
+
+
 
 app.UseRouting();
 
+
+
 app.UseAuth();
+
+
 
 app.UseEndpoints(endpoints =>
 {
     endpoints.MapControllers();
 });
 
+
+
 app.MapControllers();
+
+
 
 app.Run();
