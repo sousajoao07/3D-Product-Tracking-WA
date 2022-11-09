@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace _3DTrackingProducts.Api.Models
 {
@@ -10,6 +11,7 @@ namespace _3DTrackingProducts.Api.Models
         [Required]
         public string EPC { get; set; }
 
+        [JsonIgnore]
         public ICollection<Log> Logs { get; set; }
 
     }

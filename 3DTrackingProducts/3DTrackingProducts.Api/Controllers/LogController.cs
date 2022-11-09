@@ -30,6 +30,7 @@ namespace _3DTrackingProducts.Api.Controllers
         [HttpGet("{epc}")]
         public async Task<ActionResult<List<Log>>> GetLogsWithEPC (string epc)
         {
+            List<Log> epcLogsTry = await _context.Logs.ToListAsync();
             List<Log> epcLogs = await _context.Logs.Where(log => log.Tag.EPC == epc).ToListAsync();
             if(epcLogs.Count == 0 || epcLogs == null)
             {
