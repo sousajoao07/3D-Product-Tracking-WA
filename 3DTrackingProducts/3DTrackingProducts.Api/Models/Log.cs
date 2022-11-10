@@ -21,6 +21,6 @@ namespace _3DTrackingProducts.Api.Models
       
         [ForeignKey("TagId")]
         [JsonIgnore]
-        public Tag Tag { get; set; }
+        public virtual Tag Tag { get; set; }
     }
 }

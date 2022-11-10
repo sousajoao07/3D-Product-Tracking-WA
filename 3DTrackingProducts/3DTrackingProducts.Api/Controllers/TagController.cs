@@ -10,7 +10,9 @@ namespace _3DTrackingProducts.Api.Controllers
     public class TagController : Controller
     {
         private readonly ILogger<TagController> _logger;
-        private readonly ApplicationDbContext _context;
+        private readonly ApplicationDbContext _context = new ApplicationDbContext();
+
+        public TagController(){}
 
         public TagController(ApplicationDbContext context, ILogger<TagController> logger)
         {

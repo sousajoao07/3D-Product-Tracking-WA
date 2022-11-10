@@ -12,7 +12,7 @@ namespace _3DTrackingProducts.Api.Models
         public string EPC { get; set; }
 
         [JsonIgnore]
-        public ICollection<Log> Logs { get; set; }
+        public virtual ICollection<Log> Logs { get; set; }
 
     }
 }
