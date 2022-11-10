@@ -10,6 +10,8 @@ namespace _3DTrackingProducts.Api.Services
 
         public Task<List<Log>> GetLogsFromTagWithEPC(string epc);
 
+        public Task<List<Log>> GetLogsFromTagWithEPCInIPAddress(string epc, string ipaddress);
+
         public Task<bool> AddLog(Log newLog);
 
         public Task<bool> DeleteLogsFromTagWithEPC(string epc);
@@ -37,6 +39,16 @@ namespace _3DTrackingProducts.Api.Services
         {
             List<Log> logs = await _context.Logs.Where(t => t.Tag.EPC == epc).ToListAsync();
             if(logs == null)
+            {
+                return new List<Log>();
+            }
+            return logs;
+        }
+
+        public async Task<List<Log>> GetLogsFromTagWithEPCInIPAddress(string epc, string ipaddress)
+        {
+            List<Log> logs = await _context.Logs.Where(t => t.Tag.EPC == epc && t.IPAddress == ipaddress).ToListAsync();
+            if (logs == null)
             {
                 return new List<Log>();
             }

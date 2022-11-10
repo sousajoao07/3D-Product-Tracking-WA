@@ -22,6 +22,7 @@ var jwtSettings = builder.Configuration.GetSection("Jwt").Get<JwtSettings>();
 
 builder.Services.AddControllers();
 builder.Services.AddScoped<ITagService,TagService>();
+builder.Services.AddScoped<ILogService,LogService>();
 
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
