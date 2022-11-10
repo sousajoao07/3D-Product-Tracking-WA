@@ -1,17 +1,18 @@
 ﻿using _3DTrackingProducts.Api.Data;
 using _3DTrackingProducts.Api.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace _3DTrackingProducts.Api.Services
 {
     public interface ILogService
     {
-        public List<Log> GetAllLogs();
+        public Task<List<Log>> GetAllLogs();
 
-        public List<Log> GetLogsFromTagWithEPC(string epc);
+        public Task<List<Log>> GetLogsFromTagWithEPC(string epc);
 
-        public Log AddLog(Log newLog);
+        public Task<bool> AddLog(Log newLog);
 
-        public void DeleteLogsFromTagWithEPC(string epc);
+        public Task<bool> DeleteLogsFromTagWithEPC(string epc);
     }
     public class LogService : ILogService
     {
@@ -21,14 +22,20 @@ namespace _3DTrackingProducts.Api.Services
             _context = context;
         }
 
-        public List<Log> GetAllLogs()
+        public async Task<List<Log>> GetAllLogs()
         {
-            return _context.Logs.ToList();
+            List<Log> logs = await _context.Logs.ToListAsync();
+            if (logs == null)
+            {
+                return new List<Log>();
+            }
+
+            return logs;
         }
 
-        public List<Log> GetLogsFromTagWithEPC(string epc)
+        public async Task<List<Log>> GetLogsFromTagWithEPC(string epc)
         {
-            List<Log> logs = _context.Logs.Where(t => t.Tag.EPC == epc).ToList();
+            List<Log> logs = await _context.Logs.Where(t => t.Tag.EPC == epc).ToListAsync();
             if(logs == null)
             {
                 return new List<Log>();
@@ -36,24 +43,28 @@ namespace _3DTrackingProducts.Api.Services
             return logs;
         }
 
-        public Log AddLog(Log newLog)
+        public async Task<bool> AddLog(Log newLog)
         {
-            var log = _context.Logs.Add(newLog);
-            _context.SaveChanges();
+            _context.Logs.Add(newLog);
 
-            return log.Entity;
+            return await Save();
         }
 
-        public void DeleteLogsFromTagWithEPC(string epc)
+        public async Task<bool> DeleteLogsFromTagWithEPC(string epc)
         {
-            List<Log> logs = GetLogsFromTagWithEPC(epc);
+            List<Log> logs = await GetLogsFromTagWithEPC(epc);
 
             foreach(Log log in logs)
             {
                 _context.Logs.Remove(log);
             }
 
-            _context.SaveChanges();
+            return await Save();
+        }
+
+        public async Task<bool> Save()
+        {
+            return await _context.SaveChangesAsync() > 0 ? true : false;
         }
     }
 }

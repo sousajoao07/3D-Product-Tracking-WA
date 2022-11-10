@@ -111,12 +111,12 @@ namespace _3DTrackingProductsTests.Services
         {
 
             //Arrange
-            string EPC = "EPC00000020";
+            Tag tag = new Tag { EPC = "EPC00000020" };
             var dbContext = await GetApplicationDbContextAsync();
             var service = new TagService(dbContext);
 
             //Act
-            var result = await service.AddTag(EPC);
+            var result = await service.AddTag(tag);
 
             //Assert
             result.As<bool>().Should().BeTrue();

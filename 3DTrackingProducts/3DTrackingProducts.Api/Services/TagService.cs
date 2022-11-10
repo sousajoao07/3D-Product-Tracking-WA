@@ -10,7 +10,7 @@ namespace _3DTrackingProducts.Api.Services
 
         public Task<Tag?> GetTagWithEPC(string epc);
 
-        public Task<bool> AddTag(string epc);
+        public Task<bool> AddTag(Tag newTag);
 
         public Task<bool> DeleteTag(string epc);
     }
@@ -39,9 +39,9 @@ namespace _3DTrackingProducts.Api.Services
             return await _context.Tags.FirstOrDefaultAsync(t => t.EPC == epc);
         }
 
-        public async Task<bool> AddTag(string epc)
+        public async Task<bool> AddTag(Tag newTag)
         {
-            await _context.Tags.AddAsync(new Tag { EPC = epc });
+            await _context.Tags.AddAsync(newTag);
             
             return await Save() ;
         }
