@@ -2,57 +2,62 @@
 using _3DTrackingProducts.Api.Core.Repositories;
 using System.Linq.Expressions;
 using _3DTrackingProducts.Api.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace _3DTrackingProducts.Api.Persistence.Repositories
 {
     public class Repository<TEntity> : IRepository<TEntity> where TEntity : class
     {
-        protected readonly ApplicationDbContext Context;
+        protected readonly ApplicationDbContext _context;
 
         public Repository(ApplicationDbContext context)
         {
-            Context = context;
+            _context = context;
         }
 
-        public IEnumerable<TEntity> GetAll()
+        public async Task<IEnumerable<TEntity>> GetAll()
         {
-            return Context.Set<TEntity>().ToList();
+            return await _context.Set<TEntity>().ToListAsync();
         }
 
-        public IEnumerable<TEntity> Find(Expression<Func<TEntity, bool>> predicate)
+        public async Task<IEnumerable<TEntity>> Find(Expression<Func<TEntity, bool>> predicate)
         {
-            return Context.Set<TEntity>().Where(predicate);
+            return await _context.Set<TEntity>().Where(predicate).ToListAsync();
         }
 
-        public TEntity SingleOrDefault(Expression<Func<TEntity, bool>> predicate)
+        public async Task<bool> Any(Expression<Func<TEntity, bool>> predicate)
         {
-            return Context.Set<TEntity>().SingleOrDefault(predicate);
+            return await _context.Set<TEntity>().Where(predicate).AnyAsync();
         }
 
-        public void Add(TEntity entity)
+        public async Task<TEntity> SingleOrDefault(Expression<Func<TEntity, bool>> predicate)
         {
-            Context.Set<TEntity>().Add(entity);
+            return await _context.Set<TEntity>().SingleOrDefaultAsync(predicate);
         }
 
-        public void AddRange(IEnumerable<TEntity> entities)
+        public async Task Add(TEntity entity)
         {
-            Context.Set<TEntity>().AddRange(entities);
+            await _context.Set<TEntity>().AddAsync(entity);
+        }
+
+        public async Task AddRange(IEnumerable<TEntity> entities)
+        {
+            await _context.Set<TEntity>().AddRangeAsync(entities);
         }
 
         public void Remove(TEntity entity)
         {
-            Context.Set<TEntity>().Remove(entity);
+            _context.Set<TEntity>().Remove(entity);
         }
 
         public void RemoveRange(IEnumerable<TEntity> entities)
         {
-            Context.Set<TEntity>().RemoveRange(entities);
+            _context.Set<TEntity>().RemoveRange(entities);
         }
 
-        public int Count()
+        public async Task<int> Count()
         {
-            return Context.Set<TEntity>().Count();
+            return await _context.Set<TEntity>().CountAsync();
         }
-
     }
 }
