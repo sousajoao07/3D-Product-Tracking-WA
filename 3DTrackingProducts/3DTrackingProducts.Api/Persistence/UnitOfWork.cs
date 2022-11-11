@@ -2,6 +2,7 @@
 using _3DTrackingProducts.Api.Core;
 using _3DTrackingProducts.Api.Core.Repositories;
 using _3DTrackingProducts.Api.Data;
+using _3DTrackingProducts.Api.Persistence.Repositories;
 
 namespace _3DTrackingProducts.Api.Persistence
 {
@@ -12,6 +13,7 @@ namespace _3DTrackingProducts.Api.Persistence
         public UnitOfWork(ApplicationDbContext context)
         {
             _context = context;
+            Users = new UsersRepository(_context);
         }
 
         public int Complete()
@@ -20,6 +22,8 @@ namespace _3DTrackingProducts.Api.Persistence
         }
 
         private bool disposed = false;
+
+        public IUsersRepository Users { get; set; }
 
         protected virtual void Dispose(bool disposing)
         {

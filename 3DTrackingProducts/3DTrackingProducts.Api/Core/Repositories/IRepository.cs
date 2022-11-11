@@ -3,23 +3,25 @@ using System.Linq.Expressions;
 
 namespace _3DTrackingProducts.Api.Core.Repositories
 {
-    public interface IRepository
+    public interface IRepository<TEntity> where TEntity : class
     {
-        void Add(TEntity entity);
+        Task Add(TEntity entity);
 
-        void AddRange(IEnumerable<TEntity> entities);
+        Task AddRange(IEnumerable<TEntity> entities);
 
-        int Count();
+        Task<int> Count();
 
-        IEnumerable<TEntity> Find(Expression<Func<TEntity, bool>> predicate);
+        Task<IEnumerable<TEntity>> Find(Expression<Func<TEntity, bool>> predicate);
 
-        IEnumerable<TEntity> GetAll();
+        Task<bool> Any(Expression<Func<TEntity, bool>> predicate);
+
+        Task<IEnumerable<TEntity>> GetAll();
 
         void Remove(TEntity entity);
 
         void RemoveRange(IEnumerable<TEntity> entities);
 
-        TEntity SingleOrDefault(Expression<Func<TEntity, bool>> predicate);
+        Task<TEntity> SingleOrDefault(Expression<Func<TEntity, bool>> predicate);
     }
 }
 
