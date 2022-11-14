@@ -24,19 +24,12 @@
 
   <ItemGroup>
     <None Remove="Models\" />
+    <None Remove="Models\Identity\" />
     <None Remove="Data\" />
     <None Remove="Microsoft.AspNetCore.Identity" />
     <None Remove="Microsoft.EntityFrameworkCore.Design" />
-    <None Remove="Core\" />
-    <None Remove="Core\Repositories\" />
-    <None Remove="Persistence\" />
-    <None Remove="Persistence\Repositories\" />
   </ItemGroup>
   <ItemGroup>
-    <Folder Include="Data\" />
-    <Folder Include="Core\" />
-    <Folder Include="Core\Repositories\" />
-    <Folder Include="Persistence\" />
-    <Folder Include="Persistence\Repositories\" />
+    <Folder Include="Models\Identity\" />
   </ItemGroup>
 </Project>

@@ -10,8 +10,13 @@ namespace _3DTrackingProducts.Api.Data
 {
     public class ApplicationDbContext : IdentityDbContext<User, Role, Guid>
     {
-        public DbSet<Log> Logs;
-        public DbSet<Tag> Tags;
+        public virtual DbSet<Log> Logs { get; set; }
+        public virtual DbSet<Tag> Tags { get; set; }
+
+        public ApplicationDbContext()
+        {
+
+        }
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
             : base(options)
         { }
@@ -20,7 +25,7 @@ namespace _3DTrackingProducts.Api.Data
         {
             base.OnModelCreating(builder);
 
-            builder.Entity<Tag>().HasMany<Log>(t => t.Logs).WithOne(l => l.Tag).HasForeignKey(l => l.TagId);
+            builder.Entity<Tag>().HasMany<Log>(t => t.Logs).WithOne(l => l.Tag).HasForeignKey(l => l.TagEPC);
 
             builder.Entity<User>(b =>
             {
@@ -60,7 +65,7 @@ namespace _3DTrackingProducts.Api.Data
                 RoleId = Guid.Parse("15c86f2f-7c05-4590-b7bb-1337c0055db9"),
                 UserId = Guid.Parse("466e1dc3-3ca3-442f-a8b2-a477a935bc52")
             });
-        }       
+        }
     }
 }
 
