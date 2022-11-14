@@ -1,6 +1,7 @@
-﻿using _3DTrackingProducts.Api.Data;
+﻿using _3DTrackingProducts.Api.Core.Repositories;
+using _3DTrackingProducts.Api.Data;
 using _3DTrackingProducts.Api.Models;
-using _3DTrackingProducts.Api.Services;
+using _3DTrackingProducts.Api.Persistence.Repositories;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -13,21 +14,21 @@ namespace _3DTrackingProducts.Api.Controllers
     public class TagController : Controller
     {
         private readonly ILogger<TagController> _logger;
-        private readonly ITagService _tagService;
-        private readonly ILogService _logService;
+        private readonly ITagRepository _tagRepository;
+        private readonly ILogRepository _logRepository;
 
-        public TagController(ILogger<TagController> logger, ITagService tagService, ILogService logService)
+        public TagController(ILogger<TagController> logger, ITagRepository tagRepository, ILogRepository logRepository)
         {
             _logger = logger;
-            _tagService = tagService;
-            _logService = logService;
+            _tagRepository = tagRepository;
+            _logRepository = logRepository;
         }
 
         //Get endpoint for returning all tags registerd
         [HttpGet("all")]
         public async Task<ActionResult<List<Tag>>> GetAllTags()
         {
-            return Ok(await _tagService.GetAllTags());
+            return Ok(await _tagRepository.GetAllTags());
         }
 
         //Get endpoint for return tag with especific epc
@@ -39,7 +40,7 @@ namespace _3DTrackingProducts.Api.Controllers
                 return BadRequest($"EPC Field cant be empty and must start with 'EPC'");
             }
 
-            Tag? tag = await _tagService.GetTagWithEPC(epc);
+            Tag? tag = await _tagRepository.GetTagWithEPC(epc);
             if(tag == null)
             {
                 return NotFound($"No tag registered with epc: {epc}");
@@ -52,13 +53,13 @@ namespace _3DTrackingProducts.Api.Controllers
         [HttpPost]
         public async Task<ActionResult<Tag>> AddTag(Tag newTag)
         {
-            Tag? tag = await _tagService.GetTagWithEPC(newTag.EPC);
+            Tag? tag = await _tagRepository.GetTagWithEPC(newTag.EPC);
             if(tag != null)
             {
                 return Conflict("Can't register tag with epc: {epc} because there's already a tag registered with that EPC");
             }
 
-            if (!await _tagService.AddTag(newTag))
+            if (!await _tagRepository.AddTag(newTag))
             {
                 return StatusCode(500, $"There was an error that prevented the service from inserting tag: {newTag}");
             }
@@ -75,18 +76,18 @@ namespace _3DTrackingProducts.Api.Controllers
                 return BadRequest($"EPC field cant be empty and must start with 'EPC'");
             }
 
-            Tag? tag = await _tagService.GetTagWithEPC(epc);
+            Tag? tag = await _tagRepository.GetTagWithEPC(epc);
             if(tag == null)
             {
                 return NotFound("Tried to delete unregistered tag");
             }
 
-            if(!await _logService.DeleteLogsFromTagWithEPC(epc))
+            if(!await _logRepository.DeleteLogsFromTagWithEPC(epc))
             {
                 return StatusCode(500, $"There was an error that prevented the service from deleting logs from tag: {tag}");
             }
 
-            if(!await _tagService.DeleteTag(epc))
+            if(!await _tagRepository.DeleteTag(epc))
             {
                 return StatusCode(500, $"There was an error that prevented the service from deleting tag: {tag}");
             }

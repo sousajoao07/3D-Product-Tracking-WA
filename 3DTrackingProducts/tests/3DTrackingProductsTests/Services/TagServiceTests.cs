@@ -1,6 +1,6 @@
 ﻿using _3DTrackingProducts.Api.Data;
 using _3DTrackingProducts.Api.Models;
-using _3DTrackingProducts.Api.Services;
+using _3DTrackingProducts.Api.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Moq;
@@ -45,7 +45,7 @@ namespace _3DTrackingProductsTests.Services
         { 
             //Arrange
             var dbContext = await GetApplicationDbContextAsync();
-            var service = new TagService(dbContext);
+            var service = new UnitOfWork(dbContext).Tags;
 
             //Act
             var result = await service.GetAllTags();
@@ -62,7 +62,7 @@ namespace _3DTrackingProductsTests.Services
 
             //Arrange
             var dbContext = GetEmptyDatabaseApplicationDbContext();
-            var service = new TagService(dbContext);
+            var service = new UnitOfWork(dbContext).Tags;
 
             //Act
             var result = await service.GetAllTags();
@@ -80,7 +80,7 @@ namespace _3DTrackingProductsTests.Services
             //Arrange
             var EPC = "EPC0000001";
             var dbContext = await GetApplicationDbContextAsync();
-            var service = new TagService(dbContext);
+            var service = new UnitOfWork(dbContext).Tags;
 
             //Act
             var result = await service.GetTagWithEPC(EPC);
@@ -97,7 +97,7 @@ namespace _3DTrackingProductsTests.Services
             //Arrange
             var EPC = "EPC0000001";
             var dbContext = GetEmptyDatabaseApplicationDbContext();
-            var service = new TagService(dbContext);
+            var service = new UnitOfWork(dbContext).Tags;
 
             //Act
             var result = await service.GetTagWithEPC(EPC);
@@ -113,7 +113,7 @@ namespace _3DTrackingProductsTests.Services
             //Arrange
             Tag tag = new Tag { EPC = "EPC00000020" };
             var dbContext = await GetApplicationDbContextAsync();
-            var service = new TagService(dbContext);
+            var service = new UnitOfWork(dbContext).Tags;
 
             //Act
             var result = await service.AddTag(tag);
@@ -129,7 +129,7 @@ namespace _3DTrackingProductsTests.Services
             //Arrange
             string EPC = "EPC0000001";
             var dbContext = await GetApplicationDbContextAsync();
-            var service = new TagService(dbContext);
+            var service = new UnitOfWork(dbContext).Tags;
 
             //Act
             var result = await service.DeleteTag(EPC);
@@ -145,7 +145,7 @@ namespace _3DTrackingProductsTests.Services
             //Arrange
             string EPC = "EPC00000020";
             var dbContext = await GetApplicationDbContextAsync();
-            var service = new TagService(dbContext);
+            var service = new UnitOfWork(dbContext).Tags;
 
             //Act
             var result = await service.DeleteTag(EPC);

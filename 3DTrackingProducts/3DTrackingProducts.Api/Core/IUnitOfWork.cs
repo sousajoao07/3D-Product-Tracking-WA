@@ -6,6 +6,8 @@ namespace _3DTrackingProducts.Api.Core
     public interface IUnitOfWork : IDisposable
     {
         IUsersRepository Users { get; }
+        ILogRepository Logs { get; }
+        ITagRepository Tags { get; }
         int Complete();
     }
 }
