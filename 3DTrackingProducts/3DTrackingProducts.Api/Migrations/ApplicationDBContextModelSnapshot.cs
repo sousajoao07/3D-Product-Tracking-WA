@@ -53,14 +53,14 @@ namespace _3DTrackingProducts.Api.Migrations
                         new
                         {
                             Id = new Guid("15c86f2f-7c05-4590-b7bb-1337c0055db9"),
-                            ConcurrencyStamp = "eab4a993-1960-4e86-90a3-a1eb25807398",
+                            ConcurrencyStamp = "08ed07ea-9367-47f8-8a9b-4f9bb908c09a",
                             Name = "Administrator",
                             NormalizedName = "ADMINISTRATOR"
                         },
                         new
                         {
                             Id = new Guid("d4e1506b-76f9-4774-b6d1-3a57ddb47f32"),
-                            ConcurrencyStamp = "dd2e95b9-f174-4f19-805e-ccaaaa2603be",
+                            ConcurrencyStamp = "9f5f10c3-d2e4-4c47-9773-56b376f36693",
                             Name = "Client",
                             NormalizedName = "CLIENT"
                         });
@@ -142,12 +142,12 @@ namespace _3DTrackingProducts.Api.Migrations
                         {
                             Id = new Guid("466e1dc3-3ca3-442f-a8b2-a477a935bc52"),
                             AccessFailedCount = 0,
-                            ConcurrencyStamp = "7dc54033-3aa0-4c27-89ba-5f865c585dd6",
+                            ConcurrencyStamp = "a81ccc92-e314-440d-9b9b-356bf83d3e2a",
                             Email = "admin@email.pt",
                             EmailConfirmed = false,
                             LockoutEnabled = false,
                             NormalizedEmail = "ADMIN@EMAIL.PT",
-                            PasswordHash = "AQAAAAEAACcQAAAAEFD7HqbEJFeNwEpK0jU71ff/Xm2WDbJit4PoYjqJY3+hjxoGNZnBuCkxkF6rfThlOA==",
+                            PasswordHash = "AQAAAAEAACcQAAAAEGVlga4eIxQ7OFWQt98tB09TCMbHhZ9U0SKijo1UYsF1UwX3ranH9lhao8s4nF0zVQ==",
                             PhoneNumberConfirmed = false,
                             TwoFactorEnabled = false,
                             UserName = "admin@email.pt"
@@ -156,8 +156,9 @@ namespace _3DTrackingProducts.Api.Migrations
 
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.Log", b =>
                 {
-                    b.Property<string>("Id")
-                        .HasColumnType("nvarchar(450)");
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<double>("Angle")
                         .HasColumnType("float");
@@ -169,32 +170,29 @@ namespace _3DTrackingProducts.Api.Migrations
                     b.Property<int>("RSSI")
                         .HasColumnType("int");
 
-                    b.Property<int>("TagId")
-                        .HasColumnType("int");
+                    b.Property<string>("TagEPC")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<DateTime>("Timestamp")
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TagId");
+                    b.HasIndex("TagEPC");
 
                     b.ToTable("Logs");
                 });
 
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.Tag", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"), 1L, 1);
-
                     b.Property<string>("EPC")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
-                    b.HasKey("Id");
+                    b.Property<DateTime>("DateRegistered")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("EPC");
 
                     b.ToTable("Tags");
                 });
@@ -313,7 +311,7 @@ namespace _3DTrackingProducts.Api.Migrations
                 {
                     b.HasOne("_3DTrackingProducts.Api.Models.Tag", "Tag")
                         .WithMany("Logs")
-                        .HasForeignKey("TagId")
+                        .HasForeignKey("TagEPC")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 

@@ -79,7 +79,7 @@ namespace _3DTrackingProducts.Api.Controllers
         [HttpPost]
         public async Task<ActionResult<Log>> AddLog(Log log)
         {
-            Tag? tag = await _tagService.GetTagWithEPC(log.Tag.EPC);
+            Tag? tag = await _tagService.GetTagWithEPC(log.TagEPC);
             if(tag == null)
             {
                 return NotFound("Can't insert log from non registered tag");

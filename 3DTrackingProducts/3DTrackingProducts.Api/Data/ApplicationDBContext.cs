@@ -25,7 +25,7 @@ namespace _3DTrackingProducts.Api.Data
         {
             base.OnModelCreating(builder);
 
-            builder.Entity<Tag>().HasMany<Log>(t => t.Logs).WithOne(l => l.Tag).HasForeignKey(l => l.TagId);
+            builder.Entity<Tag>().HasMany<Log>(t => t.Logs).WithOne(l => l.Tag).HasForeignKey(l => l.TagEPC);
 
             builder.Entity<User>(b =>
             {
