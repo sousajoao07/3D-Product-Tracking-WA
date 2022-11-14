@@ -7,7 +7,8 @@ using _3DTrackingProducts.Api.Models.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.OpenApi.Models;
 using _3DTrackingProducts.Api.Extensions;
-using _3DTrackingProducts.Api.Services;
+using _3DTrackingProducts.Api.Persistence.Repositories;
+using _3DTrackingProducts.Api.Core.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,8 +22,8 @@ var jwtSettings = builder.Configuration.GetSection("Jwt").Get<JwtSettings>();
 
 
 builder.Services.AddControllers();
-builder.Services.AddScoped<ITagService,TagService>();
-builder.Services.AddScoped<ILogService,LogService>();
+builder.Services.AddScoped<ITagRepository,TagRepository>();
+builder.Services.AddScoped<ILogRepository,LogRepository>();
 
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");

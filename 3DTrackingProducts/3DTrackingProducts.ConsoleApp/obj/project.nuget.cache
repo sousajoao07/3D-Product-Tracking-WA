@@ -1,15 +1,15 @@
 {
   "version": 2,
-  "dgSpecHash": "LdrtESzB4qkbGwrgkn9mKn/J/A3N/lmyPZZqycz8pzcfER6e+aobnaaWknfMsGUzr0c77KMvHGhCnp5UyS6Dwg==",
+  "dgSpecHash": "JzibFXUDvhL6dyeVKzI5gCRH8tP9yvIzVGE3aZHVp3uX942J0j+d65OCRAK+exgzarWvM/zSvtRSNQMA9cZQuA==",
   "success": true,
-  "projectFilePath": "/Users/joaosousa/Projects/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.ConsoleApp/3DTrackingProducts.ConsoleApp.csproj",
+  "projectFilePath": "D:\\Computing\\Masters\\PF\\Project\\3D-Product-Tracking-WA\\3DTrackingProducts\\3DTrackingProducts.ConsoleApp\\3DTrackingProducts.ConsoleApp.csproj",
   "expectedPackageFiles": [
-    "/Users/joaosousa/.nuget/packages/microsoft.extensions.apidescription.server/3.0.0/microsoft.extensions.apidescription.server.3.0.0.nupkg.sha512",
-    "/Users/joaosousa/.nuget/packages/microsoft.openapi/1.2.3/microsoft.openapi.1.2.3.nupkg.sha512",
-    "/Users/joaosousa/.nuget/packages/swashbuckle.aspnetcore/6.2.3/swashbuckle.aspnetcore.6.2.3.nupkg.sha512",
-    "/Users/joaosousa/.nuget/packages/swashbuckle.aspnetcore.swagger/6.2.3/swashbuckle.aspnetcore.swagger.6.2.3.nupkg.sha512",
-    "/Users/joaosousa/.nuget/packages/swashbuckle.aspnetcore.swaggergen/6.2.3/swashbuckle.aspnetcore.swaggergen.6.2.3.nupkg.sha512",
-    "/Users/joaosousa/.nuget/packages/swashbuckle.aspnetcore.swaggerui/6.2.3/swashbuckle.aspnetcore.swaggerui.6.2.3.nupkg.sha512"
+    "C:\\Users\\filip\\.nuget\\packages\\microsoft.extensions.apidescription.server\\3.0.0\\microsoft.extensions.apidescription.server.3.0.0.nupkg.sha512",
+    "C:\\Users\\filip\\.nuget\\packages\\microsoft.openapi\\1.2.3\\microsoft.openapi.1.2.3.nupkg.sha512",
+    "C:\\Users\\filip\\.nuget\\packages\\swashbuckle.aspnetcore\\6.2.3\\swashbuckle.aspnetcore.6.2.3.nupkg.sha512",
+    "C:\\Users\\filip\\.nuget\\packages\\swashbuckle.aspnetcore.swagger\\6.2.3\\swashbuckle.aspnetcore.swagger.6.2.3.nupkg.sha512",
+    "C:\\Users\\filip\\.nuget\\packages\\swashbuckle.aspnetcore.swaggergen\\6.2.3\\swashbuckle.aspnetcore.swaggergen.6.2.3.nupkg.sha512",
+    "C:\\Users\\filip\\.nuget\\packages\\swashbuckle.aspnetcore.swaggerui\\6.2.3\\swashbuckle.aspnetcore.swaggerui.6.2.3.nupkg.sha512"
   ],
   "logs": []
 }

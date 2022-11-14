@@ -9,11 +9,17 @@ namespace _3DTrackingProducts.Api.Persistence
     public class UnitOfWork : IUnitOfWork
     {
         private readonly ApplicationDbContext _context;
+        private bool disposed = false;
+        public IUsersRepository Users { get; set; }
+        public ITagRepository Tags { get; set; }
+        public ILogRepository Logs { get; set; } 
 
         public UnitOfWork(ApplicationDbContext context)
         {
             _context = context;
             Users = new UsersRepository(_context);
+            Tags = new TagRepository(_context);
+            Logs = new LogRepository(_context);
         }
 
         public int Complete()
@@ -21,9 +27,7 @@ namespace _3DTrackingProducts.Api.Persistence
             return _context.SaveChanges();
         }
 
-        private bool disposed = false;
-
-        public IUsersRepository Users { get; set; }
+        
 
         protected virtual void Dispose(bool disposing)
         {

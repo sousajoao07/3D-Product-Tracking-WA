@@ -1,0 +1,70 @@
+﻿using _3DTrackingProducts.Api.Core.Repositories;
+using _3DTrackingProducts.Api.Data;
+using _3DTrackingProducts.Api.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace _3DTrackingProducts.Api.Persistence.Repositories
+{
+    
+    public class LogRepository : Repository<Log>,ILogRepository
+    {
+        public LogRepository(ApplicationDbContext context) : base(context)
+        {
+        }
+
+        public async Task<List<Log>> GetAllLogs()
+        {
+            List<Log> logs = (List<Log>) await GetAll();
+            if (logs == null)
+            {
+                return new List<Log>();
+            }
+
+            return logs;
+        }
+
+        public async Task<List<Log>> GetLogsFromTagWithEPC(string epc)
+        {
+            List<Log> logs = (List<Log>) await Find(l => l.TagEPC == epc);
+            if (logs == null)
+            {
+                return new List<Log>();
+            }
+            return logs;
+        }
+
+        public async Task<List<Log>> GetLogsFromTagWithEPCInIPAddress(string epc, string ipaddress)
+        {
+
+            List<Log> logs = (List<Log>)await Find(t => t.TagEPC == epc && t.IPAddress == ipaddress);
+            if (logs == null)
+            {
+                return new List<Log>();
+            }
+            return logs;
+        }
+
+        public async Task<bool> AddLog(Log newLog)
+        {
+            _ = Add(newLog);
+            return await Save();
+        }
+
+        public async Task<bool> DeleteLogsFromTagWithEPC(string epc)
+        {
+            List<Log> logs = await GetLogsFromTagWithEPC(epc);
+
+            foreach (Log log in logs)
+            {
+                Remove(log);
+            }
+
+            return await Save();
+        }
+
+        public async Task<bool> Save()
+        {
+            return await _context.SaveChangesAsync() > 0;
+        }
+    }
+}
