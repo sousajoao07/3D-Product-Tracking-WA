@@ -11,6 +11,9 @@ using _3DTrackingProducts.Api.Persistence.Repositories;
 using _3DTrackingProducts.Api.Core.Repositories;
 using _3DTrackingProducts.Api.Core;
 using _3DTrackingProducts.Api.Persistence;
+using Microsoft.AspNetCore.Hosting;
+using AutoMapper;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -75,6 +78,7 @@ builder.Services.AddSwaggerGen(options =>
 
 builder.Services.AddAuth(jwtSettings);
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
 
 var app = builder.Build();
 

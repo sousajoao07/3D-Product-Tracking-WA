@@ -44,7 +44,7 @@ namespace _3DTrackingProducts.Api.Controllers.Identity
 
             if (userCreateResult.Succeeded)
             {
-                return Created(string.Empty, userCreateResult);
+                return Created(string.Empty, user);
             }
 
             return Problem(userCreateResult.Errors.First().Description, null, 500);

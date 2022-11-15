@@ -1,6 +1,7 @@
 ﻿using System;
 using _3DTrackingProducts.Api.Models.Auth;
 using _3DTrackingProducts.Api.Resources;
+using AutoMapper;
 
 namespace _3DTrackingProducts.Api.Mappings
 {

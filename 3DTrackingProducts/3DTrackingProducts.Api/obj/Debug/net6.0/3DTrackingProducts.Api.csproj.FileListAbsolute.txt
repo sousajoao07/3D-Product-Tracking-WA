@@ -179,3 +179,4 @@ D:/Computing/Masters/PF/Project/3D-Product-Tracking-WA/3DTrackingProducts/3DTrac
 /Users/joaosousa/Projects/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.Api/obj/Debug/net6.0/3DTrackingProducts.Api.pdb
 /Users/joaosousa/Projects/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.Api/obj/Debug/net6.0/3DTrackingProducts.Api.genruntimeconfig.cache
 /Users/joaosousa/Projects/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.Api/obj/Debug/net6.0/ref/3DTrackingProducts.Api.dll
+/Users/joaosousa/Projects/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.Api/bin/Debug/net6.0/AutoMapper.Extensions.Microsoft.DependencyInjection.dll
