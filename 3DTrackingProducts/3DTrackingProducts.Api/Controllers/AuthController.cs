@@ -6,9 +6,10 @@ using System.Security.Claims;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
-using _3DTrackingProducts.Api.Models.Identity;
+using _3DTrackingProducts.Api.Models.Auth;
 using _3DTrackingProducts.Api.Resources;
 using _3DTrackingProducts.Api.Settings;
+using AutoMapper;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -24,30 +25,26 @@ namespace _3DTrackingProducts.Api.Controllers.Identity
         private readonly UserManager<User> _userManager;
         private readonly RoleManager<Role> _roleManager;
         private readonly JwtSettings _jwtSettings;
+        private readonly IMapper _mapper;
 
-        public AuthController(UserManager<User> userManager, RoleManager<Role> roleManager, IOptionsSnapshot<JwtSettings> jwtSettings)
+        public AuthController(UserManager<User> userManager, RoleManager<Role> roleManager, IOptionsSnapshot<JwtSettings> jwtSettings, IMapper mapper)
         {
             _userManager = userManager;
             _roleManager = roleManager;
             _jwtSettings = jwtSettings.Value;
+            _mapper = mapper;
         }
 
         [HttpPost("signUp")]
         public async Task<IActionResult> Regist(UserSignUpResource userSignUpResource)
         {
-            var user = new User
-            {
-                Email = userSignUpResource.Email,
-                UserName = userSignUpResource.Email,
-                FirstName = userSignUpResource.FirstName,
-                LastName = userSignUpResource.LastName
-            };
+            var user = _mapper.Map<UserSignUpResource, User>(userSignUpResource);
 
             var userCreateResult = await _userManager.CreateAsync(user, userSignUpResource.Password);
 
             if (userCreateResult.Succeeded)
             {
-                return Created(string.Empty, string.Empty);
+                return Created(string.Empty, userCreateResult);
             }
 
             return Problem(userCreateResult.Errors.First().Description, null, 500);

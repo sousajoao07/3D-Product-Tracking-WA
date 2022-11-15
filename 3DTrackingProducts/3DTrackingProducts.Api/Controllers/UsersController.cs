@@ -1,6 +1,5 @@
 ﻿using System;
 using _3DTrackingProducts.Api.Core;
-using _3DTrackingProducts.Api.Models.Identity;
 using _3DTrackingProducts.Api.Persistence;
 using _3DTrackingProducts.Api.Resources;
 using Microsoft.AspNetCore.Identity;

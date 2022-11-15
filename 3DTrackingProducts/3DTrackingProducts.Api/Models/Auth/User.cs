@@ -1,7 +1,7 @@
 ﻿using System;
 using Microsoft.AspNetCore.Identity;
 
-namespace _3DTrackingProducts.Api.Models.Identity
+namespace _3DTrackingProducts.Api.Models.Auth
 {
     public class User : IdentityUser<Guid>
     {

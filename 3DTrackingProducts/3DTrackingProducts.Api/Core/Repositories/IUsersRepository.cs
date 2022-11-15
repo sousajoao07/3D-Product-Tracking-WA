@@ -1,5 +1,5 @@
 ﻿using System;
-using _3DTrackingProducts.Api.Models.Identity;
+using _3DTrackingProducts.Api.Models.Auth;
 
 namespace _3DTrackingProducts.Api.Core.Repositories
 {

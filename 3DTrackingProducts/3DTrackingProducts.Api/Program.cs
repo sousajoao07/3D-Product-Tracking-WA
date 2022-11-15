@@ -3,12 +3,14 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore;
 using _3DTrackingProducts.Api.Settings;
-using _3DTrackingProducts.Api.Models.Identity;
+using _3DTrackingProducts.Api.Models.Auth;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.OpenApi.Models;
 using _3DTrackingProducts.Api.Extensions;
 using _3DTrackingProducts.Api.Persistence.Repositories;
 using _3DTrackingProducts.Api.Core.Repositories;
+using _3DTrackingProducts.Api.Core;
+using _3DTrackingProducts.Api.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,26 +20,16 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
 var jwtSettings = builder.Configuration.GetSection("Jwt").Get<JwtSettings>();
 
-
-
-
 builder.Services.AddControllers();
-builder.Services.AddScoped<ITagRepository,TagRepository>();
-builder.Services.AddScoped<ILogRepository,LogRepository>();
-
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-
-
 builder.Services.AddIdentity<User, Role>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
-
-
 
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
@@ -82,8 +74,7 @@ builder.Services.AddSwaggerGen(options =>
 
 
 builder.Services.AddAuth(jwtSettings);
-
-
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 var app = builder.Build();
 
