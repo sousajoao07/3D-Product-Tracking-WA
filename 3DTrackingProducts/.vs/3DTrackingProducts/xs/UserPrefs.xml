@@ -1,42 +1,44 @@
 ﻿<Properties StartupConfiguration="{5F84FE03-BC8D-47D4-9795-44DB4F9093AF}|Default">
-  <Debugger.DebugSourceFolders />
+  <MonoDevelop.Ide.ItemProperties.3DTrackingProducts.ConsoleApp PreferredExecutionTarget="MonoDevelop.Default" />
+  <MonoDevelop.Ide.Workspace ActiveConfiguration="Debug" />
   <MonoDevelop.Ide.ItemProperties.3DTrackingProducts.Api PreferredExecutionTarget="/Applications/Google Chrome.app" />
+  <Debugger.DebugSourceFolders />
+  <MultiItemStartupConfigurations />
   <MonoDevelop.Ide.DebuggingService.Breakpoints>
     <BreakpointStore />
   </MonoDevelop.Ide.DebuggingService.Breakpoints>
   <MonoDevelop.Ide.DebuggingService.PinnedWatches />
-  <MonoDevelop.Ide.ItemProperties.3DTrackingProducts.ConsoleApp PreferredExecutionTarget="MonoDevelop.Default" />
-  <MonoDevelop.Ide.Workbench ActiveDocument="3DTrackingProducts.Api/Controllers/Identity/AuthController.cs">
+  <MonoDevelop.Ide.Workbench ActiveDocument="3DTrackingProducts.Api/Controllers/UsersController.cs">
     <Files>
-      <File FileName="3DTrackingProducts.ConsoleApp/Program.cs" Line="1" Column="1" />
-      <File FileName="3DTrackingProducts.Api/WeatherForecast.cs" Line="1" Column="1" />
-      <File FileName="3DTrackingProducts.Api/Program.cs" Line="77" Column="18" />
-      <File FileName="3DTrackingProducts.Api/appsettings.json" Line="5" Column="27" />
-      <File FileName="3DTrackingProducts.Api/Models/Identity/User.cs" Line="13" Column="1" />
-      <File FileName="3DTrackingProducts.Api/Models/Identity/Role.cs" Line="7" Column="8" />
-      <File FileName="3DTrackingProducts.Api/Data/3DTrackingProductsDBContext.cs" Line="8" Column="38" />
-      <File FileName="3DTrackingProducts.Api/Controllers/WeatherForecastController.cs" Line="1" Column="1" />
-      <File FileName="3DTrackingProducts.Api/Migrations/20221105001807_AddIdentity.cs" Line="1" Column="1" />
-      <File FileName="3DTrackingProducts.Api/Migrations/ApplicationDBContextModelSnapshot.cs" Line="1" Column="1" />
-      <File FileName="3DTrackingProducts.Api/appsettings.Development.json" Line="1" Column="1" />
-      <File FileName="3DTrackingProducts.Api/Controllers/Identity/AuthController.cs" Line="52" Column="60" />
-      <File FileName="3DTrackingProducts.Api/Resources/UserLoginResource.cs" Line="8" Column="45" />
-      <File FileName="3DTrackingProducts.Api/Resources/UserRegisterResource.cs" Line="13" Column="6" />
-      <File FileName="3DTrackingProducts.Api/Settings/JwtSettings.cs" Line="8" Column="50" />
-      <File FileName="3DTrackingProducts.Api/Extensions/AuthExtension.cs" Line="11" Column="39" />
+      <File FileName="3DTrackingProducts.Api/Core/Repositories/IRepository.cs" Line="24" Column="82" />
+      <File FileName="3DTrackingProducts.Api/Persistence/UnitOfWork.cs" Line="23" Column="1" />
+      <File FileName="3DTrackingProducts.Api/Persistence/Repositories/Repository.cs" Line="61" Column="10" />
+      <File FileName="3DTrackingProducts.Api/Data/ApplicationDBContext.cs" Line="24" Column="57" />
+      <File FileName="3DTrackingProducts.Api/Controllers/UsersController.cs" Line="35" Column="1" />
+      <File FileName="3DTrackingProducts.Api/Controllers/AuthController.cs" Line="49" Column="14" />
+      <File FileName="3DTrackingProducts.Api/Core/Repositories/IUserRepository.cs" Line="8" Column="29" />
+      <File FileName="3DTrackingProducts.Api/Core/IUnitOfWork.cs" Line="6" Column="47" />
+      <File FileName="3DTrackingProducts.Api/Persistence/Repositories/UsersRepository.cs" Line="17" Column="34" />
     </Files>
     <Pads>
       <Pad Id="ProjectPad">
         <State name="__root__">
           <Node name="3DTrackingProducts" expanded="True">
             <Node name="3DTrackingProducts.Api" expanded="True">
-              <Node name="Controllers" expanded="True">
-                <Node name="Identity" expanded="True" />
+              <Node name="Controllers" expanded="True" />
+              <Node name="Core" expanded="True">
+                <Node name="Repositories" expanded="True" />
               </Node>
-              <Node name="Resources" expanded="True">
-                <Node name="UserRegistResource.cs" selected="True" />
+              <Node name="Data" expanded="True" />
+              <Node name="Extensions" expanded="True" />
+              <Node name="Models" expanded="True">
+                <Node name="Auth" expanded="True" />
               </Node>
-              <Node name="Settings" expanded="True" />
+              <Node name="Persistence" expanded="True">
+                <Node name="Repositories" expanded="True" />
+              </Node>
+              <Node name="Properties" expanded="True" />
+              <Node name="Resources" expanded="True" />
             </Node>
           </Node>
         </State>
@@ -46,6 +48,4 @@
       </Pad>
     </Pads>
   </MonoDevelop.Ide.Workbench>
-  <MonoDevelop.Ide.Workspace ActiveConfiguration="Debug" />
-  <MultiItemStartupConfigurations />
 </Properties>

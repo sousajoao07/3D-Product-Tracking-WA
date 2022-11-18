@@ -4,6 +4,7 @@ using _3DTrackingProducts.Api.Data;
 using _3DTrackingProducts.Api.Models;
 using _3DTrackingProducts.Api.Persistence.Repositories;
 using _3DTrackingProducts.Api.Resources;
+using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,28 +12,32 @@ namespace _3DTrackingProducts.Api.Controllers
 {
     [ApiController]
     [Route("api/logs")]
-    public class LogController : Controller
+    public class LogController : ControllerBase
     {
         private readonly ILogger<LogController> _logger;
         private readonly IUnitOfWork _unitOfWork;
-        public LogController(ILogger<LogController> logger, IUnitOfWork unitOfWork)
+        private readonly IMapper _mapper;
+
+        public LogController(ILogger<LogController> logger, IUnitOfWork unitOfWork, IMapper mapper)
         {
             _logger = logger;
             _unitOfWork = unitOfWork;
+            _mapper = mapper;
         }
 
 
         //Get endpoint to return all records in logs table
         [HttpGet("all")]
-        public async Task<ActionResult<List<Log>>> GetAllLogs()
+        public async Task<IActionResult> GetAllLogs()
         {
-            return Ok(await _unitOfWork.Logs.GetAllLogs());
+            List<Log> logs = await _unitOfWork.Logs.GetAllLogs();
+            return Ok(logs);
         }
 
 
         //Get endpoint to return records from log table from tag with especific epc
         [HttpGet("{epc}")]
-        public async Task<ActionResult<List<Log>>> GetLogsWithEPC (string epc)
+        public async Task<IActionResult> GetLogsWithEPC (string epc)
         {
             List<Log> epcLogs = await _unitOfWork.Logs.GetLogsFromTagWithEPC(epc);
             if(epcLogs.Count == 0 || epcLogs == null)
@@ -44,7 +49,7 @@ namespace _3DTrackingProducts.Api.Controllers
 
         //Get endpoint to return records from log table from tag with especific epc from especific ipadress (reader)
         [HttpGet("/{epc}/{ipaddress}")]
-        public async Task<ActionResult<List<Log>>> GetLogsWithEPCFromIPAdress(string epc, string ipaddress)
+        public async Task<IActionResult> GetLogsWithEPCFromIPAdress(string epc, string ipaddress)
         {
             List<Log> epcLogs = await _unitOfWork.Logs.GetLogsFromTagWithEPCInIPAddress(epc, ipaddress);
             if (epcLogs.Count == 0 || epcLogs == null)
@@ -56,7 +61,7 @@ namespace _3DTrackingProducts.Api.Controllers
 
         //Get endpoint to get angle from tag with especific epc between ipaddresses
         [HttpGet("/angle/{epc}/{ipaddress1}/{ipaddress2}/{dist_readers?}/{real_x?}/{real_y?}")]
-        public async Task<ActionResult<AngleInfo>> GetAngleFromTagWithEPC(string epc, string ipaddress1, string ipaddress2, int dist_readers = 0, int real_x = 0, int real_y = 0)
+        public async Task<IActionResult> GetAngleFromTagWithEPC(string epc, string ipaddress1, string ipaddress2, int dist_readers = 0, int real_x = 0, int real_y = 0)
         {
             //Search when IPAddress1
             List<Log> epcLogsFromIPAddress1 = await _unitOfWork.Logs.GetLogsFromTagWithEPCInIPAddress(epc, ipaddress1);
@@ -78,15 +83,9 @@ namespace _3DTrackingProducts.Api.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Log>> AddLog(LogResource logResource)
+        public async Task<IActionResult> AddLog(LogResource logResource)
         {
-            var log = new Log()
-            {
-                Angle = logResource.Angle,
-                IPAddress = logResource.IPAddress,
-                RSSI = logResource.RSSI,
-                TagEPC = logResource.TagEPC
-            };
+            var log = _mapper.Map<LogResource, Log>(logResource);
 
             Tag? tag = await _unitOfWork.Tags.GetTagWithEPC(log.TagEPC);
             if(tag == null)
@@ -105,7 +104,7 @@ namespace _3DTrackingProducts.Api.Controllers
 
         //Delete endpoint to delete records from log table from tag with especific epc
         [HttpDelete("{epc}")]
-        public async Task<ActionResult<List<Log>>> DeleteLogsWithEPC(string epc)
+        public async Task<IActionResult> DeleteLogsWithEPC(string epc)
         {
             List<Log> epcLogs = await _unitOfWork.Logs.GetLogsFromTagWithEPC(epc);
             if (epcLogs.Count == 0 || epcLogs == null)

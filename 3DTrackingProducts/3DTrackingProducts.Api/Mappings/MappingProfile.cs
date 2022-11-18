@@ -1,4 +1,5 @@
 ﻿using System;
+using _3DTrackingProducts.Api.Models;
 using _3DTrackingProducts.Api.Models.Auth;
 using _3DTrackingProducts.Api.Resources;
 using AutoMapper;
@@ -11,6 +12,12 @@ namespace _3DTrackingProducts.Api.Mappings
         {
             CreateMap<UserSignUpResource, User>()
                 .ForMember(u => u.UserName, opt => opt.MapFrom(ur => ur.Email));
+
+            CreateMap<LogResource, Log>()
+                .ForMember(l => l.IPAddress, opt => opt.MapFrom(lg => lg.IPAddress));
+
+            CreateMap<TagResource, Tag>()
+                .ForMember(t => t.EPC, opt => opt.MapFrom(mr => mr.EPC));
         }
     }
 }

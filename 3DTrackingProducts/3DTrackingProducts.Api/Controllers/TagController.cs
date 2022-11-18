@@ -4,6 +4,7 @@ using _3DTrackingProducts.Api.Data;
 using _3DTrackingProducts.Api.Models;
 using _3DTrackingProducts.Api.Persistence.Repositories;
 using _3DTrackingProducts.Api.Resources;
+using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -13,20 +14,22 @@ namespace _3DTrackingProducts.Api.Controllers
 {
     [ApiController]
     [Route("api/tags")]
-    public class TagController : Controller
+    public class TagController : ControllerBase
     {
         private readonly ILogger<TagController> _logger;
         private readonly IUnitOfWork _unitOfWork;
+        private readonly IMapper _mapper;
 
-        public TagController(ILogger<TagController> logger, IUnitOfWork unitOfWork)
+        public TagController(ILogger<TagController> logger, IUnitOfWork unitOfWork, IMapper mapper)
         {
             _logger = logger;
             _unitOfWork = unitOfWork;
+            _mapper = mapper;
         }
 
         //Get endpoint for returning all tags registerd
         [HttpGet("all")]
-        public async Task<ActionResult<List<Tag>>> GetAllTags()
+        public async Task<IActionResult> GetAllTags()
         {
             return Ok(await _unitOfWork.Tags.GetAllTags());
         }
@@ -51,13 +54,12 @@ namespace _3DTrackingProducts.Api.Controllers
 
         //Post endpoint to register new tag
         [HttpPost]
-        public async Task<ActionResult<Tag>> AddTag(TagResource tagResource)
+        public async Task<IActionResult> AddTag(TagResource tagResource)
         {
+            var newTag = _mapper.Map<TagResource, Tag>(tagResource);
+
             Tag? tag = await _unitOfWork.Tags.GetTagWithEPC(tagResource.EPC);
-            var newTag = new Tag
-            {
-                EPC = tagResource.EPC
-            };
+            
             if(tag != null)
             {
                 return Conflict("Can't register tag with epc: {epc} because there's already a tag registered with that EPC");
@@ -73,7 +75,7 @@ namespace _3DTrackingProducts.Api.Controllers
 
         //Delete endpoint to delete tag and logs associated the tag
         [HttpDelete("{epc}")]
-        public async Task<ActionResult<Tag>> DeleteTag(string epc)
+        public async Task<IActionResult> DeleteTag(string epc)
         {
             if (epc.IsNullOrEmpty() || !epc.StartsWith("EPC"))
             {

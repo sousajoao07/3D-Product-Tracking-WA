@@ -32,6 +32,21 @@ namespace _3DTrackingProducts.Api.Controllers
 
             return Ok(user);
         }
+
+        [HttpDelete("{email}")]
+        public async Task<IActionResult> Delete(string email)
+        {
+            var user = await _unitOfWork.Users.SingleOrDefault(u => u.Email == email);
+
+            if(user == null)
+            {
+                return NotFound("The user does not exist");
+            }
+
+            _unitOfWork.Users.Remove(user); //TODO: change for awaitable
+
+            return Ok();
+        }
     }
 }
 
