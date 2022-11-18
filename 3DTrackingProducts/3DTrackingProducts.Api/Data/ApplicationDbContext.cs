@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Reflection.Emit;
 using _3DTrackingProducts.Api.Models;
-using _3DTrackingProducts.Api.Models.Identity;
+using _3DTrackingProducts.Api.Models.Auth;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;

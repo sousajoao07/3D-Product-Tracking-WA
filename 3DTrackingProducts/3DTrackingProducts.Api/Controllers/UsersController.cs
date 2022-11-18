@@ -1,6 +1,5 @@
 ﻿using System;
 using _3DTrackingProducts.Api.Core;
-using _3DTrackingProducts.Api.Models.Identity;
 using _3DTrackingProducts.Api.Persistence;
 using _3DTrackingProducts.Api.Resources;
 using Microsoft.AspNetCore.Identity;
@@ -32,6 +31,21 @@ namespace _3DTrackingProducts.Api.Controllers
             var user = await _unitOfWork.Users.Find(u=>u.Email.Equals(email));
 
             return Ok(user);
+        }
+
+        [HttpDelete("{email}")]
+        public async Task<IActionResult> Delete(string email)
+        {
+            var user = await _unitOfWork.Users.SingleOrDefault(u => u.Email == email);
+
+            if(user == null)
+            {
+                return NotFound("The user does not exist");
+            }
+
+            _unitOfWork.Users.Remove(user); //TODO: change for awaitable
+
+            return Ok();
         }
     }
 }

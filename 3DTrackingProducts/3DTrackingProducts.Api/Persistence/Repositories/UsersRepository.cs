@@ -1,7 +1,7 @@
 ﻿using System;
 using _3DTrackingProducts.Api.Core.Repositories;
 using _3DTrackingProducts.Api.Data;
-using _3DTrackingProducts.Api.Models.Identity;
+using _3DTrackingProducts.Api.Models.Auth;
 using Microsoft.EntityFrameworkCore;
 
 namespace _3DTrackingProducts.Api.Persistence.Repositories

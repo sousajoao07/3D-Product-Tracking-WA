@@ -6,9 +6,10 @@ using System.Security.Claims;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
-using _3DTrackingProducts.Api.Models.Identity;
+using _3DTrackingProducts.Api.Models.Auth;
 using _3DTrackingProducts.Api.Resources;
 using _3DTrackingProducts.Api.Settings;
+using AutoMapper;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -24,35 +25,33 @@ namespace _3DTrackingProducts.Api.Controllers.Identity
         private readonly UserManager<User> _userManager;
         private readonly RoleManager<Role> _roleManager;
         private readonly JwtSettings _jwtSettings;
+        private readonly IMapper _mapper;
 
-        public AuthController(UserManager<User> userManager, RoleManager<Role> roleManager, IOptionsSnapshot<JwtSettings> jwtSettings)
+        public AuthController(UserManager<User> userManager, RoleManager<Role> roleManager, IOptionsSnapshot<JwtSettings> jwtSettings, IMapper mapper)
         {
             _userManager = userManager;
             _roleManager = roleManager;
             _jwtSettings = jwtSettings.Value;
+            _mapper = mapper;
         }
 
+        //Post endpoint to regist on platform a user
         [HttpPost("signUp")]
         public async Task<IActionResult> Regist(UserSignUpResource userSignUpResource)
         {
-            var user = new User
-            {
-                Email = userSignUpResource.Email,
-                UserName = userSignUpResource.Email,
-                FirstName = userSignUpResource.FirstName,
-                LastName = userSignUpResource.LastName
-            };
+            var user = _mapper.Map<UserSignUpResource, User>(userSignUpResource);
 
             var userCreateResult = await _userManager.CreateAsync(user, userSignUpResource.Password);
 
             if (userCreateResult.Succeeded)
             {
-                return Created(string.Empty, string.Empty);
+                return Created(string.Empty, string.Empty); //TODO: criar DTO para o user
             }
 
             return Problem(userCreateResult.Errors.First().Description, null, 500);
         }
 
+        //Post endpoint to users login on platform 
         [HttpPost("signIn")]
         public async Task<IActionResult> Login(UserSignInResource userSignInResource)
         {
@@ -77,7 +76,7 @@ namespace _3DTrackingProducts.Api.Controllers.Identity
             return BadRequest("Email or password incorrect.");
         }
 
-
+        //Enpoint to associate a role to a user
         [HttpPost("user/{userEmail}/role")]
         public async Task<IActionResult> AddUserToRole(string userEmail, [FromBody] string roleName)
         {
@@ -97,6 +96,7 @@ namespace _3DTrackingProducts.Api.Controllers.Identity
             return Problem(result.Errors.First().Description, null, 500);
         }
 
+        //Endpoint to create a role
         [HttpPost("roles")]
         public async Task<IActionResult> CreateRole(string roleName)
         {

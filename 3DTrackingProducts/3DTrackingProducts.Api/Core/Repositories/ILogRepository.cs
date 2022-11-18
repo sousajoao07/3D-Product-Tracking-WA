@@ -2,16 +2,16 @@
 
 namespace _3DTrackingProducts.Api.Core.Repositories
 {
-    public interface ILogRepository
+    public interface ILogRepository : IRepository<Log>
     {
-        public Task<List<Log>> GetAllLogs();
+        Task<List<Log>> GetAllLogs();
 
-        public Task<List<Log>> GetLogsFromTagWithEPC(string epc);
+        Task<List<Log>> GetLogsFromTagWithEPC(string epc);
 
-        public Task<List<Log>> GetLogsFromTagWithEPCInIPAddress(string epc, string ipaddress);
+        Task<List<Log>> GetLogsFromTagWithEPCInIPAddress(string epc, string ipaddress);
 
-        public Task<bool> AddLog(Log newLog);
+        Task<bool> AddLog(Log newLog);
 
-        public Task<bool> DeleteLogsFromTagWithEPC(string epc);
+        Task<bool> DeleteLogsFromTagWithEPC(string epc);
     }
 }

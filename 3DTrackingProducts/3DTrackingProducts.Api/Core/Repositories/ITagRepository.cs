@@ -2,7 +2,7 @@
 
 namespace _3DTrackingProducts.Api.Core.Repositories
 {
-    public interface ITagRepository
+    public interface ITagRepository : IRepository<Tag>
     {
         public Task<List<Tag>> GetAllTags();
 
