@@ -48,9 +48,5 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
             
         }
 
-        public async Task<bool> Save()
-        {
-            return await _context.SaveChangesAsync() > 0;
-        }
     }
 }

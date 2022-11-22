@@ -14,12 +14,15 @@ namespace _3DTrackingProducts.Api.Persistence
         public ITagRepository Tags { get; set; }
         public ILogRepository Logs { get; set; } 
 
+        public ITagPositionRepository TagPositions { get; set; }
+
         public UnitOfWork(ApplicationDbContext context)
         {
             _context = context;
             Users = new UsersRepository(_context);
             Tags = new TagRepository(_context);
             Logs = new LogRepository(_context);
+            TagPositions = new TagPositionRepository(_context);
         }
 
         public int Complete()
