@@ -53,14 +53,14 @@ namespace _3DTrackingProducts.Api.Migrations
                         new
                         {
                             Id = new Guid("15c86f2f-7c05-4590-b7bb-1337c0055db9"),
-                            ConcurrencyStamp = "554ed139-2699-4257-8b03-48a6d7b50bb9",
+                            ConcurrencyStamp = "f0961011-cbe6-4dda-a1a5-26ffb02fc941",
                             Name = "Administrator",
                             NormalizedName = "ADMINISTRATOR"
                         },
                         new
                         {
                             Id = new Guid("d4e1506b-76f9-4774-b6d1-3a57ddb47f32"),
-                            ConcurrencyStamp = "c9a13341-7c3c-4140-842a-08d135fa16ab",
+                            ConcurrencyStamp = "681872ce-69c9-406f-8ab3-a87f3945d498",
                             Name = "Client",
                             NormalizedName = "CLIENT"
                         });
@@ -142,12 +142,12 @@ namespace _3DTrackingProducts.Api.Migrations
                         {
                             Id = new Guid("466e1dc3-3ca3-442f-a8b2-a477a935bc52"),
                             AccessFailedCount = 0,
-                            ConcurrencyStamp = "f4f55c24-2a63-4199-8f91-0877e84c86af",
+                            ConcurrencyStamp = "6bd9b106-ae00-4866-9f52-5777c2086208",
                             Email = "admin@email.pt",
                             EmailConfirmed = false,
                             LockoutEnabled = false,
                             NormalizedEmail = "ADMIN@EMAIL.PT",
-                            PasswordHash = "AQAAAAEAACcQAAAAEJIqjFsvgS1HVPfWJoybCrx/Ixs1TsYo7hX0i3eAfeI06yCSOpyp+2cowHQRrEYi3w==",
+                            PasswordHash = "AQAAAAEAACcQAAAAENK5+7YxY973a0RY0WiIi4EpWyDB04iRYacBZ9+ghBkmHPyNjyCVWBg1XH42dN6V6Q==",
                             PhoneNumberConfirmed = false,
                             TwoFactorEnabled = false,
                             UserName = "admin@email.pt"
@@ -168,7 +168,7 @@ namespace _3DTrackingProducts.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Category");
+                    b.ToTable("Categories");
                 });
 
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.Log", b =>
@@ -220,6 +220,32 @@ namespace _3DTrackingProducts.Api.Migrations
                     b.HasIndex("CategoryId");
 
                     b.ToTable("Tags");
+                });
+
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.TagPosition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("DateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TagEPC")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<double>("x")
+                        .HasColumnType("float");
+
+                    b.Property<double>("y")
+                        .HasColumnType("float");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TagEPC");
+
+                    b.ToTable("TagPositions");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -354,6 +380,17 @@ namespace _3DTrackingProducts.Api.Migrations
                     b.Navigation("Category");
                 });
 
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.TagPosition", b =>
+                {
+                    b.HasOne("_3DTrackingProducts.Api.Models.Tag", "Tag")
+                        .WithMany("TagPositions")
+                        .HasForeignKey("TagEPC")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tag");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
                 {
                     b.HasOne("_3DTrackingProducts.Api.Models.Auth.Role", null)
@@ -413,6 +450,8 @@ namespace _3DTrackingProducts.Api.Migrations
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.Tag", b =>
                 {
                     b.Navigation("Logs");
+
+                    b.Navigation("TagPositions");
                 });
 #pragma warning restore 612, 618
         }
