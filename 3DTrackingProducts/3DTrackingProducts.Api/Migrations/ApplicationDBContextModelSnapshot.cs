@@ -22,7 +22,7 @@ namespace _3DTrackingProducts.Api.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder, 1L, 1);
 
-            modelBuilder.Entity("_3DTrackingProducts.Api.Models.Identity.Role", b =>
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.Auth.Role", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -53,20 +53,20 @@ namespace _3DTrackingProducts.Api.Migrations
                         new
                         {
                             Id = new Guid("15c86f2f-7c05-4590-b7bb-1337c0055db9"),
-                            ConcurrencyStamp = "08ed07ea-9367-47f8-8a9b-4f9bb908c09a",
+                            ConcurrencyStamp = "554ed139-2699-4257-8b03-48a6d7b50bb9",
                             Name = "Administrator",
                             NormalizedName = "ADMINISTRATOR"
                         },
                         new
                         {
                             Id = new Guid("d4e1506b-76f9-4774-b6d1-3a57ddb47f32"),
-                            ConcurrencyStamp = "9f5f10c3-d2e4-4c47-9773-56b376f36693",
+                            ConcurrencyStamp = "c9a13341-7c3c-4140-842a-08d135fa16ab",
                             Name = "Client",
                             NormalizedName = "CLIENT"
                         });
                 });
 
-            modelBuilder.Entity("_3DTrackingProducts.Api.Models.Identity.User", b =>
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.Auth.User", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -142,16 +142,33 @@ namespace _3DTrackingProducts.Api.Migrations
                         {
                             Id = new Guid("466e1dc3-3ca3-442f-a8b2-a477a935bc52"),
                             AccessFailedCount = 0,
-                            ConcurrencyStamp = "a81ccc92-e314-440d-9b9b-356bf83d3e2a",
+                            ConcurrencyStamp = "f4f55c24-2a63-4199-8f91-0877e84c86af",
                             Email = "admin@email.pt",
                             EmailConfirmed = false,
                             LockoutEnabled = false,
                             NormalizedEmail = "ADMIN@EMAIL.PT",
-                            PasswordHash = "AQAAAAEAACcQAAAAEGVlga4eIxQ7OFWQt98tB09TCMbHhZ9U0SKijo1UYsF1UwX3ranH9lhao8s4nF0zVQ==",
+                            PasswordHash = "AQAAAAEAACcQAAAAEJIqjFsvgS1HVPfWJoybCrx/Ixs1TsYo7hX0i3eAfeI06yCSOpyp+2cowHQRrEYi3w==",
                             PhoneNumberConfirmed = false,
                             TwoFactorEnabled = false,
                             UserName = "admin@email.pt"
                         });
+                });
+
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.Category", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"), 1L, 1);
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Category");
                 });
 
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.Log", b =>
@@ -189,10 +206,18 @@ namespace _3DTrackingProducts.Api.Migrations
                     b.Property<string>("EPC")
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("DateRegistered")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
                     b.HasKey("EPC");
+
+                    b.HasIndex("CategoryId");
 
                     b.ToTable("Tags");
                 });
@@ -318,9 +343,20 @@ namespace _3DTrackingProducts.Api.Migrations
                     b.Navigation("Tag");
                 });
 
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.Tag", b =>
+                {
+                    b.HasOne("_3DTrackingProducts.Api.Models.Category", "Category")
+                        .WithMany("Tags")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
                 {
-                    b.HasOne("_3DTrackingProducts.Api.Models.Identity.Role", null)
+                    b.HasOne("_3DTrackingProducts.Api.Models.Auth.Role", null)
                         .WithMany()
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -329,7 +365,7 @@ namespace _3DTrackingProducts.Api.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
                 {
-                    b.HasOne("_3DTrackingProducts.Api.Models.Identity.User", null)
+                    b.HasOne("_3DTrackingProducts.Api.Models.Auth.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -338,7 +374,7 @@ namespace _3DTrackingProducts.Api.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<System.Guid>", b =>
                 {
-                    b.HasOne("_3DTrackingProducts.Api.Models.Identity.User", null)
+                    b.HasOne("_3DTrackingProducts.Api.Models.Auth.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -347,13 +383,13 @@ namespace _3DTrackingProducts.Api.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<System.Guid>", b =>
                 {
-                    b.HasOne("_3DTrackingProducts.Api.Models.Identity.Role", null)
+                    b.HasOne("_3DTrackingProducts.Api.Models.Auth.Role", null)
                         .WithMany()
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("_3DTrackingProducts.Api.Models.Identity.User", null)
+                    b.HasOne("_3DTrackingProducts.Api.Models.Auth.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -362,11 +398,16 @@ namespace _3DTrackingProducts.Api.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
                 {
-                    b.HasOne("_3DTrackingProducts.Api.Models.Identity.User", null)
+                    b.HasOne("_3DTrackingProducts.Api.Models.Auth.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.Category", b =>
+                {
+                    b.Navigation("Tags");
                 });
 
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.Tag", b =>

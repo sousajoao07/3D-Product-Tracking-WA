@@ -36,7 +36,7 @@ namespace _3DTrackingProducts.Api.Controllers
 
         //Get endpoint for return tag with especific epc
         [HttpGet("{epc}")]
-        public async Task<ActionResult<Tag>> GetTag(string epc)
+        public async Task<IActionResult> GetTag(string epc)
         {
             if(epc.IsNullOrEmpty() || !epc.StartsWith("EPC"))
             {
