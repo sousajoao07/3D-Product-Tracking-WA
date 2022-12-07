@@ -103,7 +103,7 @@ namespace _3DTrackingProducts.Api.Models
             double Ycomp = 12.5;
             double locX = 0;
             double locY = 0;
-            double a1 = Math.Tan((angle1 + 90) * Math.PI / 180);
+            double a1 = Math.Tan((angle1 + 90) * Math.PI / 180); //declive da reta 
             double a2 = Math.Tan((angle2 + 90) * Math.PI / 180);
             if (a1 == a2)
             {

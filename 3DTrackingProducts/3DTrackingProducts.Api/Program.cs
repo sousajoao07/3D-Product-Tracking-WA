@@ -14,10 +14,16 @@ using _3DTrackingProducts.Api.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using AutoMapper;
 
-
 var builder = WebApplication.CreateBuilder(args);
 
-
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy(name: "MyPolicy",
+                      policy =>
+                      {
+                          policy.AllowAnyHeader().AllowAnyMethod().AllowAnyOrigin();
+                      });
+});
 
 // Add services to the container.
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
@@ -68,21 +74,14 @@ builder.Services.AddSwaggerGen(options =>
                 new List<string>()
             }
         };
-
-
-
     options.AddSecurityRequirement(security);
 });
-
-
 
 builder.Services.AddAuth(jwtSettings);
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
 
 var app = builder.Build();
-
-
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -92,29 +91,19 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-
-
 app.UseHttpsRedirection();
-
-
 
 app.UseRouting();
 
-
+app.UseCors("MyPolicy");
 
 app.UseAuth();
-
-
 
 app.UseEndpoints(endpoints =>
 {
     endpoints.MapControllers();
 });
 
-
-
 app.MapControllers();
-
-
 
 app.Run();
