@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 
 namespace _3DTrackingProductsTests.Services
 {
-    public class TagProfileServiceTests
+    public class TagPositionsServiceTests
     {
         private async Task<ApplicationDbContext> GetApplicationDbContextAsync()
         {

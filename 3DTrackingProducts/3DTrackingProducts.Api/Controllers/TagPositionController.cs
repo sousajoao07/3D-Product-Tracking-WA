@@ -8,7 +8,7 @@ using Microsoft.IdentityModel.Tokens;
 namespace _3DTrackingProducts.Api.Controllers
 {
     [ApiController]
-    [Route("api/tags")]
+    [Route("api/tags/positions")]
     public class TagPositionController : ControllerBase
     {
 

@@ -2,6 +2,8 @@
 using _3DTrackingProducts.Api.Data;
 using _3DTrackingProducts.Api.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Query.SqlExpressions;
+using System;
 
 namespace _3DTrackingProducts.Api.Persistence.Repositories
 {
@@ -62,5 +64,15 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
             return await Save();
         }
 
+        public async Task<List<string>> GetIPAddressThatRegisteredTagWithEPC(string epc)
+        {
+            List<string> ipAdresses = await _context.Logs.Where(l => l.TagEPC == epc).Select(l => l.IPAddress).Distinct().ToListAsync();
+            if(ipAdresses == null)
+            {
+                return new List<string>();
+            }
+
+            return ipAdresses;
+        }
     }
 }

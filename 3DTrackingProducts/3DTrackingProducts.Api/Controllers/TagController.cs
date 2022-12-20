@@ -93,6 +93,11 @@ namespace _3DTrackingProducts.Api.Controllers
                 return StatusCode(500, $"There was an error that prevented the service from deleting logs from tag: {tag}");
             }
 
+            if(!await _unitOfWork.TagPositions.DeleteTagPositionsFromTagWithEPC(epc))
+            {
+                return StatusCode(500, $"There was an error that prevented the service from deleting recorder positions from tag: {tag}");
+            }
+
             if(!await _unitOfWork.Tags.DeleteTag(epc))
             {
                 return StatusCode(500, $"There was an error that prevented the service from deleting tag: {tag}");
@@ -100,5 +105,6 @@ namespace _3DTrackingProducts.Api.Controllers
 
             return NoContent();
         }
+      
     }
 }

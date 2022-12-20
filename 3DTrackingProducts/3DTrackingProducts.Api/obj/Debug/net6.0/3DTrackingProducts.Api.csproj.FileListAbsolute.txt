@@ -120,6 +120,7 @@ D:\Computing\Masters\PF\Project\3D-Product-Tracking-WA\3DTrackingProducts\3DTrac
 D:\Computing\Masters\PF\Project\3D-Product-Tracking-WA\3DTrackingProducts\3DTrackingProducts.Api\bin\Debug\net6.0\AutoMapper.dll
 D:\Computing\Masters\PF\Project\3D-Product-Tracking-WA\3DTrackingProducts\3DTrackingProducts.Api\bin\Debug\net6.0\AutoMapper.Extensions.Microsoft.DependencyInjection.dll
 D:\Computing\Masters\PF\Project\3D-Product-Tracking-WA\3DTrackingProducts\3DTrackingProducts.Api\bin\Debug\net6.0\Humanizer.dll
+D:\Computing\Masters\PF\Project\3D-Product-Tracking-WA\3DTrackingProducts\3DTrackingProducts.Api\bin\Debug\net6.0\System.Net.Http.Formatting.dll
 D:\Computing\Masters\PF\Project\3D-Product-Tracking-WA\3DTrackingProducts\3DTrackingProducts.Api\bin\Debug\net6.0\Microsoft.AspNetCore.Authentication.JwtBearer.dll
 D:\Computing\Masters\PF\Project\3D-Product-Tracking-WA\3DTrackingProducts\3DTrackingProducts.Api\bin\Debug\net6.0\Microsoft.AspNetCore.Cryptography.Internal.dll
 D:\Computing\Masters\PF\Project\3D-Product-Tracking-WA\3DTrackingProducts\3DTrackingProducts.Api\bin\Debug\net6.0\Microsoft.AspNetCore.Cryptography.KeyDerivation.dll
@@ -144,6 +145,8 @@ D:\Computing\Masters\PF\Project\3D-Product-Tracking-WA\3DTrackingProducts\3DTrac
 D:\Computing\Masters\PF\Project\3D-Product-Tracking-WA\3DTrackingProducts\3DTrackingProducts.Api\bin\Debug\net6.0\Microsoft.IdentityModel.Tokens.dll
 D:\Computing\Masters\PF\Project\3D-Product-Tracking-WA\3DTrackingProducts\3DTrackingProducts.Api\bin\Debug\net6.0\Microsoft.OpenApi.dll
 D:\Computing\Masters\PF\Project\3D-Product-Tracking-WA\3DTrackingProducts\3DTrackingProducts.Api\bin\Debug\net6.0\Microsoft.Win32.SystemEvents.dll
+D:\Computing\Masters\PF\Project\3D-Product-Tracking-WA\3DTrackingProducts\3DTrackingProducts.Api\bin\Debug\net6.0\Newtonsoft.Json.dll
+D:\Computing\Masters\PF\Project\3D-Product-Tracking-WA\3DTrackingProducts\3DTrackingProducts.Api\bin\Debug\net6.0\Newtonsoft.Json.Bson.dll
 D:\Computing\Masters\PF\Project\3D-Product-Tracking-WA\3DTrackingProducts\3DTrackingProducts.Api\bin\Debug\net6.0\Swashbuckle.AspNetCore.Swagger.dll
 D:\Computing\Masters\PF\Project\3D-Product-Tracking-WA\3DTrackingProducts\3DTrackingProducts.Api\bin\Debug\net6.0\Swashbuckle.AspNetCore.SwaggerGen.dll
 D:\Computing\Masters\PF\Project\3D-Product-Tracking-WA\3DTrackingProducts\3DTrackingProducts.Api\bin\Debug\net6.0\Swashbuckle.AspNetCore.SwaggerUI.dll

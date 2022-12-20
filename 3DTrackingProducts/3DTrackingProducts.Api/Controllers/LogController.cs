@@ -47,6 +47,13 @@ namespace _3DTrackingProducts.Api.Controllers
             return Ok(epcLogs);
         }
 
+        [HttpGet("/{epc}/IPs")]
+        public async Task<IActionResult> GetIPAddresses(string epc)
+        {
+            List<string> ipAddresses = await _unitOfWork.Logs.GetIPAddressThatRegisteredTagWithEPC(epc);
+            return Ok(ipAddresses);
+        }
+
         //Get endpoint to return records from log table from tag with especific epc from especific ipadress (reader)
         [HttpGet("/{epc}/{ipaddress}")]
         public async Task<IActionResult> GetLogsWithEPCFromIPAdress(string epc, string ipaddress)

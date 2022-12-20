@@ -3,6 +3,7 @@ using _3DTrackingProducts.Api.Core.Repositories;
 using System.Linq.Expressions;
 using _3DTrackingProducts.Api.Data;
 using Microsoft.EntityFrameworkCore;
+using _3DTrackingProducts.Api.Resources;
 
 namespace _3DTrackingProducts.Api.Persistence.Repositories
 {
