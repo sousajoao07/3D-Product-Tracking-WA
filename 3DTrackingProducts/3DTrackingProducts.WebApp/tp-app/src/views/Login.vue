@@ -1,6 +1,4 @@
 <template>
-   <v-app >
-      <v-main>
          <v-container fluid fill-height>
             <v-layout align-center justify-center>
                <v-flex xs12 sm8 md4>
@@ -11,7 +9,7 @@
                      <v-card-text>
                      <form ref="form" @submit.prevent="login()">
                             <v-text-field
-                              v-model="username"
+                              v-model="user.email"
                               name="username"
                               label="Username"
                               type="text"
@@ -20,7 +18,7 @@
                            ></v-text-field>
                            
                             <v-text-field
-                              v-model="password"
+                              v-model="user.password"
                               name="password"
                               label="Password"
                               type="password"
@@ -29,30 +27,65 @@
                            ></v-text-field>
                            <v-btn type="submit" class="mt-4" color="primary" value="log in">Login</v-btn>
                       </form>
+                      
                      </v-card-text>
+
+                     <v-alert v-if="showAlert" v-bind:type="alertType">
+                         {{alertMessage}}
+                      </v-alert>
+
                   </v-card>
                 
                </v-flex>
             </v-layout>
          </v-container>
-      </v-main>
-   </v-app>
 </template>
 
 <script>
+import axios from 'axios'
+
 export default {
   name: "MyLogin",
   data() {
     return {
-      username: "",
-      password: "",
+       user:{
+         email: "",
+         password: "",
+       },
+       showAlert:false,
+       alertType: "",
+       alertMessage: ""
     };
   },
+
   methods: {
-    login() {
-      const { username } = this;
-      console.log(username + "logged in")
+    login(){
+      if(!this.isAuthenticated){
+         axios.post('https://localhost:7168/api/auth/signIn',this.user)
+         .then(response=>{
+            console.log(response);
+            this.showAlert = true;
+            this.alertType = "success";
+            this.alertMessage = "Login Successful";
+            this.startAlertTimeout();
+         })
+         .catch(error=>{
+            console.log(error);
+            this.showAlert = true;
+            this.alertType = "error";
+            this.alertMessage = "Error in Login";
+            this.startAlertTimeout();
+         })
+      }      
     },
-  },
-};
+
+   startAlertTimeout(){
+      setTimeout(() => {
+         this.showAlert = false;
+         //push to dashboard
+      }, 3000);           
+   }
+
+   }
+}
 </script>
