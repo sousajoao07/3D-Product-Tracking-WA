@@ -1,11 +1,10 @@
 <template>
-  <v-app>
+  <v-app id="inspire">
     <v-navigation-drawer
       v-model="drawer"
       app
       dark
-      color="primary"
-      v-if="isAuthenticated"
+      color="primary" 
     >
       <v-list-item href="/">
         <v-list-item-content>
@@ -17,18 +16,22 @@
 
       <v-list>
         <v-list-item-group>
-          <v-list-item v-for="m in modules" :key="m" link @click="goTo(m)" :class="m===$route.name ? 'v-list-item--active' : '' ">
+          <v-list-item
+            v-for="m in modules"
+            :key="m"
+            link
+            @click="goTo(m)"
+            :class="m === $route.name ? 'v-list-item--active' : ''"
+          >
             <v-list-item-content>
-              <v-list-item-title
-                v-text="m"
-              ></v-list-item-title>
+              <v-list-item-title v-text="m"></v-list-item-title>
             </v-list-item-content>
           </v-list-item>
         </v-list-item-group>
       </v-list>
     </v-navigation-drawer>
 
-    <v-app-bar app elevation="6" v-if="isAuthenticated">
+    <v-app-bar app elevation="6">
       <v-app-bar-nav-icon @click="drawer = !drawer"></v-app-bar-nav-icon>
       <v-toolbar-title>{{ title }}</v-toolbar-title>
       <v-spacer></v-spacer>
@@ -36,9 +39,13 @@
         <v-icon>mdi-account-remove</v-icon>
       </v-btn>
     </v-app-bar>
-    <v-main>
+    <v-main style="padding: 64px 0px 0px;">
       <v-container>
-        <router-view></router-view>
+        <v-layout>
+          <v-flex>
+            <router-view></router-view>
+          </v-flex>
+        </v-layout>
       </v-container>
     </v-main>
   </v-app>
@@ -67,13 +74,6 @@ export default {
 
     goTo(name) {
       if (this.$route.name !== name) this.$router.push({ name: name });
-    },
-  },
-
-  computed: {
-    isAuthenticated() {
-      console.log(this.$store.getters.isAuthenticated);
-      return this.$store.getters.isAuthenticated;
     },
   },
 };

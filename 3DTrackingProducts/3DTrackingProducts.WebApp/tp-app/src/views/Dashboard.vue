@@ -1,7 +1,6 @@
 <template>
-  <v-layout align-start>
-    <v-flex align-start>
-      <v-row>
+      <v-row align="center"
+      justify="center">
         <v-col>
           <v-card shaped dark color="primary" elevation="20">
             <v-card-title>Users</v-card-title>
@@ -17,8 +16,6 @@
           </v-card>
         </v-col>
       </v-row>
-    </v-flex>
-  </v-layout>
 </template>
 <script>
 export default {
