@@ -3,8 +3,14 @@ import App from './App.vue'
 import vuetify from './plugins/vuetify'
 import router from './router'
 import store from './store'
+import axios from 'axios'
 
 Vue.config.productionTip = false
+
+store.state.user = store.getters.getAuthUser;
+store.state.token = store.getters.getToken;
+store.state.expiration = store.getters.getExpiration;
+axios.defaults.headers.common['Authorization'] = 'Bearer ' + store.getters.getToken;
 
 router.beforeEach(function(to, from, next) {
   if ((to.path !== '/login' && to.path !== 'login') && !store.getters.isAuthenticated) {

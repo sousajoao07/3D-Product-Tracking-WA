@@ -1,20 +1,40 @@
 import Vue from 'vue'
 import VueRouter from 'vue-router'
 
-import DashboardView from '../views/Dashboard.vue';
+import HomeView from '../views/Home.vue'
 import LoginView from '../views/Login.vue'
+import DashboardView from '../views/Dashboard.vue'
+import UsersView from '../views/Users.vue'
+import TagsView from '../views/Tags.vue'
 
 Vue.use(VueRouter)
 
 const routes = [
   {
-    path: '',
-    name: 'Dashboard',
-    component: DashboardView
+    path: '/',
+    name: 'Home',
+    component: HomeView,
+    children: [
+      {
+        path: '',
+        name: 'Dashboard',
+        component: DashboardView
+      },
+      {
+        path: '/Users',
+        name: 'Users',
+        component: UsersView
+      },
+      {
+        path: '/Tags',
+        name: 'Tags',
+        component: TagsView
+      }
+    ]
   },
   {
-    path: '/login',
-    name: 'login',
+    path: '/Login',
+    name: 'Login',
     component: LoginView
   },
 ]
