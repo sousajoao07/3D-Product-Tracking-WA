@@ -3,6 +3,7 @@ using _3DTrackingProducts.Api.Core.Repositories;
 using System.Linq.Expressions;
 using _3DTrackingProducts.Api.Data;
 using Microsoft.EntityFrameworkCore;
+using _3DTrackingProducts.Api.Resources;
 
 namespace _3DTrackingProducts.Api.Persistence.Repositories
 {
@@ -58,6 +59,11 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
         public async Task<int> Count()
         {
             return await _context.Set<TEntity>().CountAsync();
+        }
+
+        public async Task<bool> Save()
+        {
+            return await _context.SaveChangesAsync() > 0;
         }
     }
 }

@@ -30,9 +30,9 @@ namespace _3DTrackingProducts.Api.Models
             double[] vecAngleIPAddress2 = new double[1000];
 
             int maxRSSIAux;
-            foreach (Log log in logsFromIPAddress1)
+            foreach (Log log in logsFromIPAddress1) //vai buscar angulo do log com maior RSSI  //meter no mesmo foreach
             {
-                maxRSSIAux = log.RSSI;
+                maxRSSIAux = log.RSSI; 
                 if (maxRSSIAux > maxRSSI)
                 {
                     maxRSSI = maxRSSIAux;
@@ -44,7 +44,7 @@ namespace _3DTrackingProducts.Api.Models
             double sum = 0;
             int i = 0;
             int aux;
-            foreach (Log log in logsFromIPAddress1)
+            foreach (Log log in logsFromIPAddress1) 
             {
                 aux = log.RSSI;
                 if (aux > (maxRSSI - rssiInterval))
@@ -61,7 +61,7 @@ namespace _3DTrackingProducts.Api.Models
                 angle1 = Math.Round(sum / total, 2);
             }
 
-            foreach (Log log in logsFromIPAddress2)
+            foreach (Log log in logsFromIPAddress2) //vai buscar angulo do log com maior RSSI   //Meter no mesmo foreach
             {
                 maxRSSIAux = log.RSSI;
                 if (maxRSSIAux > maxRSSI)
@@ -91,6 +91,7 @@ namespace _3DTrackingProducts.Api.Models
                 angle2 = Math.Round(sum / total, 2);
             }
 
+            //Definir as posições das antenas
             int x1 = 0;
             int x2 = 0;
             if (dist_readers != 0)
@@ -98,42 +99,51 @@ namespace _3DTrackingProducts.Api.Models
                 x1 = -dist_readers / 2;
                 x2 = dist_readers / 2;
             }
-            double XLdireita = 1.75;
-            double XLesquerdo = 5;
-            double Ycomp = 12.5;
-            double locX = 0;
-            double locY = 0;
-            double a1 = Math.Tan((angle1 + 90) * Math.PI / 180); //declive da reta 
+
+            //Area da sala ????? porque estes valores
+            double XLdireita = 1.75; // (???) posição da antena da direita do ponto 0
+            double XLesquerdo = 5; // (???) posição da antena da esquerda do ponto 0
+            double Ycomp = 12.5; // comprimento da sala
+
+            double locX = 0; //a distância do ponto 0 nos xx
+            double locY = 0; //a distância do ponto 0 nos yy
+
+            //declives das retas
+            double a1 = Math.Tan((angle1 + 90) * Math.PI / 180);
             double a2 = Math.Tan((angle2 + 90) * Math.PI / 180);
-            if (a1 == a2)
+
+            if (a1 == a2) //????
             {
                 a2 += 0.0001;
             }
 
+            //interseção com o eixo dos yy
             double b1 = -a1 * x1;
             double b2 = -a2 * x2;
+
             if (a2 != 0 && a1 / a2 != 1)
             {
-                locY = (b1 - (a1 / a2) * b2) / (1 - (a1 / a2));
+                locY = (b1 - (a1 / a2) * b2) / (1 - (a1 / a2)); // Yi (distância do zero no eixo dos yy) 
 
             }
-            locX = (locY - b1) / a1;
 
-            if (locY < 0)
+            locX = (locY - b1) / a1; // xi (distância do zero no eixo dos xx
+
+            if (locY < 0) //Yi não pode ser menor que 0 vai obter o valor absoluto
             {
                 locY = -locY;
                 locX = -locX;
             }
 
-            if (locY > Ycomp)
+            if (locY > Ycomp)  //se posição nos yy vai meter no comprimento máxima da sala
             {
-                locY = Ycomp;
+                locY = Ycomp; 
             }
-            if (locX > XLdireita)
+            if (locX > XLdireita) // se posicao no eixo dos xx for superior ao fundo direito da sala vai meter no maximo á direita
             {
                 locX = XLdireita;
             }
-            if (locX < -XLesquerdo)
+            if (locX < -XLesquerdo) // se posicao no eixo dos xx for superior ao fundo esquerdo da sala vai meter no maximo á esquerda 
             {
                 locX = -XLesquerdo;
             }

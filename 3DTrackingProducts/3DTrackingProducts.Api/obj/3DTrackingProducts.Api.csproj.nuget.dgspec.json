@@ -1,26 +1,32 @@
 {
   "format": 1,
   "restore": {
-    "/Users/joaosousa/Projects/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.Api/3DTrackingProducts.Api.csproj": {}
+    "D:\\Computing\\Masters\\PF\\Project\\3D-Product-Tracking-WA\\3DTrackingProducts\\3DTrackingProducts.Api\\3DTrackingProducts.Api.csproj": {}
   },
   "projects": {
-    "/Users/joaosousa/Projects/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.Api/3DTrackingProducts.Api.csproj": {
+    "D:\\Computing\\Masters\\PF\\Project\\3D-Product-Tracking-WA\\3DTrackingProducts\\3DTrackingProducts.Api\\3DTrackingProducts.Api.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "/Users/joaosousa/Projects/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.Api/3DTrackingProducts.Api.csproj",
+        "projectUniqueName": "D:\\Computing\\Masters\\PF\\Project\\3D-Product-Tracking-WA\\3DTrackingProducts\\3DTrackingProducts.Api\\3DTrackingProducts.Api.csproj",
         "projectName": "3DTrackingProducts.Api",
-        "projectPath": "/Users/joaosousa/Projects/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.Api/3DTrackingProducts.Api.csproj",
-        "packagesPath": "/Users/joaosousa/.nuget/packages/",
-        "outputPath": "/Users/joaosousa/Projects/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.Api/obj/",
+        "projectPath": "D:\\Computing\\Masters\\PF\\Project\\3D-Product-Tracking-WA\\3DTrackingProducts\\3DTrackingProducts.Api\\3DTrackingProducts.Api.csproj",
+        "packagesPath": "C:\\Users\\filip\\.nuget\\packages\\",
+        "outputPath": "D:\\Computing\\Masters\\PF\\Project\\3D-Product-Tracking-WA\\3DTrackingProducts\\3DTrackingProducts.Api\\obj\\",
         "projectStyle": "PackageReference",
+        "fallbackFolders": [
+          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
+        ],
         "configFilePaths": [
-          "/Users/joaosousa/.nuget/NuGet/NuGet.Config"
+          "C:\\Users\\filip\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
         "originalTargetFrameworks": [
           "net6.0"
         ],
         "sources": {
-          "/usr/local/share/dotnet/library-packs": {},
+          "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
+          "C:\\Program Files\\dotnet\\library-packs": {},
           "https://api.nuget.org/v3/index.json": {}
         },
         "frameworks": {
@@ -46,6 +52,10 @@
             "AutoMapper.Extensions.Microsoft.DependencyInjection": {
               "target": "Package",
               "version": "[12.0.0, )"
+            },
+            "Microsoft.AspNet.WebApi.Client": {
+              "target": "Package",
+              "version": "[5.2.9, )"
             },
             "Microsoft.AspNetCore.Authentication.JwtBearer": {
               "target": "Package",
@@ -105,7 +115,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "/usr/local/share/dotnet/sdk/7.0.100/RuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\6.0.402\\RuntimeIdentifierGraph.json"
         }
       }
     }
