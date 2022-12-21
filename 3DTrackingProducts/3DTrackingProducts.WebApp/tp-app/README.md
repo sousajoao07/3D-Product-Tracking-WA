@@ -1,4 +1,4 @@
-# 3dtrackingproducts.app
+# tp-app
 
 ## Project setup
 ```
