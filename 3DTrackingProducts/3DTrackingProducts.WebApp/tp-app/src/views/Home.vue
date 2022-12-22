@@ -6,10 +6,10 @@
       dark
       color="primary" 
     >
-      <v-list-item href="/">
+      <v-list-item @click="goTo('Dashboard')">
         <v-list-item-content>
           <v-list-item-title class="text-h6" v-text="title"></v-list-item-title>
-          <v-list-item-subtitle v-text="subtitle"> </v-list-item-subtitle>
+          <v-list-item-subtitle v-text="'User: ' + subtitle"> </v-list-item-subtitle>
         </v-list-item-content>
       </v-list-item>
       <v-divider></v-divider>
@@ -43,7 +43,11 @@
       <v-container>
         <v-layout>
           <v-flex>
-            <router-view></router-view>
+            <router-view v-slot="{ Component }">
+            <transition name="slide" mode="out-in">
+              <component :is="Component"></component>
+            </transition>
+          </router-view>
           </v-flex>
         </v-layout>
       </v-container>
@@ -62,7 +66,7 @@ export default {
     showNavbar: false,
     colapseIbScroll: true,
     title: "3D Tracking App",
-    subtitle: "Produto IPLeiria",
+    subtitle: "",
     modules: ["Users", "Tags"],
   }),
 
@@ -76,5 +80,23 @@ export default {
       if (this.$route.name !== name) this.$router.push({ name: name });
     },
   },
+
+  mounted(){
+      var authUser = this.$store.getters.getAuthUser;
+      console.log(authUser)
+      this.subtitle = authUser.name;
+  }
 };
 </script>
+<style lang="css">
+.slide-enter-active,
+.slide-leave-active {
+  transition: opacity 0.5s, transform 0.5s;
+}
+
+.slide-enter-from,
+.slide-leave-to {
+  opacity: 0;
+  transform: translateX(-30%);
+}
+</style>
