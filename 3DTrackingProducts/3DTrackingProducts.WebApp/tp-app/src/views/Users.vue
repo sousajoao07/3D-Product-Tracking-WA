@@ -10,32 +10,69 @@
     :loading="loadingUsers === true ? true : false"
   >
     <template v-slot:top>
-      
       <v-toolbar flat>
+        <v-toolbar-title>Users</v-toolbar-title>
 
-          <v-toolbar-title>Users</v-toolbar-title>
-
-          <v-divider
-          class="mx-4"
-          inset
-          vertical
-        ></v-divider>
+        <v-divider class="mx-4" inset vertical></v-divider>
         <v-spacer></v-spacer>
-        <v-dialog
-          v-model="dialog"
-          max-width="500px"
-        >
+        <v-dialog v-model="dialog" max-width="500px">
           <template v-slot:activator="{ on, attrs }">
-            <v-btn
-              color="primary"
-              dark
-              class="mb-2"
-              v-bind="attrs"
-              v-on="on"
-            >
+            <v-btn color="primary" dark class="mb-2" v-bind="attrs" v-on="on">
               New User
             </v-btn>
           </template>
+          <form ref="form" @submit.prevent="save">
+            <v-card>
+              <v-card-title>
+                <span class="text-h5">{{ formTitle }}</span>
+              </v-card-title>
+
+              <v-card-text>
+                <v-container>
+                  <v-row>
+                    <v-col cols="12" sm="6" md="4">
+                      <v-text-field
+                        v-model="editedUser.firstName"
+                        type="text"
+                        label="First Name"
+                        required
+                      ></v-text-field>
+                    </v-col>
+                    <v-col cols="12" sm="6" md="4">
+                      <v-text-field
+                        v-model="editedUser.lastName"
+                        type="text"
+                        label="Last Name"
+                        required
+                      ></v-text-field>
+                    </v-col>
+                    <v-col cols="12" sm="6" md="4">
+                      <v-text-field
+                        v-model="editedUser.email"
+                        type="email"
+                        label="Email"
+                        required
+                      ></v-text-field>
+                    </v-col>
+                    <v-col cols="12" sm="6" md="4">
+                      <v-text-field
+                        v-model="editedUser.password"
+                        type="password"
+                        label="Password"
+                        required
+                      ></v-text-field>
+                    </v-col>
+                  </v-row>
+                </v-container>
+              </v-card-text>
+
+              <v-card-actions>
+                <v-spacer></v-spacer>
+                <v-btn color="primary" text @click="close"> Cancel </v-btn>
+                <v-btn color="primary" text type="submit"> Save </v-btn>
+              </v-card-actions>
+            </v-card>
+          </form>
         </v-dialog>
 
         <v-dialog v-model="dialogDelete" max-width="500px">
@@ -45,12 +82,8 @@
             >
             <v-card-actions>
               <v-spacer></v-spacer>
-              <v-btn color="primary" text @click="closeDelete"
-                >Cancel</v-btn
-              >
-              <v-btn color="primary" text @click="deleteUserConfirm"
-                >OK</v-btn
-              >
+              <v-btn color="primary" text @click="closeDelete">Cancel</v-btn>
+              <v-btn color="primary" text @click="deleteUserConfirm">OK</v-btn>
               <v-spacer></v-spacer>
             </v-card-actions>
           </v-card>
@@ -61,10 +94,9 @@
     </template>
 
     <template v-slot:[`item.actions`]="{ item }">
-      <v-icon small class="mr-2" @click="editUser()"> mdi-pencil </v-icon>
-      <v-icon small @click="deleteUser(item.email)"> mdi-delete </v-icon>
+      <v-icon small class="mr-2" @click="editUser(item)"> mdi-pencil </v-icon>
+      <v-icon small @click="deleteUser(item)"> mdi-delete </v-icon>
     </template>
-
   </v-data-table>
 </template>
 <script>
@@ -78,6 +110,7 @@ export default {
       dialogDelete: false,
       search: "",
       users: [],
+      editedIndex: -1,
       loadingUsers: true,
       editedUser: {
         firstName: "",
@@ -91,7 +124,7 @@ export default {
         email: "",
         password: "",
       },
-      selectedUserEmail:''
+      selectedUserEmail: "",
     };
   },
 
@@ -117,29 +150,84 @@ export default {
       );
     },
 
-    deleteUser(email){
-        this.selectedUserEmail = email;
-        this.dialogDelete = true;
-    },
-
-    deleteUserConfirm() {
-        axios
-        .delete("https://localhost:7168/api/users/" + this.selectedUserEmail)
+    createUser() {
+      axios
+        .post("https://localhost:7168/api/auth/signUp", this.editedUser)
         .then((response) => {
-            console.log(response);
-            this.getUsers();
-            this.dialogDelete = false;
+          console.log(response);
+          this.getUsers();
+          this.closeDelete();
         })
         .catch((error) => {
-            console.log(error);
+          console.log(error);
         });
     },
 
-    closeDelete() {
-        this.dialogDelete = false;
+    update() {
+      axios
+        .put("https://localhost:7168/api/users/" + this.selectedUserEmail)
+        .then((response) => {
+          console.log(response);
+          this.getUsers();
+          this.closeDelete();
+        })
+        .catch((error) => {
+          console.log(error);
+        });
     },
 
-    editUser() {},
+    deleteUser(user) {
+      console.log(user.email);
+      this.editedIndex = this.users.indexOf(user);
+      this.editedUser = Object.assign({}, user);
+      this.selectedUserEmail = user.email;
+      this.dialogDelete = true;
+    },
+
+    deleteUserConfirm() {
+      axios
+        .delete("https://localhost:7168/api/users/" + this.selectedUserEmail)
+        .then((response) => {
+          console.log(response);
+          this.getUsers();
+          this.closeDelete();
+        })
+        .catch((error) => {
+          console.log(error);
+        });
+    },
+
+    editUser(user) {
+      this.editedIndex = this.users.indexOf(user);
+      console.log(this.editedIndex);
+      this.editedUser = Object.assign({}, user);
+      this.dialog = true;
+    },
+
+    closeDelete() {
+      this.dialogDelete = false;
+      this.$nextTick(() => {
+        this.editedUser = Object.assign({}, this.defaultUser);
+        this.editedIndex = -1;
+      });
+    },
+
+    close() {
+      this.dialog = false;
+      this.$nextTick(() => {
+        this.editedUser = Object.assign({}, this.defaultUser);
+        this.editedIndex = -1;
+      });
+    },
+
+    save() {
+      if (this.editedIndex > -1) {
+          console.log("");
+      } else {
+          this.createUser();
+      }
+      this.close();
+    },
   },
 
   computed: {
@@ -182,6 +270,10 @@ export default {
         //     value: 'role',
         //   },
       ];
+    },
+
+    formTitle() {
+      return this.editedIndex === -1 ? "New User" : "Edit User";
     },
   },
   watch: {
