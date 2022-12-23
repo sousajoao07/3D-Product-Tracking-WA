@@ -9,6 +9,8 @@ namespace _3DTrackingProducts.Api.Core
         ILogRepository Logs { get; }
         ITagRepository Tags { get; }
         ITagPositionRepository TagPositions { get; }
+
+        ICategoryRepository CategoryRepository { get; }
         int Complete();
     }
 }

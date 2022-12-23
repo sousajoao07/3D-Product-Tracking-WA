@@ -27,7 +27,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\3DTrackingProducts.Api\3DTrackingProducts.Api.csproj" />
+    <ProjectReference Include="..\3DTrackingProducts.Api\3DTrackingProducts.Api.csproj" />
   </ItemGroup>
 
 </Project>
