@@ -41,7 +41,7 @@ namespace _3DTrackingProducts.Api.Controllers
         }
 
         [HttpGet("{name}")]
-        public async Task<IActionResult> getCategoryById(string name)
+        public async Task<IActionResult> getCategoryByName(string name)
         {
             Category? category = await _unitOfWork.CategoryRepository.GetByNameAsync(name);
             if (category == null)
@@ -64,9 +64,9 @@ namespace _3DTrackingProducts.Api.Controllers
             Category? categoryAlreadyExists = await _unitOfWork.CategoryRepository.GetByNameAsync(category.Name);
             if (categoryAlreadyExists == null)
             {
-                if(!await _unitOfWork.CategoryRepository.AddCategoryAsync(category))
+                if(await _unitOfWork.CategoryRepository.AddCategoryAsync(category))
                 {
-                    CreatedAtAction(nameof(AddCategory), new { name = category.Name }, category);
+                    return CreatedAtAction(nameof(AddCategory), new { name = category.Name }, category);
                 }
             }
             return BadRequest($"Category with name {category.Name} already exists");
@@ -103,7 +103,7 @@ namespace _3DTrackingProducts.Api.Controllers
             Category? categoryAlreadyExists = await _unitOfWork.CategoryRepository.GetByIdAsync(id);
             if (categoryAlreadyExists == null)
             {
-                return BadRequest($"Category with id: {id} doesn't exist");
+                return NotFound($"Category with id: {id} doesn't exist");
             }
 
             if(!await _unitOfWork.CategoryRepository.DeleteCategoryAsync(id))
