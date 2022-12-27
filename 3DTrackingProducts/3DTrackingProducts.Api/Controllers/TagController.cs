@@ -65,6 +65,13 @@ namespace _3DTrackingProducts.Api.Controllers
                 return Conflict("Can't register tag with epc: {epc} because there's already a tag registered with that EPC");
             }
 
+            Category? category = await _unitOfWork.CategoryRepository.GetByIdAsync(tagResource.CategoryId);
+
+            if(category == null)
+            {
+                return NotFound($"No category with id: {category.Id} found");
+            }
+
             if (!await _unitOfWork.Tags.AddTag(newTag))
             {
                 return StatusCode(500, $"There was an error that prevented the service from inserting tag: {newTag}");

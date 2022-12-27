@@ -16,6 +16,8 @@ namespace _3DTrackingProducts.Api.Persistence
 
         public ITagPositionRepository TagPositions { get; set; }
 
+        public ICategoryRepository CategoryRepository { get; set; }
+
         public UnitOfWork(ApplicationDbContext context)
         {
             _context = context;
@@ -23,6 +25,7 @@ namespace _3DTrackingProducts.Api.Persistence
             Tags = new TagRepository(_context);
             Logs = new LogRepository(_context);
             TagPositions = new TagPositionRepository(_context);
+            CategoryRepository = new CategoryRepository(_context);
         }
 
         public int Complete()
