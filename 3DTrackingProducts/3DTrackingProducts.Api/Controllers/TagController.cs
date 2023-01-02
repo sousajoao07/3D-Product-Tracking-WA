@@ -69,7 +69,7 @@ namespace _3DTrackingProducts.Api.Controllers
 
             if(category == null)
             {
-                return NotFound($"No category with id: {category.Id} found");
+                return NotFound($"No category with id: {tagResource.CategoryId} found");
             }
 
             if (!await _unitOfWork.Tags.AddTag(newTag))
