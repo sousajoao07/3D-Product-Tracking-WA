@@ -11,7 +11,7 @@
   >
     <template v-slot:top>
       <v-toolbar flat>
-        <v-toolbar-title>Users</v-toolbar-title>
+        <v-toolbar-title>{{$route.name}}</v-toolbar-title>
 
         <v-divider class="mx-4" inset vertical></v-divider>
         <v-spacer></v-spacer>
@@ -35,6 +35,7 @@
                         v-model="editedUser.firstName"
                         type="text"
                         label="First Name"
+                        :rules="[v => !!v || 'First Name is required']"
                         required
                       ></v-text-field>
                     </v-col>
@@ -43,6 +44,7 @@
                         v-model="editedUser.lastName"
                         type="text"
                         label="Last Name"
+                        :rules="[v => !!v || 'Last Name is required']"
                         required
                       ></v-text-field>
                     </v-col>
@@ -51,6 +53,7 @@
                         v-model="editedUser.email"
                         type="email"
                         label="Email"
+                        :rules="[v => !!v || 'Email is required', v => /.+@.+/.test(v) || 'E-mail must be valid']"
                         required
                       ></v-text-field>
                     </v-col>
@@ -59,6 +62,8 @@
                         v-model="editedUser.password"
                         type="password"
                         label="Password"
+                        :rules="[v => !!v || 'Password is required']"
+                        
                         required
                       ></v-text-field>
                     </v-col>
@@ -78,7 +83,7 @@
         <v-dialog v-model="dialogDelete" max-width="500px">
           <v-card>
             <v-card-title class="text-h5"
-              >Are you sure you want to delete this item?</v-card-title
+              >Are you sure you want to delete this user?</v-card-title
             >
             <v-card-actions>
               <v-spacer></v-spacer>
