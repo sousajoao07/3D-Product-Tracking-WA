@@ -44,6 +44,7 @@ namespace _3DTrackingProducts.Api.Controllers
             }
 
             _unitOfWork.Users.Remove(user); //TODO: change for awaitable
+
             return Ok();
         }
     }
