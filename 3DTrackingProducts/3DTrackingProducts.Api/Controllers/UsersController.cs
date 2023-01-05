@@ -59,7 +59,6 @@ namespace _3DTrackingProducts.Api.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateById(Guid id, UserUpdateResource userUpdateResource)
         {
-
             var user = await _unitOfWork.Users.SingleOrDefault(u => u.Id == id);
 
             user.Email = userUpdateResource.Email;
