@@ -21,6 +21,9 @@ namespace _3DTrackingProducts.Api.Mappings
 
             CreateMap<TagPositionResource, TagPosition>()
                 .ForMember(tp => tp.TagEPC, opt => opt.MapFrom(mr => mr.TagEPC));
+
+            CreateMap<CategoryResource, Category>()
+                .ForMember(c => c.Name, opt => opt.MapFrom(cr => cr.Name));
         }
     }
 }
