@@ -1,7 +1,9 @@
 ﻿using System;
 using _3DTrackingProducts.Api.Core;
+using _3DTrackingProducts.Api.Models.Auth;
 using _3DTrackingProducts.Api.Persistence;
 using _3DTrackingProducts.Api.Resources;
+using AutoMapper;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,9 +14,14 @@ namespace _3DTrackingProducts.Api.Controllers
     public class UsersController : ControllerBase
     {
         private readonly IUnitOfWork _unitOfWork;
-        public UsersController(IUnitOfWork unitOfWork)
+        private readonly UserManager<User> _userManager;
+        private readonly IMapper _mapper;
+
+        public UsersController(IUnitOfWork unitOfWork, UserManager<User> userManager, IMapper mapper)
         {
             _unitOfWork = unitOfWork;
+            _userManager = userManager;
+            _mapper = mapper;
         }
 
         [HttpGet("all")]
@@ -25,15 +32,15 @@ namespace _3DTrackingProducts.Api.Controllers
             return Ok(users);
         }
 
-        [HttpGet("{email}")]
-        public async Task<IActionResult> GetAll(string email)
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetById(string email)
         {
             var user = await _unitOfWork.Users.Find(u=>u.Email.Equals(email));
 
             return Ok(user);
         }
 
-        [HttpDelete("{email}")]
+        [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(string email)
         {
             var user = await _unitOfWork.Users.SingleOrDefault(u => u.Email == email);
@@ -43,9 +50,31 @@ namespace _3DTrackingProducts.Api.Controllers
                 return NotFound("The user does not exist");
             }
 
-            _unitOfWork.Users.Remove(user); //TODO: change for awaitable
+            await _unitOfWork.Users.Remove(user);
+            await _unitOfWork.Users.Save();
 
-            return Ok();
+            return Ok(user);
+        }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateById(Guid id, UserUpdateResource userUpdateResource)
+        {
+            var user = await _unitOfWork.Users.SingleOrDefault(u => u.Id == id);
+
+            user.Email = userUpdateResource.Email;
+            user.FirstName = userUpdateResource.FirstName;
+            user.LastName = userUpdateResource.LastName;
+            user.NormalizedEmail = userUpdateResource.Email.Normalize();
+            user.UserName = userUpdateResource.Email;
+
+            if(user == null)
+            {
+                return NotFound("The user does not exist");
+            }
+
+            await _userManager.UpdateAsync(user);
+
+            return Ok(user);
         }
     }
 }

@@ -46,9 +46,11 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
             await _context.Set<TEntity>().AddRangeAsync(entities);
         }
 
-        public void Remove(TEntity entity)
+        public async Task Remove(TEntity entity)
         {
-            _context.Set<TEntity>().Remove(entity);
+            await Task.Run(() =>
+                _context.Set<TEntity>().Remove(entity)
+            );
         }
 
         public void RemoveRange(IEnumerable<TEntity> entities)

@@ -21,7 +21,6 @@ namespace _3DTrackingProducts.Api.Controllers.Identity
     [ApiController]
     public class AuthController : ControllerBase
     {
-
         private readonly UserManager<User> _userManager;
         private readonly RoleManager<Role> _roleManager;
         private readonly JwtSettings _jwtSettings;
