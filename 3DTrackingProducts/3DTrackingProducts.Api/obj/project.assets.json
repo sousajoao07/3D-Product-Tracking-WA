@@ -8691,32 +8691,25 @@
     ]
   },
   "packageFolders": {
-    "C:\\Users\\filip\\.nuget\\packages\\": {},
-    "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages": {}
+    "/Users/joaosousa/.nuget/packages/": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "D:\\Computing\\Masters\\PF\\Project\\3D-Product-Tracking-WA\\3DTrackingProducts\\3DTrackingProducts.Api\\3DTrackingProducts.Api.csproj",
+      "projectUniqueName": "/Users/joaosousa/Projects/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.Api/3DTrackingProducts.Api.csproj",
       "projectName": "3DTrackingProducts.Api",
-      "projectPath": "D:\\Computing\\Masters\\PF\\Project\\3D-Product-Tracking-WA\\3DTrackingProducts\\3DTrackingProducts.Api\\3DTrackingProducts.Api.csproj",
-      "packagesPath": "C:\\Users\\filip\\.nuget\\packages\\",
-      "outputPath": "D:\\Computing\\Masters\\PF\\Project\\3D-Product-Tracking-WA\\3DTrackingProducts\\3DTrackingProducts.Api\\obj\\",
+      "projectPath": "/Users/joaosousa/Projects/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.Api/3DTrackingProducts.Api.csproj",
+      "packagesPath": "/Users/joaosousa/.nuget/packages/",
+      "outputPath": "/Users/joaosousa/Projects/3D-Product-Tracking-WA/3DTrackingProducts/3DTrackingProducts.Api/obj/",
       "projectStyle": "PackageReference",
-      "fallbackFolders": [
-        "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
-      ],
       "configFilePaths": [
-        "C:\\Users\\filip\\AppData\\Roaming\\NuGet\\NuGet.Config",
-        "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
-        "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
+        "/Users/joaosousa/.nuget/NuGet/NuGet.Config"
       ],
       "originalTargetFrameworks": [
         "net6.0"
       ],
       "sources": {
-        "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
-        "C:\\Program Files\\dotnet\\library-packs": {},
+        "/usr/local/share/dotnet/library-packs": {},
         "https://api.nuget.org/v3/index.json": {}
       },
       "frameworks": {
@@ -8805,16 +8798,8 @@
             "privateAssets": "all"
           }
         },
-        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\6.0.402\\RuntimeIdentifierGraph.json"
+        "runtimeIdentifierGraphPath": "/usr/local/share/dotnet/sdk/7.0.101/RuntimeIdentifierGraph.json"
       }
     }
-  },
-  "logs": [
-    {
-      "code": "Undefined",
-      "level": "Warning",
-      "warningLevel": 1,
-      "message": "Problem reading the cache file D:\\Computing\\Masters\\PF\\Project\\3D-Product-Tracking-WA\\3DTrackingProducts\\3DTrackingProducts.Api\\obj\\project.nuget.cache : Invalid property identifier character: <. Path 'version', line 3, position 0."
-    }
-  ]
+  }
 }

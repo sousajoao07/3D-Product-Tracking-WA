@@ -17,11 +17,13 @@ namespace _3DTrackingProducts.Api.Core.Repositories
 
         Task<IEnumerable<TEntity>> GetAll();
 
-        void Remove(TEntity entity);
+        Task Remove(TEntity entity);
 
         void RemoveRange(IEnumerable<TEntity> entities);
 
         Task<TEntity> SingleOrDefault(Expression<Func<TEntity, bool>> predicate);
+
+        Task<bool> Save();
     }
 }
 

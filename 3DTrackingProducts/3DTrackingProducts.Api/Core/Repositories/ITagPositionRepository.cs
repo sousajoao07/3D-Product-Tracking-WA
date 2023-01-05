@@ -12,6 +12,5 @@ namespace _3DTrackingProducts.Api.Core.Repositories
         Task<bool> AddTagPosition(TagPosition newTagPosition);
 
         Task<bool> DeleteTagPositionsFromTagWithEPC(string epc);
-
     }
 }
