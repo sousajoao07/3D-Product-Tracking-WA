@@ -25,6 +25,11 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
             return logs;
         }
 
+        public async Task<Log?> GetLogWithId(Guid id)
+        {
+            return await SingleOrDefault(l => l.Id == id);
+        }
+
         public async Task<List<Log>> GetLogsFromTagWithEPC(string epc)
         {
             List<Log> logs = (List<Log>) await Find(l => l.TagEPC == epc);
@@ -35,10 +40,10 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
             return logs;
         }
 
-        public async Task<List<Log>> GetLogsFromTagWithEPCInIPAddress(string epc, string ipaddress)
+        public async Task<List<Log>> GetLogsFromIPAddress(string ipaddress)
         {
 
-            List<Log> logs = (List<Log>)await Find(t => t.TagEPC == epc && t.IPAddress == ipaddress);
+            List<Log> logs = (List<Log>)await Find(t => t.IPAddress == ipaddress);
             if (logs == null)
             {
                 return new List<Log>();
@@ -52,13 +57,25 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
             return await Save();
         }
 
+        public async Task<bool> DeleteLog(Guid id)
+        {
+            Log? log = await GetLogWithId(id);
+            if(log == null)
+            {
+                return false;
+            }
+
+            await Remove(log);
+            return await Save();
+        }
+
         public async Task<bool> DeleteLogsFromTagWithEPC(string epc)
         {
             List<Log> logs = await GetLogsFromTagWithEPC(epc);
 
             foreach (Log log in logs)
             {
-                Remove(log);
+                await Remove(log);
             }
 
             return await Save();

@@ -40,6 +40,7 @@ namespace _3DTrackingProducts.Api.Controllers
             return Ok(category);
         }
 
+        /*
         [HttpGet("{name}")]
         public async Task<IActionResult> getCategoryByName(string name)
         {
@@ -49,7 +50,7 @@ namespace _3DTrackingProducts.Api.Controllers
                 return NotFound($"Category with name : {name} was not found");
             }
             return Ok(category);
-        }
+        }*/
 
         [HttpPost]
         public async Task<IActionResult> AddCategory(CategoryResource categoryResource)

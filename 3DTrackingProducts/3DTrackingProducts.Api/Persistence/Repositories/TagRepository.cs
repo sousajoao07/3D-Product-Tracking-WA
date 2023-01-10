@@ -43,7 +43,7 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
                 return false;
             }
 
-            Remove(tag);
+            await Remove(tag);
             return await Save();
             
         }
