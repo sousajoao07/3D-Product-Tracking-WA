@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace _3DTrackingProducts.Api.Controllers
 {
     [ApiController]
-    [Route("api/logs")]
+    [Route("api")]
     public class LogController : ControllerBase
     {
         private readonly ILogger<LogController> _logger;
@@ -27,16 +27,27 @@ namespace _3DTrackingProducts.Api.Controllers
 
 
         //Get endpoint to return all records in logs table
-        [HttpGet("all")]
+        [HttpGet("logs/all")]
         public async Task<IActionResult> GetAllLogs()
         {
             List<Log> logs = await _unitOfWork.Logs.GetAllLogs();
             return Ok(logs);
         }
 
+        //Get endpoint to return records from log table from tag with especific epc
+        [HttpGet("logs/{id}")]
+        public async Task<IActionResult> GetLogWithId (Guid id)
+        {
+            Log? log = await _unitOfWork.Logs.GetLogWithId(id);
+            if(log == null)
+            {
+                return NotFound($"No log with {id} found");
+            }
+            return Ok(log);
+        }
 
         //Get endpoint to return records from log table from tag with especific epc
-        [HttpGet("{epc}")]
+        [HttpGet("tags/{epc}/logs")]
         public async Task<IActionResult> GetLogsWithEPC (string epc)
         {
             List<Log> epcLogs = await _unitOfWork.Logs.GetLogsFromTagWithEPC(epc);
@@ -47,49 +58,67 @@ namespace _3DTrackingProducts.Api.Controllers
             return Ok(epcLogs);
         }
 
-        [HttpGet("/{epc}/IPs")]
+        [HttpGet("tags/{epc}/logs/ips")]
         public async Task<IActionResult> GetIPAddresses(string epc)
         {
             List<string> ipAddresses = await _unitOfWork.Logs.GetIPAddressThatRegisteredTagWithEPC(epc);
             return Ok(ipAddresses);
         }
 
-        //Get endpoint to return records from log table from tag with especific epc from especific ipadress (reader)
-        [HttpGet("/{epc}/{ipaddress}")]
+        //Get endpoint to return records from log table from tag with especific epc and from especific ipadress (reader)
+        [HttpGet("tags/{epc}/logs/ips/{ipaddress}")]
         public async Task<IActionResult> GetLogsWithEPCFromIPAdress(string epc, string ipaddress)
         {
-            List<Log> epcLogs = await _unitOfWork.Logs.GetLogsFromTagWithEPCInIPAddress(epc, ipaddress);
-            if (epcLogs.Count == 0 || epcLogs == null)
+            List<Log> ipAdressLogs = await _unitOfWork.Logs.GetLogsFromIPAddress(ipaddress);
+            if (ipAdressLogs.Count == 0 || ipAdressLogs == null)
             {
-                return NotFound($"Tag with {epc} doesn't have any logs from IPAddress: {ipaddress}");
+                return NotFound($"No logs found from IPAddress: {ipaddress}");
+            }
+
+            List<Log> epcLogs = filterLogsByEPC(ipAdressLogs, epc);
+            if (epcLogs.Count == 0)
+            {
+                return NotFound($"No logs with epc: {epc} from IPAddress: {ipaddress} found");
             }
             return Ok(epcLogs);
         }
 
         //Get endpoint to get angle from tag with especific epc between ipaddresses
-        [HttpGet("/angle/{epc}/{ipaddress1}/{ipaddress2}/{dist_readers?}/{real_x?}/{real_y?}")]
-        public async Task<IActionResult> GetAngleFromTagWithEPC(string epc, string ipaddress1, string ipaddress2, int dist_readers = 0, int real_x = 0, int real_y = 0)
+        [HttpPost("logs/position")]
+        public async Task<IActionResult> GetPositionFromTagWithEPC(CalculatePositionResource calculatePosition)
         {
             //Search when IPAddress1
-            List<Log> epcLogsFromIPAddress1 = await _unitOfWork.Logs.GetLogsFromTagWithEPCInIPAddress(epc, ipaddress1);
+            List<Log> logsFromIPAddress1 = await _unitOfWork.Logs.GetLogsFromIPAddress(calculatePosition.ipaddress1);
+            if (logsFromIPAddress1.Count == 0 || logsFromIPAddress1 == null)
+            {
+                return NotFound($"No logs found from IPAddress: {calculatePosition.ipaddress1}");
+            }
+
+            List<Log> epcLogsFromIPAddress1 = filterLogsByEPC(logsFromIPAddress1, calculatePosition.epc);
             if (epcLogsFromIPAddress1.Count == 0 || epcLogsFromIPAddress1 == null)
             {
-                return NotFound($"Tag with {epc} doesn't have any logs from IPAddress: {ipaddress1}");
+                return NotFound($"Tag with {calculatePosition.epc} doesn't have any logs from IPAddress: {calculatePosition.ipaddress1}");
             }
 
             //Search when IPAddress2
-            List<Log> epcLogsFromIPAddress2 = await _unitOfWork.Logs.GetLogsFromTagWithEPCInIPAddress(epc, ipaddress2);
-            if (epcLogsFromIPAddress2.Count == 0 || epcLogsFromIPAddress2 == null)
+            List<Log> logsFromIPAddress2 = await _unitOfWork.Logs.GetLogsFromIPAddress(calculatePosition.ipaddress2);
+            if (logsFromIPAddress2.Count == 0 || logsFromIPAddress2 == null)
             {
-                return NotFound($"Tag with {epc} doesn't have any logs from IPAddress: {ipaddress2}");
+                return NotFound($"No logs found from IPAddress: {calculatePosition.ipaddress2}");
             }
 
-            AngleInfo result = AngleInfo.calculateAngle(epcLogsFromIPAddress1, epcLogsFromIPAddress2, dist_readers, real_x, real_y);
+            List<Log> epcLogsFromIPAddress2 = filterLogsByEPC(logsFromIPAddress2, calculatePosition.epc);
+            if (epcLogsFromIPAddress2.Count == 0 || epcLogsFromIPAddress2 == null)
+            {
+                return NotFound($"Tag with {calculatePosition.epc} doesn't have any logs from IPAddress: {calculatePosition.ipaddress2}");
+            }
+
+            CalculatePosition result = CalculatePosition.calculate(epcLogsFromIPAddress1, epcLogsFromIPAddress2, calculatePosition.dist_readers, calculatePosition.real_x, calculatePosition.real_y);
 
             return Ok(result);
         }
 
-        [HttpPost]
+        [HttpPost("logs")]
         public async Task<IActionResult> AddLog(LogResource logResource)
         {
             var log = _mapper.Map<LogResource, Log>(logResource);
@@ -108,9 +137,25 @@ namespace _3DTrackingProducts.Api.Controllers
             return CreatedAtAction(nameof(AddLog), new {id = log.Id}, log);
         }
 
+        [HttpDelete("logs/{id}")]
+        public async Task<IActionResult> DeleteLogWithId(Guid id)
+        {
+            Log? log = await _unitOfWork.Logs.GetLogWithId(id);
+            if (log == null)
+            {
+                return NotFound($"No log with {id} found");
+            }
+
+            if (!await _unitOfWork.Logs.DeleteLog(id))
+            {
+                return StatusCode(500, $"There was an error that prevented the service from deleting log with id: {id}");
+            }
+
+            return NoContent();
+        }
 
         //Delete endpoint to delete records from log table from tag with especific epc
-        [HttpDelete("{epc}")]
+        [HttpDelete("tags/{epc}/logs")]
         public async Task<IActionResult> DeleteLogsWithEPC(string epc)
         {
             List<Log> epcLogs = await _unitOfWork.Logs.GetLogsFromTagWithEPC(epc);
@@ -127,6 +172,18 @@ namespace _3DTrackingProducts.Api.Controllers
             return NoContent();
         }
 
+        private List<Log> filterLogsByEPC(List<Log> logsWithoutFilter, string epc)
+        {
+            List<Log> epcLogs = new List<Log>();
+            foreach (Log log in logsWithoutFilter)
+            {
+                if (log.TagEPC == epc)
+                {
+                    epcLogs.Add(log);
+                }
+            }
+            return epcLogs;
+        }
 
     }
 }

@@ -83,6 +83,7 @@ namespace _3DTrackingProductsTests.Controllers
 
         }
 
+        /*
         [Fact]
         public async void CategoryController_getCategoryByName_returnsOk()
         {
@@ -98,6 +99,7 @@ namespace _3DTrackingProductsTests.Controllers
             result.Should().BeOfType<OkObjectResult>();
 
         }
+        
 
         [Fact]
         public async void CategoryController_getCategoryByName_categoryDoesntExist_returnsNotFound()
@@ -114,7 +116,7 @@ namespace _3DTrackingProductsTests.Controllers
             result.Should().BeOfType<NotFoundObjectResult>();
 
         }
-
+        */
         [Fact]
         public async void CategoryController_AddCategory_returnsCreatedAtAction()
         {

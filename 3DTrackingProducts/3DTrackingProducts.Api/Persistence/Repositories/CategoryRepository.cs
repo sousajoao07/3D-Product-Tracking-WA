@@ -24,7 +24,7 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
             {
                 return false;
             }
-            Remove(category);
+            await Remove(category);
             return await Save();
         }
 

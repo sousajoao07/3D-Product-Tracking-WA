@@ -6,6 +6,8 @@ import LoginView from '../views/Login.vue'
 import DashboardView from '../views/Dashboard.vue'
 import UsersView from '../views/Users.vue'
 import TagsView from '../views/Tags.vue'
+import CategoriesView from '../views/Categories.vue'
+import LogsView from '../views/Logs.vue'
 
 Vue.use(VueRouter)
 
@@ -29,6 +31,16 @@ const routes = [
         path: '/Tags',
         name: 'Tags',
         component: TagsView
+      },
+      {
+        path: '/Categories',
+        name: 'Categories',
+        component: CategoriesView
+      },
+      {
+        path: '/Logs',
+        name: 'Logs',
+        component: LogsView
       }
     ]
   },
