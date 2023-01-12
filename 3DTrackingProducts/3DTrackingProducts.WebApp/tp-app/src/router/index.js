@@ -6,6 +6,8 @@ import LoginView from '../views/Login.vue'
 import DashboardView from '../views/Dashboard.vue'
 import UsersView from '../views/Users.vue'
 import TagsView from '../views/Tags.vue'
+import _2DPositionView from '../views/Tag2DPosition.vue'
+import _3DPositionView from '../views/Tag3DPosition.vue'
 
 Vue.use(VueRouter)
 
@@ -29,6 +31,16 @@ const routes = [
         path: '/Tags',
         name: 'Tags',
         component: TagsView
+      },
+      {
+        path: '/2DPosition',
+        name: '2DPosition',
+        component: _2DPositionView
+      },
+      {
+        path: '/3DPosition',
+        name: '3DPosition',
+        component: _3DPositionView
       }
     ]
   },

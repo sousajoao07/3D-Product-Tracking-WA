@@ -45,9 +45,6 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo { Title = "3D Tracking Product API", Version = "v1" });
-
-
-
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Description = "JWT containing userid claim",
@@ -55,9 +52,6 @@ builder.Services.AddSwaggerGen(options =>
         In = ParameterLocation.Header,
         Type = SecuritySchemeType.ApiKey,
     });
-
-
-
     var security =
         new OpenApiSecurityRequirement
         {

@@ -91,7 +91,7 @@ export default {
     colapseIbScroll: true,
     title: "3D Tracking App",
     subtitle: "IPLeiria",
-    modules: ["Users", "Tags"],
+    modules: ["Users", "Tags", "2DPosition", "3DPosition"],
     username: "",
     menu: false
   }),

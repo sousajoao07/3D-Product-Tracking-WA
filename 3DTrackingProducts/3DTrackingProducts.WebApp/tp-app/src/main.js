@@ -4,8 +4,11 @@ import vuetify from './plugins/vuetify'
 import router from './router'
 import store from './store'
 import axios from 'axios'
+import highchartsVue from 'highcharts-vue'
 
 Vue.config.productionTip = false
+
+Vue.use(highchartsVue);
 
 store.state.user = store.getters.getAuthUser;
 store.state.token = store.getters.getToken;
