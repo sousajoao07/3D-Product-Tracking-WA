@@ -1,64 +1,51 @@
 ﻿using _3DTrackingProducts.Api.Models;
 using _3DTrackingProducts.Api.Resources;
 using _3DTrackingProducts.Api.Utils;
-using Microsoft.AspNetCore.Http;
 using Microsoft.IdentityModel.Tokens;
 using System.Net.Http.Headers;
-using System.Security.Policy;
 
-namespace _3DTrackingProducts.ConsoleApp {
+namespace _3DTrackingProducts.ConsoleApp
+{
     class Program
     {
         static HttpClient client = new HttpClient();
 
         static async Task<List<Tag>> GetAllTags(String path)
         {
-            List<Tag> tags = null;
+            List<Tag> tags = new List<Tag>();
             HttpResponseMessage responseMessage = await client.GetAsync(path);
             if (responseMessage.IsSuccessStatusCode)
             {
                 tags = await responseMessage.Content.ReadAsAsync<List<Tag>>();
-            }
-            else
-            {
-                tags = new List<Tag>();
             }
             return tags;
         }
 
         static async Task<List<Log>> GetLogsFromTag(String path)
         {
-            List<Log> logs = null;
+            List<Log> logs = new List<Log>(); ;
             HttpResponseMessage responseMessage = await client.GetAsync(path);
             if (responseMessage.IsSuccessStatusCode)
             {
                 logs = await responseMessage.Content.ReadAsAsync<List<Log>>();
-            }
-            else
-            {
-                logs = new List<Log>();
             }
             return logs;
         }
 
         static async Task<List<string>> GetIPAddressFromLogs(String path)
         {
-            List<string> ipaddresses = null;
+            List<string> ipaddresses = new List<string>();
             HttpResponseMessage responseMessage = await client.GetAsync(path);
             if (responseMessage.IsSuccessStatusCode)
             {
                 ipaddresses = await responseMessage.Content.ReadAsAsync<List<string>>();
             }
-            else
-            {
-                ipaddresses = new List<string>();
-            }
             return ipaddresses;
         }
 
-        static async void AddTagPosition(String path,TagPositionResource tagPosition)
+        static async void AddTagPosition(TagPositionResource tagPosition)
         {
-            HttpResponseMessage responseMessage = await client.PostAsJsonAsync(path,tagPosition);
+            HttpResponseMessage responseMessage = await client.PostAsJsonAsync($"api/tags/positions", tagPosition);
             if (responseMessage.IsSuccessStatusCode)
             {
                 Console.WriteLine(responseMessage.ToString());
@@ -83,7 +70,7 @@ namespace _3DTrackingProducts.ConsoleApp {
         static async Task RunAsync()
         {
             
-            Console.WriteLine("Begin");
+            Console.WriteLine("Begin Task");
             try
             {
                 
@@ -107,17 +94,20 @@ namespace _3DTrackingProducts.ConsoleApp {
                             logsByIpAddress.Add(new List<Log>());
                         }
 
-                        AngleInfo angleInfo = AngleInfo.calculateAngle(logsByIpAddress[0], logsByIpAddress[1], 1, 0, 0);
-                        TagPositionResource tagPosition = new TagPositionResource();
-                        tagPosition.TagEPC = tag.EPC;
-                        tagPosition.x = angleInfo.LocX;
-                        tagPosition.y = angleInfo.LocY;
-                        AddTagPosition($"api/tags/positions", tagPosition);
+                        CalculatePosition calculatePosition = CalculatePosition.calculate(logsByIpAddress[0], logsByIpAddress[1], 1, 0, 0);
+                        TagPositionResource tagPosition = new TagPositionResource
+                        {
+                            TagEPC = tag.EPC,
+                            x = calculatePosition.LocX,
+                            y = calculatePosition.LocY,
+                        };
+                        
+                        AddTagPosition(tagPosition);
 
                     }
                 }
 
-                Console.WriteLine("End");
+                Console.WriteLine("End Task");
                 
             }
             catch (IOException e)
@@ -129,7 +119,6 @@ namespace _3DTrackingProducts.ConsoleApp {
                 Console.WriteLine(e.Message);
                 Console.WriteLine(e.StackTrace);
             }
-
         }
     }
 }

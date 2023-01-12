@@ -2,7 +2,7 @@
 
 namespace _3DTrackingProducts.Api.Models
 {
-    public class AngleInfo
+    public class CalculatePosition
     {
         public double X_1 { get; set; }
 		public double X_2 { get; set; }
@@ -18,7 +18,7 @@ namespace _3DTrackingProducts.Api.Models
 		public int[] Yrssi2 { get; set; }
 		public double[] Yang2 { get; set; }
 
-        public static AngleInfo calculateAngle(List<Log> logsFromIPAddress1, List<Log> logsFromIPAddress2, int dist_readers, int real_x, int real_y)
+        public static CalculatePosition calculate(List<Log> logsFromIPAddress1, List<Log> logsFromIPAddress2, int dist_readers, int real_x, int real_y)
         {
             int rssiInterval = 4;
             int maxRSSI = 0;
@@ -148,7 +148,7 @@ namespace _3DTrackingProducts.Api.Models
                 locX = -XLesquerdo;
             }
 
-            return new AngleInfo
+            return new CalculatePosition
             {
                 X_1 = x1,
                 X_2 = x2,

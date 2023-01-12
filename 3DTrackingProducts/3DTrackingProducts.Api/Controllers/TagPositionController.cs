@@ -38,21 +38,28 @@ namespace _3DTrackingProducts.Api.Controllers
             }
 
             List<TagPosition> tagPositions = await _unitOfWork.TagPositions.GetTagPositionsFromTagWithEPC(epc);
-            if (tagPositions == null)
+            if (tagPositions.Count == 0 || tagPositions == null )
             {
                 return NotFound($"No tag position registered from tag with epc: {epc}");
             }
             return Ok(tagPositions);
         }
 
-        private async Task<IActionResult> AddTagPosition(TagPositionResource tagPosition)
+        [HttpPost]
+        public async Task<IActionResult> AddTagPosition(TagPositionResource tagPosition)
         {
+            var newTagPosition = _mapper.Map<TagPositionResource, TagPosition>(tagPosition);
 
-            Tag? tag = await _unitOfWork.Tags.GetTagWithEPC(tagPosition.TagEPC);
+            Tag? tag = await _unitOfWork.Tags.GetTagWithEPC(newTagPosition.TagEPC);
 
             if (tag == null)
             {
-                return Conflict($"Can't register tag position with epc: {tagPosition.TagEPC} because there's is no tag registered with that EPC");
+                return NotFound($"Can't register tag position with epc: {tagPosition.TagEPC} because there's is no tag registered with that EPC");
+            }
+
+            if(!await _unitOfWork.TagPositions.AddTagPosition(newTagPosition))
+            {
+                return StatusCode(500, $"There was an error that prevented the service from inserting new tag position: {newTagPosition}");
             }
 
             return CreatedAtAction(nameof(AddTagPosition), new { epc = tagPosition.TagEPC }, tagPosition);
@@ -67,7 +74,7 @@ namespace _3DTrackingProducts.Api.Controllers
             }
 
             List<TagPosition> tagPositions = await _unitOfWork.TagPositions.GetTagPositionsFromTagWithEPC(epc);
-            if (tagPositions == null)
+            if (tagPositions == null || tagPositions.Count == 0)
             {
                 return NotFound($"No tag position registered from tag with epc: {epc}");
             }

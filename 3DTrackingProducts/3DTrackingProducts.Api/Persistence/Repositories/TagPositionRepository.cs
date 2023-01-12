@@ -44,7 +44,7 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
             List<TagPosition> tagPositions = await GetTagPositionsFromTagWithEPC(epc);
             foreach(TagPosition tagPosition in tagPositions)
             {
-                Remove(tagPosition);
+                await Remove(tagPosition);
 
             }
 

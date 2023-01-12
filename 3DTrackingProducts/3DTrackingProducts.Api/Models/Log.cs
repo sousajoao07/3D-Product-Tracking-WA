@@ -7,7 +7,6 @@ namespace _3DTrackingProducts.Api.Models
     public class Log
     {
         [Key]
-        [JsonIgnore]
         public Guid Id { get; set; } = Guid.NewGuid();
         [Required]
         public int RSSI { get; set; }
