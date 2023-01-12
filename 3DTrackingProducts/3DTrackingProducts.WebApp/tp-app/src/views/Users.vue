@@ -57,16 +57,6 @@
                         required
                       ></v-text-field>
                     </v-col>
-                    <v-col cols="12" sm="6" md="4">
-                      <v-text-field
-                        v-model="editedUser.password"
-                        type="password"
-                        label="Password"
-                        :rules="[v => !!v || 'Password is required']"
-                        
-                        required
-                      ></v-text-field>
-                    </v-col>
                   </v-row>
                 </v-container>
               </v-card-text>
@@ -170,7 +160,7 @@ export default {
 
     update() {
       axios
-        .put("https://localhost:7168/api/users/" + this.selectedUserEmail)
+        .put("https://localhost:7168/api/users/" + this.selectedUserEmail, this.editUser)
         .then((response) => {
           console.log(response);
           this.getUsers();
@@ -227,7 +217,7 @@ export default {
 
     save() {
       if (this.editedIndex > -1) {
-          console.log("");
+          this.editUser();
       } else {
           this.createUser();
       }
