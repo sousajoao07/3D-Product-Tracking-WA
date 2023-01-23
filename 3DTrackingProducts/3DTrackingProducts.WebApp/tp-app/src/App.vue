@@ -25,4 +25,6 @@ export default {
 .fade-leave-to {
   transition: opacity 0.5s ease-out;
 }
+
+html { overflow-y: auto }
 </style>
