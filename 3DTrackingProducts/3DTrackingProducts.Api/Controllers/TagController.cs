@@ -1,6 +1,7 @@
 ﻿using _3DTrackingProducts.Api.Core;
 using _3DTrackingProducts.Api.Core.Repositories;
 using _3DTrackingProducts.Api.Data;
+using _3DTrackingProducts.Api.Dtos;
 using _3DTrackingProducts.Api.Models;
 using _3DTrackingProducts.Api.Persistence.Repositories;
 using _3DTrackingProducts.Api.Resources;
@@ -31,7 +32,14 @@ namespace _3DTrackingProducts.Api.Controllers
         [HttpGet("all")]
         public async Task<IActionResult> GetAllTags()
         {
-            return Ok(await _unitOfWork.Tags.GetAllTags());
+            var tags = await _unitOfWork.Tags.GetAllTags();
+            IList<TagDto> tagsDtos = new List<TagDto>();
+            foreach(var tag in tags)
+            {
+                var category = await _unitOfWork.CategoryRepository.GetByIdAsync(tag.CategoryId);
+                tagsDtos.Add(new TagDto ( tag.EPC, category.Name , tag.Description ));
+            };
+            return Ok(tagsDtos);
         }
 
         //Get endpoint for return tag with especific epc

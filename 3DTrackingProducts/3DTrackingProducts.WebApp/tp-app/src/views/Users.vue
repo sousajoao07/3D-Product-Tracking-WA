@@ -160,7 +160,7 @@ export default {
 
     update() {
       axios
-        .put("https://localhost:7168/api/users/" + this.selectedUserEmail, this.editUser)
+        .put("https://localhost:7168/api/users/" + this.user, this.editUser)
         .then((response) => {
           console.log(response);
           this.getUsers();
@@ -254,6 +254,7 @@ export default {
         },
         {
           text: "Actions",
+          align: "end",
           value: "actions",
           sortable: false,
         },
