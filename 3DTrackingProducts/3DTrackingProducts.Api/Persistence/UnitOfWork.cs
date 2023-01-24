@@ -13,10 +13,9 @@ namespace _3DTrackingProducts.Api.Persistence
         public IUsersRepository Users { get; set; }
         public ITagRepository Tags { get; set; }
         public ILogRepository Logs { get; set; } 
-
         public ITagPositionRepository TagPositions { get; set; }
-
         public ICategoryRepository CategoryRepository { get; set; }
+        public IRoomRepository Rooms { get; set; }
 
         public UnitOfWork(ApplicationDbContext context)
         {
@@ -26,6 +25,7 @@ namespace _3DTrackingProducts.Api.Persistence
             Logs = new LogRepository(_context);
             TagPositions = new TagPositionRepository(_context);
             CategoryRepository = new CategoryRepository(_context);
+            Rooms = new RoomRepository(_context);
         }
 
         public int Complete()

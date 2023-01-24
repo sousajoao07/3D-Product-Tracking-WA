@@ -13,6 +13,7 @@ namespace _3DTrackingProducts.Api.Data
         public virtual DbSet<Log> Logs { get; set; }
         public virtual DbSet<Tag> Tags { get; set; }
 
+        public virtual DbSet<Room> Rooms { get; set; }
         public virtual DbSet<Category> Categories { get; set; }
         public virtual DbSet<TagPosition> TagPositions { get; set; }
         public ApplicationDbContext()
