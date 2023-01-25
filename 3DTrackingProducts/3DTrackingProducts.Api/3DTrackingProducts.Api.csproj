@@ -33,8 +33,10 @@
     <None Remove="AutoMapper" />
     <None Remove="Mappings\" />
     <None Remove="AutoMapper.Extensions.Microsoft.DependencyInjection" />
+    <None Remove="Dtos\" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="Mappings\" />
+    <Folder Include="Dtos\" />
   </ItemGroup>
 </Project>

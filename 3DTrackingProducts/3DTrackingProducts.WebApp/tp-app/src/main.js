@@ -4,12 +4,14 @@ import vuetify from './plugins/vuetify'
 import router from './router'
 import store from './store'
 import axios from 'axios'
-import highchartsVue from 'highcharts-vue'
+import Highcharts from "highcharts";
+import HighchartsVue from 'highcharts-vue'
+import Highcharts3d from "highcharts/highcharts-3d";
 
 Vue.config.productionTip = false
 
-Vue.use(highchartsVue);
-
+Vue.use(HighchartsVue);
+Highcharts3d(Highcharts);
 store.state.user = store.getters.getAuthUser;
 store.state.token = store.getters.getToken;
 store.state.expiration = store.getters.getExpiration;

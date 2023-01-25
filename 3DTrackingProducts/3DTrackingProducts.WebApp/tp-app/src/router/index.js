@@ -42,7 +42,7 @@ const routes = [
         path: '/3DPosition',
         name: '3DPosition',
         component: _3DPositionView
-      }
+      },
       {
         path: '/Categories',
         name: 'Categories',
