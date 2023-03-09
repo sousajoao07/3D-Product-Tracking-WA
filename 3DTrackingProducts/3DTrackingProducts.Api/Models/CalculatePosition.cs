@@ -1,166 +1,438 @@
-﻿using System.Runtime.Intrinsics.X86;
+﻿using _3DTrackingProducts.Api.Migrations;
+using _3DTrackingProducts.Api.Models.Exceptions;
+using System.Drawing;
+using System.Reflection.Metadata.Ecma335;
+using System.Runtime.Intrinsics.X86;
 
 namespace _3DTrackingProducts.Api.Models
 {
     public class CalculatePosition
     {
-        public double X_1 { get; set; }
-		public double X_2 { get; set; }
 		public double LocX { get; set; }
 		public double LocY { get; set; }
-		public double Xreal { get; set; }
-		public double Yreal { get; set; }
-		public double XLdireita { get; set; } = 1.75;
-        public double XLesquerdo { get; set; } = 5;
-        public double YComp { get; set; } = 12.5;
-		public int[] Yrssi { get; set; }
-		public double[] Yang { get; set; }
-		public int[] Yrssi2 { get; set; }
-		public double[] Yang2 { get; set; }
 
-        public static CalculatePosition calculate(List<Log> logsFromIPAddress1, List<Log> logsFromIPAddress2, int dist_readers, int real_x, int real_y)
+
+        public static CalculatePosition calculate(List<Log> logsFromIPAddress1, Tuple<int,int> antenna01Position, List<Log> logsFromIPAddress2, Tuple<int, int> antenna02Position, Room room)
+        {
+            double angle1 = GetAngleFromLogs(logsFromIPAddress1);
+            double angle2 = GetAngleFromLogs(logsFromIPAddress2);
+
+            // angularCoeficient => angular coeficient of line created between the two antennas
+            double angularCoeficient = calculateAngularCoeficientBetweenAntennas(antenna01Position, antenna02Position);
+
+            double angularCoeficientAntenna01 = 0;
+            double angularCoeficientAntenna02 = 0;
+
+            bool verticalLineAntenna01 = false;
+
+            bool verticalLineAntenna02 = false;
+
+            Tuple<double, double> point;
+
+            // calculate angular coeficient between tag and antenna01
+            try
+            {
+                angularCoeficientAntenna01 = calculateAngularCoeficientOfTagAndAntenna(
+                    angularCoeficient, 
+                    angle1, 
+                    antenna01Position.Item1
+                );
+
+            }catch(VerticalLineException e)
+            {
+                verticalLineAntenna01 = true;
+                angle1 = e.angle;
+            }
+
+            // calculate angular coeficient between tag and antenna02
+            try
+            {
+                angularCoeficientAntenna02 = calculateAngularCoeficientOfTagAndAntenna(
+                    angularCoeficient, 
+                    angle2, 
+                    antenna02Position.Item1
+                );
+
+            }catch(VerticalLineException e)
+            {
+                verticalLineAntenna02 = true;
+                angle2 = e.angle;
+            }
+
+            if(verticalLineAntenna01 && verticalLineAntenna02 && angularCoeficient == 0)
+            {
+                throw new ParallelLinesException("");
+            }
+
+            if(angle1 == angle2 && (angle1 != 0 && angle1 != 180))
+            {
+                throw new ParallelLinesException("");
+            }
+
+            if((angle1 == 0 && angle2 == 0) ||
+                (angle1 == 180 && angle2 == 180) ||
+                    (angle1 == 0 && angle2 == 180) || 
+                        (angle1 == 180 && angle2 == 0))
+            {
+                point = calculatePositionForOverlapingLines(antenna01Position, antenna02Position, angle1, angle2, angularCoeficient, room);
+
+                return validateTagPosition(point, room);
+            }
+
+            if (verticalLineAntenna01)
+            {
+               point = calculatePositionOfIntersectionPointWithVerticalLine(antenna02Position, angle2, antenna01Position.Item1);
+
+                return validateTagPosition(point, room);
+            }
+
+            if (verticalLineAntenna02)
+            {
+                point = calculatePositionOfIntersectionPointWithVerticalLine(antenna01Position, angle1, antenna02Position.Item1);
+
+                return validateTagPosition(point, room);
+            }
+            
+            point = calculatePositionOfIntersectionPoint(
+                antenna01Position, 
+                antenna02Position, 
+                angularCoeficientAntenna01, 
+                angularCoeficientAntenna02
+            );
+
+            return validateTagPosition(point, room);
+        }
+
+        public static double calculateAngularCoeficientBetweenAntennas(Tuple<int, int> pointA, Tuple<int, int> pointB)
+        {
+
+            // x1-x2 = 0 => vertical line (angular coeficient is inexistent)
+            if(pointA.Item1 - pointB.Item1 == 0)
+            {
+                return double.MinValue;
+            }
+
+            // y1-y2 = 0 => horizontal line (angular coeficient is always 0)
+            if(pointA.Item2 - pointB.Item2 == 0)
+            {
+                return 0;
+            }
+
+            //angular coeficient of line => m = (y1-y2)/(x1-x2)
+            double angularCoeficient = (pointA.Item2 - pointB.Item2) / (pointA.Item1 - pointB.Item1);
+            
+            return angularCoeficient;
+        }
+
+        public static double GetAngleFromLogs(List<Log> logsFromIPAddress)
         {
             int rssiInterval = 4;
             int maxRSSI = 0;
-            double angle1 = 0;
-            double angle2 = 0;
-            int[] vecRSSIIPAddress1 = new int[1000];
-            int[] vecRSSIIPAddress2 = new int[1000];
-            double[] vecAngleIPAddress1 = new double[1000];
-            double[] vecAngleIPAddress2 = new double[1000];
-
-            int maxRSSIAux;
-            foreach (Log log in logsFromIPAddress1) //vai buscar angulo do log com maior RSSI  //meter no mesmo foreach
-            {
-                maxRSSIAux = log.RSSI; 
-                if (maxRSSIAux > maxRSSI)
-                {
-                    maxRSSI = maxRSSIAux;
-                    angle1 = log.Angle;
-                }
-            }
-
             int total = 0;
             double sum = 0;
-            int i = 0;
+            int maxRSSIAux;
             int aux;
-            foreach (Log log in logsFromIPAddress1) 
-            {
-                aux = log.RSSI;
-                if (aux > (maxRSSI - rssiInterval))
-                {
-                    total++;
-                    sum += log.Angle;
-                    vecRSSIIPAddress1[i] = (int)log.RSSI;
-                    vecAngleIPAddress1[i] = (double)log.Angle;
-                }
-            }
+            double angle = 0;
 
-            if (total != 0)
-            {
-                angle1 = Math.Round(sum / total, 2);
-            }
-
-            foreach (Log log in logsFromIPAddress2) //vai buscar angulo do log com maior RSSI   //Meter no mesmo foreach
+            foreach (Log log in logsFromIPAddress) //vai buscar angulo do log com maior RSSI   //Meter no mesmo foreach
             {
                 maxRSSIAux = log.RSSI;
                 if (maxRSSIAux > maxRSSI)
                 {
                     maxRSSI = maxRSSIAux;
-                    angle2 = log.Angle;
+                    angle = log.Angle;
                 }
             }
 
-            total = 0;
-            sum = 0;
-            i = 0;
-            foreach (Log log in logsFromIPAddress2)
+            foreach (Log log in logsFromIPAddress)
             {
                 aux = log.RSSI;
                 if (aux > (maxRSSI - rssiInterval))
                 {
                     total++;
                     sum += log.Angle;
-                    vecRSSIIPAddress2[i] = (int)log.RSSI;
-                    vecAngleIPAddress2[i] = (double)log.Angle;
                 }
             }
 
             if (total != 0)
             {
-                angle2 = Math.Round(sum / total, 2);
+                angle = Math.Round(sum / total, 2);
             }
 
-            //Definir as posições das antenas
-            int x1 = 0;
-            int x2 = 0;
-            if (dist_readers != 0)
+            return angle;
+        }
+
+        public static double calculateAngularCoeficientOfTagAndAntenna(double angularCoeficient, double angle, int antennaXPosition)
+        {
+
+            double angleCoeficientRadians = Math.Atan(angularCoeficient);
+            double angularCoeficientAngle = Math.Round(angleCoeficientRadians * (180 / Math.PI));
+            double absAngularCoeficientAngle = Math.Abs(angularCoeficientAngle);
+
+            switch (angularCoeficient)
             {
-                x1 = -dist_readers / 2;
-                x2 = dist_readers / 2;
+                case double.MinValue:
+
+                    if(angle == 180 || angle == 0)
+                    {
+                        throw new VerticalLineException(antennaXPosition, angle);
+                    }
+
+                    if(angle > 90)
+                    {
+                       return angle - 90;
+                    }
+                   
+                    if(angle <= 90)
+                    {
+                        return -(90 - angle);
+                    }
+                    break;
+
+                case 0:
+                    if(angle == 0 || angle == 180)
+                    {
+                        return angle;
+                    }
+
+                    if(angle == 90)
+                    {
+                        throw new VerticalLineException(antennaXPosition, angle);
+                    }
+
+                    if(angle < 90)
+                    {
+                        return angle;
+                    }
+                    
+                    if(angle > 90)
+                    {
+                        return -(180 - angle);
+                    }
+
+                    break;
+                case > 0:
+
+                    if (angle == 180)
+                    {
+                        return angle;
+                    }
+
+                    if(angle + angularCoeficientAngle == 90)
+                    {
+                        throw new VerticalLineException(antennaXPosition, angle);
+                    }
+
+                    if(angle + angularCoeficientAngle < 180)
+                    {
+                        return -(180-(angle + angularCoeficientAngle));
+                    }
+
+                    if(angle + angularCoeficientAngle == 180)
+                    {
+                        return 0;
+                    }
+                    
+                    if(angle + angularCoeficientAngle > 180)
+                    {
+                        return angularCoeficientAngle - (180 - angle);
+                    }
+                    break;
+
+                case < 0:
+
+                    if (angle == absAngularCoeficientAngle)
+                    {
+                        return 0;
+                    }
+
+                    if (angle == 180)
+                    {
+                        return angularCoeficientAngle;
+                    }
+
+                    if (angle - absAngularCoeficientAngle == 90)
+                    {
+                        throw new VerticalLineException(antennaXPosition, angle);
+                    }
+
+                    if(angle > absAngularCoeficientAngle)
+                    {
+                        return angle - absAngularCoeficientAngle;
+                    }
+                    
+                    if(angle < absAngularCoeficientAngle)
+                    {
+                        return -(absAngularCoeficientAngle - angle);
+                    }
+                    break;
+
+                 default:
+                    throw new Exception();
             }
 
-            //Area da sala ????? porque estes valores
-            double XLdireita = 1.75; // (???) posição da antena da direita do ponto 0
-            double XLesquerdo = 5; // (???) posição da antena da esquerda do ponto 0
-            double Ycomp = 12.5; // comprimento da sala
+            return 0;
+        }
 
-            double locX = 0; //a distância do ponto 0 nos xx
-            double locY = 0; //a distância do ponto 0 nos yy
+        public static Tuple<double,double> calculatePositionOfIntersectionPoint(Tuple<int,int> antenna01Position, Tuple<int,int> antenna02Position, double angularCoeficient1, double angularCoeficient2)
+        {
+            double m1 = Math.Tan(angularCoeficient1 * (Math.PI/180));
 
-            //declives das retas
-            double a1 = Math.Tan((angle1 + 90) * Math.PI / 180);
-            double a2 = Math.Tan((angle2 + 90) * Math.PI / 180);
+            double m2 = Math.Tan(angularCoeficient2 * (Math.PI / 180));
 
-            if (a1 == a2) //????
+            //parallel lines
+            if (m1 == m2)
             {
-                a2 += 0.0001;
+                throw new ParallelLinesException("No intersection between lines created from tag and antennas"); 
             }
 
-            //interseção com o eixo dos yy
-            double b1 = -a1 * x1;
-            double b2 = -a2 * x2;
+            // y = mx + b => b = y - mx
+            double b1 = antenna01Position.Item2 - (m1 * antenna01Position.Item1);
 
-            if (a2 != 0 && a1 / a2 != 1)
+            double b2 = antenna02Position.Item2 - (m2 * antenna02Position.Item1);
+
+            double x = (b2 - b1) / (m1 - m2);
+
+            double y = m1 * x + b1;
+
+            return new Tuple<double, double>(x, y);
+        }
+
+        public static Tuple<double, double> calculateMiddlePointBetweenAntennas(Tuple<int, int> antennaPoint01, Tuple<int,int> antennaPoint02)
+        {
+
+            double x = (antennaPoint01.Item1 + antennaPoint02.Item1) / 2;
+
+            double y = (antennaPoint01.Item2 + antennaPoint02.Item2) / 2;
+
+            return new Tuple<double, double>(x, y);
+        }
+
+        public static Tuple<double, double> calculatePositionOfIntersectionPointWithVerticalLine(Tuple<int,int> antennaPoint, double angularCoeficient, int x)
+        {
+            double m1 = Math.Tan(angularCoeficient * (Math.PI / 180));
+
+            //  b = y - mx
+            double b1 = antennaPoint.Item2 - (m1 * antennaPoint.Item1);
+
+            // y = mx + b
+            double y = m1 * x + b1;
+
+            return new Tuple<double, double>(x, y);
+        }
+
+        public static Tuple<double, double> calculatePositionOfIntersectionPointWithHorizontalLine(Tuple<int, int> antennaPoint, double angularCoeficient, double y)
+        {
+            double m1 = Math.Tan(angularCoeficient * (Math.PI / 180));
+
+            //  b = y - mx
+            double b1 = antennaPoint.Item2 - (m1 * antennaPoint.Item1);
+
+            //
+            double x = Math.Round((y - b1) / m1);
+
+            return new Tuple<double, double>(x, y);
+        }
+
+        public static Tuple<double, double> calculatePositionForOverlapingLines(Tuple<int, int> antennaPoint01, Tuple<int,int> antennaPoint02, double angle01, double angle02, double angularCoeficient, Room room)
+        {
+
+            if(angle01 == 0 && angle02 == 0)
             {
-                locY = (b1 - (a1 / a2) * b2) / (1 - (a1 / a2)); // Yi (distância do zero no eixo dos yy) 
+                if (angularCoeficient == double.MinValue)
+                {
+                    if (antennaPoint02.Item2 < antennaPoint01.Item2)
+                    {
+                        return new Tuple<double, double>(antennaPoint01.Item1, 0);
+                    }
+
+                    return new Tuple<double, double>(antennaPoint01.Item1, room.Length);
+                }
+
+                if(angularCoeficient == 0)
+                {
+                    if(antennaPoint02.Item1 < antennaPoint01.Item1)
+                    {
+                        return new Tuple<double, double>(0, antennaPoint01.Item2);
+                    }
+
+                    return new Tuple<double, double>(room.Width, antennaPoint01.Item2);
+                }
+
+
+                if (antennaPoint02.Item2 < antennaPoint01.Item2)
+                {
+                    return calculatePositionOfIntersectionPointWithHorizontalLine(antennaPoint02, angularCoeficient, 0);
+                }
+
+                return calculatePositionOfIntersectionPointWithHorizontalLine(antennaPoint01, angularCoeficient, room.Length);
 
             }
 
-            locX = (locY - b1) / a1; // xi (distância do zero no eixo dos xx
+            if(angle01 == 180 && angle02 == 180)
+            {
+                if (angularCoeficient == double.MinValue)
+                {
+                    if (antennaPoint02.Item2 < antennaPoint01.Item2)
+                    {
+                        return new Tuple<double, double>(antennaPoint01.Item1, room.Length);
+                    }
 
-            if (locY < 0) //Yi não pode ser menor que 0 vai obter o valor absoluto
-            {
-                locY = -locY;
-                locX = -locX;
+                    return new Tuple<double, double>(antennaPoint01.Item1, 0);
+                }
+
+                if (angularCoeficient == 0)
+                {
+                    if (antennaPoint02.Item1 < antennaPoint01.Item1)
+                    {
+                        return new Tuple<double, double>(room.Width, antennaPoint01.Item2);
+                    }
+
+                    return new Tuple<double, double>(0, antennaPoint01.Item2);
+                }
+
+                if (antennaPoint02.Item2 < antennaPoint01.Item2)
+                {
+                    return calculatePositionOfIntersectionPointWithHorizontalLine(antennaPoint02, angularCoeficient, room.Length);
+                }
+
+                return calculatePositionOfIntersectionPointWithHorizontalLine(antennaPoint01, angularCoeficient, 0);
+                
             }
 
-            if (locY > Ycomp)  //se posição nos yy vai meter no comprimento máxima da sala
+            return calculateMiddlePointBetweenAntennas(antennaPoint01, antennaPoint02);
+        }
+
+        public static CalculatePosition validateTagPosition(Tuple<double, double> point, Room room)
+        {
+            double locX = point.Item1;
+            double locY = point.Item2;
+
+            if (point.Item1 > room.Width)
             {
-                locY = Ycomp; 
+                locX = room.Width;
             }
-            if (locX > XLdireita) // se posicao no eixo dos xx for superior ao fundo direito da sala vai meter no maximo á direita
+
+            if (point.Item1 < 0)
             {
-                locX = XLdireita;
+                locX = 0;
             }
-            if (locX < -XLesquerdo) // se posicao no eixo dos xx for superior ao fundo esquerdo da sala vai meter no maximo á esquerda 
+
+            if (point.Item2 > room.Length)
             {
-                locX = -XLesquerdo;
+                locY = room.Length;
+            }
+
+            if (point.Item2 < 0)
+            {
+                locY = 0;
             }
 
             return new CalculatePosition
             {
-                X_1 = x1,
-                X_2 = x2,
                 LocX = locX,
-                LocY = locY,
-                Xreal = real_x,
-                Yreal = real_y,
-                Yrssi = vecRSSIIPAddress1,
-                Yang = vecAngleIPAddress1,
-                Yrssi2 = vecRSSIIPAddress2,
-                Yang2 = vecAngleIPAddress2,
+                LocY = locY
             };
-		}
+        }
     }
 }

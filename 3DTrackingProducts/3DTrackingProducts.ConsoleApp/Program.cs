@@ -2,6 +2,7 @@
 using _3DTrackingProducts.Api.Resources;
 using _3DTrackingProducts.Api.Utils;
 using Microsoft.IdentityModel.Tokens;
+using System.Net;
 using System.Net.Http.Headers;
 
 namespace _3DTrackingProducts.ConsoleApp
@@ -21,26 +22,26 @@ namespace _3DTrackingProducts.ConsoleApp
             return tags;
         }
 
-        static async Task<List<Log>> GetLogsFromTag(String path)
+        static async Task<List<Log>> GetLogsWithEPCFromIPAddress(string epc,string ipaddress)
         {
-            List<Log> logs = new List<Log>(); ;
-            HttpResponseMessage responseMessage = await client.GetAsync(path);
+            HttpResponseMessage responseMessage = await client.GetAsync($"tags /{epc}/ logs / ips /{ipaddress}");
             if (responseMessage.IsSuccessStatusCode)
             {
-                logs = await responseMessage.Content.ReadAsAsync<List<Log>>();
+                return await responseMessage.Content.ReadAsAsync<List<Log>>();
             }
-            return logs;
+            return new List<Log>();
         }
 
-        static async Task<List<string>> GetIPAddressFromLogs(String path)
+        static async Task<List<PairAntenna>> GetAllPairAntennas()
         {
-            List<string> ipaddresses = new List<string>();
-            HttpResponseMessage responseMessage = await client.GetAsync(path);
+            HttpResponseMessage responseMessage = await client.GetAsync("api/antennas/all");
+
             if (responseMessage.IsSuccessStatusCode)
             {
-                ipaddresses = await responseMessage.Content.ReadAsAsync<List<string>>();
+                return await responseMessage.Content.ReadAsAsync<List<PairAntenna>>();
             }
-            return ipaddresses;
+
+            return new List<PairAntenna>();
         }
 
         static async void AddTagPosition(TagPositionResource tagPosition)
@@ -50,6 +51,17 @@ namespace _3DTrackingProducts.ConsoleApp
             {
                 Console.WriteLine(responseMessage.ToString());
             }
+        }
+
+        static async Task<CalculatePosition?> CalculatePosition(CalculatePositionResource calculatePosition)
+        {
+            HttpResponseMessage responseMessage = await client.PostAsJsonAsync($"logs/position", calculatePosition);
+            if (responseMessage.IsSuccessStatusCode)
+            {
+                return await responseMessage.Content.ReadAsAsync<CalculatePosition>();
+            }
+
+            return null;  
         }
 
 
@@ -77,7 +89,7 @@ namespace _3DTrackingProducts.ConsoleApp
                 List<Tag> tags = await GetAllTags("api/tags/all");
                 if (tags.IsNullOrEmpty())
                 {
-                    Console.WriteLine("Empty");
+                    Console.WriteLine("No tags registered");
                 }
                 else
                 {
@@ -85,25 +97,50 @@ namespace _3DTrackingProducts.ConsoleApp
                     {
                         Console.WriteLine(tag.EPC);
 
-                        List<Log> logs = await GetLogsFromTag($"api/logs/{tag.EPC}");
+                        List<PairAntenna> pairAntennas = await GetAllPairAntennas();
 
-                        List<List<Log>> logsByIpAddress = LogUtils.filterLogsByIPAddress(logs);
-
-                        while(logsByIpAddress.Count < 2)
+                        if (pairAntennas.IsNullOrEmpty())
                         {
-                            logsByIpAddress.Add(new List<Log>());
+                            Console.WriteLine("No pair antenna found");
                         }
-
-                        CalculatePosition calculatePosition = CalculatePosition.calculate(logsByIpAddress[0], logsByIpAddress[1], 1, 0, 0);
-                        TagPositionResource tagPosition = new TagPositionResource
+                        else
                         {
-                            TagEPC = tag.EPC,
-                            x = calculatePosition.LocX,
-                            y = calculatePosition.LocY,
-                        };
-                        
-                        AddTagPosition(tagPosition);
+                            foreach(PairAntenna pairAntenna in pairAntennas)
+                            {
+                                CalculatePositionResource calculatePositionResource = new CalculatePositionResource
+                                {
+                                    epc = tag.EPC,
+                                    pairAntenna = new PairAntennaResource
+                                    {
+                                        antenna01IP = pairAntenna.antenna01IP,
+                                        antenna02IP = pairAntenna.antenna02IP,
+                                        antenna01X = pairAntenna.antenna01X,
+                                        antenna02X = pairAntenna.antenna02X,
+                                        antenna01Y = pairAntenna.antenna01Y,
+                                        antenna02Y = pairAntenna.antenna02Y,
+                                        idRoom = pairAntenna.idRoom
+                                    }
+                                };
 
+                                CalculatePosition? calculatePosition = await CalculatePosition(calculatePositionResource);
+                                
+                                if(calculatePosition != null)
+                                {
+                                    TagPositionResource tagPosition = new TagPositionResource
+                                    {
+                                        TagEPC = tag.EPC,
+                                        x = calculatePosition.LocX,
+                                        y = calculatePosition.LocY,
+                                    };
+
+                                    AddTagPosition(tagPosition);
+                                }
+                                else
+                                {
+                                    Console.WriteLine($"Position of tag was not found for ipaddresses: ip = {pairAntenna.antenna01IP}; point = ({pairAntenna.antenna01X},{pairAntenna.antenna01Y}) and ip = {pairAntenna.antenna02IP}; point = ({pairAntenna.antenna02X},{pairAntenna.antenna02Y})");
+                                }
+                            }
+                        }
                     }
                 }
 

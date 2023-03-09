@@ -40,10 +40,10 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
             return logs;
         }
 
-        public async Task<List<Log>> GetLogsFromIPAddress(string ipaddress)
+        public async Task<List<Log>> GetLogsFromIPAddressWithTagEPC(string ipaddress, string epc)
         {
 
-            List<Log> logs = (List<Log>)await Find(t => t.IPAddress == ipaddress);
+            List<Log> logs = (List<Log>)await Find(t => t.IPAddress == ipaddress && t.TagEPC == epc);
             if (logs == null)
             {
                 return new List<Log>();

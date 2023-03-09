@@ -12,7 +12,7 @@ namespace _3DTrackingProducts.Api.Core.Repositories
 
         Task<List<string>> GetIPAddressThatRegisteredTagWithEPC(string epc);
 
-        Task<List<Log>> GetLogsFromIPAddress(string ipaddress);
+        Task<List<Log>> GetLogsFromIPAddressWithTagEPC(string ipaddress, string epc);
 
         Task<bool> AddLog(Log newLog);
 
