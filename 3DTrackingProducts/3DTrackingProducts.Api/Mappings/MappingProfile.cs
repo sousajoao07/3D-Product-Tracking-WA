@@ -26,7 +26,10 @@ namespace _3DTrackingProducts.Api.Mappings
                 .ForMember(c => c.Name, opt => opt.MapFrom(cr => cr.Name));
 
             CreateMap<RoomResource, Room>()
-                .ForMember(r => r.ipAddressAntenna1, opt => opt.MapFrom(mr => mr.antenna01IP));
+                .ForMember(r => r.Name, opt => opt.MapFrom(mr => mr.Name));
+
+            CreateMap<PairAntennaResource, PairAntenna>()
+                .ForMember(pa => pa.antenna01IP, opt => opt.MapFrom(par => par.antenna01IP));
         }
     }
 }

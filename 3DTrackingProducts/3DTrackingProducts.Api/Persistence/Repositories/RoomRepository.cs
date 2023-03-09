@@ -40,9 +40,9 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
             return await SingleOrDefault(r => r.id == id);
         }
 
-        public async Task<Room?> getRoomByIPAddress(string ipAddress)
+        public async Task<Room?> getRoomByName(string name)
         {
-            return await SingleOrDefault(r => r.ipAddressAntenna1 == ipAddress || r.ipAddressAntenna2 == ipAddress);
+            return await SingleOrDefault(r => r.Name == name);
         }
 
         public async Task<bool> UpdateRoom(Guid id, Room room)
@@ -54,13 +54,10 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
                 return false;
             }
 
-            roomToUpdate.roomLength = room.roomLength;
-            roomToUpdate.roomWidth = room.roomWidth;
-            roomToUpdate.ipAddressAntenna1 = room.ipAddressAntenna1;
-            roomToUpdate.ipAddressAntenna2 = room.ipAddressAntenna2;
-            roomToUpdate.antenna1XPosition = room.antenna1XPosition;
-            roomToUpdate.antenna2XPosition = room.antenna2XPosition;
-            roomToUpdate.image = room.image;
+            roomToUpdate.Name = room.Name;
+            roomToUpdate.Length = room.Length;
+            roomToUpdate.Width = room.Width;
+            roomToUpdate.imageByte = room.imageByte;
 
             return await Save();
         }

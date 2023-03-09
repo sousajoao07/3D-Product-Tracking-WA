@@ -8,8 +8,7 @@ namespace _3DTrackingProducts.Api.Core.Repositories
 
         public Task<Room?> getRoomById(Guid id);
 
-
-        public Task<Room?> getRoomByIPAddress(string ipAddress);
+        public Task<Room?> getRoomByName(string name);
 
         public Task<bool> AddRoom(Room room);
 

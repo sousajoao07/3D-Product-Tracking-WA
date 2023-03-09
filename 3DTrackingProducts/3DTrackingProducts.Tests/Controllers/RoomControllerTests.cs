@@ -85,43 +85,19 @@ namespace _3DTrackingProductsTests.Controllers
         }
 
         [Fact]
-        public async void GetRoomByIPAddress_returnsOk_WhenDataFound()
-        {
-            Room room = A.Fake<Room>();
-            
-            A.CallTo(() => _unitOfWork.Rooms.getRoomByIPAddress(A<string>._)).Returns(room);
-
-            var result = await controller.GetRoomByIPAddress("");
-
-            result.Should().BeOfType<OkObjectResult>();
-        }
-
-        [Fact]
-        public async void GetRoomByIPAddress_returnsNotFound_WhenDataNotFound()
-        {
-            Room? room = null;
-
-            A.CallTo(() => _unitOfWork.Rooms.getRoomByIPAddress(A<string>._)).Returns(room);
-
-            var result = await controller.GetRoomByIPAddress("");
-
-            result.Should().BeOfType<NotFoundObjectResult>();
-        }
-
-        [Fact]
         public async void AddRoom_returnsCreatedAtAction_WhenRoomAdded()
         {
             Room? room = null;
             RoomResource roomToAdd = A.Fake<RoomResource>();
 
-            A.CallTo(() => _unitOfWork.Rooms.getRoomByIPAddress(A<string>._)).Returns(room);
+            A.CallTo(() => _unitOfWork.Rooms.getRoomByName(A<string>._)).Returns(room);
             A.CallTo(() => _unitOfWork.Rooms.AddRoom(A<Room>._)).Returns(true);
 
             var result = await controller.AddRoom(roomToAdd);
 
             result.Should().BeOfType<CreatedAtActionResult>();
 
-            A.CallTo(() => _unitOfWork.Rooms.getRoomByIPAddress(A<string>._)).MustHaveHappenedTwiceExactly();
+            A.CallTo(() => _unitOfWork.Rooms.getRoomByName(A<string>._)).MustHaveHappenedOnceExactly();
         }
 
         [Fact]
@@ -130,13 +106,13 @@ namespace _3DTrackingProductsTests.Controllers
             Room room = A.Fake<Room>();
             RoomResource roomToAdd = A.Fake<RoomResource>();
 
-            A.CallTo(() => _unitOfWork.Rooms.getRoomByIPAddress(A<string>._)).Returns(room);
+            A.CallTo(() => _unitOfWork.Rooms.getRoomByName(A<string>._)).Returns(room);
 
             var result = await controller.AddRoom(roomToAdd);
 
             result.Should().BeOfType<ConflictObjectResult>();
 
-            A.CallTo(() => _unitOfWork.Rooms.getRoomByIPAddress(A<string>._)).MustHaveHappenedOnceExactly();
+            A.CallTo(() => _unitOfWork.Rooms.getRoomByName(A<string>._)).MustHaveHappenedOnceExactly();
         }
 
         [Fact]
@@ -145,7 +121,7 @@ namespace _3DTrackingProductsTests.Controllers
             Room? room = null;
             RoomResource roomToAdd = A.Fake<RoomResource>();
 
-            A.CallTo(() => _unitOfWork.Rooms.getRoomByIPAddress(A<string>._)).Returns(room);
+            A.CallTo(() => _unitOfWork.Rooms.getRoomByName(A<string>._)).Returns(room);
             A.CallTo(() => _unitOfWork.Rooms.AddRoom(A<Room>._)).Returns(false);
 
             var result = await controller.AddRoom(roomToAdd);
@@ -154,16 +130,18 @@ namespace _3DTrackingProductsTests.Controllers
             resultAction.Should().NotBeNull();
             resultAction.StatusCode.Should().Be(500);
 
-            A.CallTo(() => _unitOfWork.Rooms.getRoomByIPAddress(A<string>._)).MustHaveHappenedTwiceExactly();
+            A.CallTo(() => _unitOfWork.Rooms.getRoomByName(A<string>._)).MustHaveHappenedOnceExactly();
         }
 
         [Fact]
         public async void UpdateRoom_returnsNoContent_WhenRoomUpdated()
         {
             Room room = A.Fake<Room>();
+            Room? roomByName = null;
             RoomResource roomToAdd = A.Fake<RoomResource>();
 
             A.CallTo(() => _unitOfWork.Rooms.getRoomById(A<Guid>._)).Returns(room);
+            A.CallTo(() => _unitOfWork.Rooms.getRoomByName(A<string>._)).Returns(roomByName);
             A.CallTo(() => _unitOfWork.Rooms.UpdateRoom(A<Guid>._,A<Room>._)).Returns(true);
 
             var result = await controller.UpdateRoom(Guid.NewGuid(),roomToAdd);
@@ -185,12 +163,28 @@ namespace _3DTrackingProductsTests.Controllers
         }
 
         [Fact]
-        public async void UpdateRoom_returnsStatus500_WhenRoomNotUpdated()
+        public async void UpdateRoom_returnsConflict_WhenNameAlreadyTaken()
         {
             Room room = A.Fake<Room>();
             RoomResource roomToAdd = A.Fake<RoomResource>();
 
             A.CallTo(() => _unitOfWork.Rooms.getRoomById(A<Guid>._)).Returns(room);
+            A.CallTo(() => _unitOfWork.Rooms.getRoomByName(A<string>._)).Returns(room);
+
+            var result = await controller.UpdateRoom(Guid.NewGuid(), roomToAdd);
+
+            result.Should().BeOfType<ConflictObjectResult>();
+        }
+
+        [Fact]
+        public async void UpdateRoom_returnsStatus500_WhenRoomNotUpdated()
+        {
+            Room room = A.Fake<Room>();
+            Room? roomByName = null;
+            RoomResource roomToAdd = A.Fake<RoomResource>();
+
+            A.CallTo(() => _unitOfWork.Rooms.getRoomById(A<Guid>._)).Returns(room);
+            A.CallTo(() => _unitOfWork.Rooms.getRoomByName(A<string>._)).Returns(roomByName);
             A.CallTo(() => _unitOfWork.Rooms.UpdateRoom(A<Guid>._, A<Room>._)).Returns(false);
 
             var result = await controller.UpdateRoom(Guid.NewGuid(), roomToAdd);

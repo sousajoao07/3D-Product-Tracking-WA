@@ -53,14 +53,14 @@ namespace _3DTrackingProducts.Api.Migrations
                         new
                         {
                             Id = new Guid("15c86f2f-7c05-4590-b7bb-1337c0055db9"),
-                            ConcurrencyStamp = "f0961011-cbe6-4dda-a1a5-26ffb02fc941",
+                            ConcurrencyStamp = "f78614d0-e0d5-4cde-a03e-0be67548962b",
                             Name = "Administrator",
                             NormalizedName = "ADMINISTRATOR"
                         },
                         new
                         {
                             Id = new Guid("d4e1506b-76f9-4774-b6d1-3a57ddb47f32"),
-                            ConcurrencyStamp = "681872ce-69c9-406f-8ab3-a87f3945d498",
+                            ConcurrencyStamp = "4c802810-e82f-46f1-891e-2885830e82aa",
                             Name = "Client",
                             NormalizedName = "CLIENT"
                         });
@@ -142,12 +142,12 @@ namespace _3DTrackingProducts.Api.Migrations
                         {
                             Id = new Guid("466e1dc3-3ca3-442f-a8b2-a477a935bc52"),
                             AccessFailedCount = 0,
-                            ConcurrencyStamp = "6bd9b106-ae00-4866-9f52-5777c2086208",
+                            ConcurrencyStamp = "177456bc-57b5-4bf4-96c4-f136e53754aa",
                             Email = "admin@email.pt",
                             EmailConfirmed = false,
                             LockoutEnabled = false,
                             NormalizedEmail = "ADMIN@EMAIL.PT",
-                            PasswordHash = "AQAAAAEAACcQAAAAENK5+7YxY973a0RY0WiIi4EpWyDB04iRYacBZ9+ghBkmHPyNjyCVWBg1XH42dN6V6Q==",
+                            PasswordHash = "AQAAAAEAACcQAAAAEDiqHR0Z8ozBgbrXV8DH0kjviJjT2Q9Dq/7CaVAru6imnuUfCuf/DcdpaewJMQlhhQ==",
                             PhoneNumberConfirmed = false,
                             TwoFactorEnabled = false,
                             UserName = "admin@email.pt"
@@ -199,6 +199,66 @@ namespace _3DTrackingProducts.Api.Migrations
                     b.HasIndex("TagEPC");
 
                     b.ToTable("Logs");
+                });
+
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.PairAntenna", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("antenna01IP")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("antenna01X")
+                        .HasColumnType("int");
+
+                    b.Property<int>("antenna01Y")
+                        .HasColumnType("int");
+
+                    b.Property<string>("antenna02IP")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("antenna02X")
+                        .HasColumnType("int");
+
+                    b.Property<int>("antenna02Y")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("idRoom")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("idRoom");
+
+                    b.ToTable("PairAntennas");
+                });
+
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.Room", b =>
+                {
+                    b.Property<Guid>("id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<double>("Length")
+                        .HasColumnType("float");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<double>("Width")
+                        .HasColumnType("float");
+
+                    b.Property<byte[]>("imageByte")
+                        .HasColumnType("varbinary(max)");
+
+                    b.HasKey("id");
+
+                    b.ToTable("Rooms");
                 });
 
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.Tag", b =>
@@ -369,6 +429,17 @@ namespace _3DTrackingProducts.Api.Migrations
                     b.Navigation("Tag");
                 });
 
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.PairAntenna", b =>
+                {
+                    b.HasOne("_3DTrackingProducts.Api.Models.Room", "Room")
+                        .WithMany("antennas")
+                        .HasForeignKey("idRoom")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Room");
+                });
+
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.Tag", b =>
                 {
                     b.HasOne("_3DTrackingProducts.Api.Models.Category", "Category")
@@ -445,6 +516,11 @@ namespace _3DTrackingProducts.Api.Migrations
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.Category", b =>
                 {
                     b.Navigation("Tags");
+                });
+
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.Room", b =>
+                {
+                    b.Navigation("antennas");
                 });
 
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.Tag", b =>

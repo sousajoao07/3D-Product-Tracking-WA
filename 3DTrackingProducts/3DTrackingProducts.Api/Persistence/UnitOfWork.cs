@@ -17,6 +17,8 @@ namespace _3DTrackingProducts.Api.Persistence
         public ICategoryRepository CategoryRepository { get; set; }
         public IRoomRepository Rooms { get; set; }
 
+        public IPairAntennaRepository PairAntennas { get; set; }
+
         public UnitOfWork(ApplicationDbContext context)
         {
             _context = context;
@@ -26,6 +28,7 @@ namespace _3DTrackingProducts.Api.Persistence
             TagPositions = new TagPositionRepository(_context);
             CategoryRepository = new CategoryRepository(_context);
             Rooms = new RoomRepository(_context);
+            PairAntennas = new PairAntennaRepository(_context);
         }
 
         public int Complete()

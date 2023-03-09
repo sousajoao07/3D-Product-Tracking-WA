@@ -1,4 +1,5 @@
 ﻿using _3DTrackingProducts.Api.Core;
+using _3DTrackingProducts.Api.Migrations;
 using _3DTrackingProducts.Api.Models;
 using _3DTrackingProducts.Api.Resources;
 using AutoMapper;
@@ -40,56 +41,42 @@ namespace _3DTrackingProducts.Api.Controllers
             return Ok(room);
         }
 
-        [HttpGet("ips/{ipaddress}")]
-        public async Task<IActionResult> GetRoomByIPAddress(string ipaddress)
-        {
-            Room? room = await _unitOfWork.Rooms.getRoomByIPAddress(ipaddress);
-            if (room == null)
-            {
-                return NotFound($"No Room with ipAddress: {ipaddress} found");
-            }
-            return Ok(room);
-        }
-
         [HttpPost]
-        public async Task<IActionResult> AddRoom(RoomResource roomResource)
+        public async Task<IActionResult> AddRoom([FromForm] RoomResource roomResource)
         {
-            var roomToAdd = _mapper.Map<RoomResource, Room>(roomResource);
-
-            Room? room = await _unitOfWork.Rooms.getRoomByIPAddress(roomToAdd.ipAddressAntenna1);
-            if (room != null)
+            try
             {
-                return Conflict($"Room with ipAddress: {roomToAdd.ipAddressAntenna1}");
-            }
+                var roomToAdd = _mapper.Map<RoomResource, Room>(roomResource);
 
-            room = await _unitOfWork.Rooms.getRoomByIPAddress(roomToAdd.ipAddressAntenna2);
-            if (room != null)
+                Room? room = await _unitOfWork.Rooms.getRoomByName(roomToAdd.Name);
+                if (room != null)
+                {
+                    return Conflict($"Room with name: {roomToAdd.Name}");
+                }
+
+                if (roomResource.image != null)
+                {
+                    IFormFile file = roomResource.image;
+                    MemoryStream ms = new MemoryStream();
+                    file.CopyTo(ms);
+                    roomToAdd.imageByte = ms.ToArray();
+                    ms.Close();
+                    ms.Dispose();
+                }
+
+                if (!await _unitOfWork.Rooms.AddRoom(roomToAdd))
+                {
+                    return StatusCode(500, $"There was an error that prevented the service from inserting room: {room}");
+                }
+
+                return CreatedAtAction(nameof(AddRoom), new { Name = roomToAdd.Name }, roomToAdd);
+
+            }catch(Exception e)
             {
-                return Conflict($"Room with ipAddress: {roomToAdd.ipAddressAntenna2}");
+                _logger.LogError(e.Message);
+                return StatusCode(500, $"There was an error that prevented the service from inserting room: {roomResource}");
             }
-
-            if (
-                Request.HasFormContentType &&
-                Request.Form != null &&
-                Request.Form.Count > 0 &&
-                Request.Form.Files != null &&
-                Request.Form.Files.Count > 0
-            )
-            {
-                IFormFile file = Request.Form.Files[0];
-                MemoryStream ms = new MemoryStream();
-                file.CopyTo(ms);
-                roomToAdd.image = ms.ToArray();
-                ms.Close();
-                ms.Dispose();
-            }
-
-            if (!await _unitOfWork.Rooms.AddRoom(roomToAdd))
-            {
-                return StatusCode(500, $"There was an error that prevented the service from inserting room: {room}");
-            }
-
-            return CreatedAtAction(nameof(AddRoom), new { ipAddress1 = roomToAdd.ipAddressAntenna1, ipAddress2 = roomToAdd.ipAddressAntenna2 }, roomToAdd);
+            
         }
 
         [HttpPut("{id}")]
@@ -103,20 +90,28 @@ namespace _3DTrackingProducts.Api.Controllers
                 return NotFound($"No Room with id: {id} found");
             }
 
-            if (
-                Request.HasFormContentType &&
-                Request.Form != null &&
-                Request.Form.Count > 0 &&
-                Request.Form.Files != null &&
-                Request.Form.Files.Count > 0
-            )
+            Room? roomNameVerification = await _unitOfWork.Rooms.getRoomByName(room.Name);
+            if (roomNameVerification != null)
             {
-                IFormFile file = Request.Form.Files[0];
-                MemoryStream ms = new MemoryStream();
-                file.CopyTo(ms);
-                room.image = ms.ToArray();
-                ms.Close();
-                ms.Dispose();
+                return Conflict($"Room with name: {room.Name}");
+            }
+
+            if (roomResource.image != null)
+            {
+                
+                using(MemoryStream ms = new MemoryStream())
+                {
+                    IFormFile file = roomResource.image;
+                    file.CopyTo(ms);
+
+                    if (ms.ToArray() != roomToUpdate.imageByte)
+                    {
+                        roomToUpdate.imageByte = ms.ToArray();
+                    }
+
+                    ms.Close();
+                    ms.Dispose();
+                }
             }
 
             if (!await _unitOfWork.Rooms.UpdateRoom(id, room))

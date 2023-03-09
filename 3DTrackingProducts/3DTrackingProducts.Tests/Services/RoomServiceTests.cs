@@ -23,21 +23,16 @@ namespace _3DTrackingProductsTests.Services
 
                 for (var i = 0; i < 10; i++)
                 {
+                    string name = $"{i}";
                     int width = new Random().Next(0, 10);
                     int length = new Random().Next(0, 10);
-                    int antena1X = new Random().Next(0, 10);
-                    int antena2X = new Random().Next(0, 10);
-                    string ipAddress1 = $"000.000.0.{i}";
-                    string ipAddress2 = $"000.000.1.{i}";
+                    
                     _context.Rooms.Add(
                         new Room
                         {
-                            roomWidth = width,
-                            roomLength = length,
-                            ipAddressAntenna1 = ipAddress1,
-                            ipAddressAntenna2 = ipAddress2,
-                            antenna1XPosition = antena1X,
-                            antenna2XPosition = antena2X
+                            Name = name,
+                            Width = width,
+                            Length = length
                         }
                     );
                 }
@@ -111,14 +106,14 @@ namespace _3DTrackingProductsTests.Services
         }
 
         [Fact]
-        public async void GetRoomByIPAddress_returnsRoom_WhenDataFound()
+        public async void GetRoomByName_returnsRoom_WhenDataFound()
         {
-            string ipAddress = "000.000.0.1";
+            string name = "1";
             var dbContext = await GetApplicationDbContextAsync();
             var service = new UnitOfWork(dbContext).Rooms;
             
 
-            var result = await service.getRoomByIPAddress(ipAddress);
+            var result = await service.getRoomByName(name);
 
             result.Should().NotBeNull();
             result.Should().BeAssignableTo<Room>();
@@ -126,14 +121,14 @@ namespace _3DTrackingProductsTests.Services
         }
 
         [Fact]
-        public async void GetRoomByIPAddress_returnsNull_WhenDataNotFound()
+        public async void GetRoomByName_returnsNull_WhenDataNotFound()
         {
-            string ipAddress = "000.000.0.1";
+            string ipAddress = "1";
             var dbContext = GetEmptyDatabaseApplicationDbContext();
             var service = new UnitOfWork(dbContext).Rooms;
 
 
-            var result = await service.getRoomByIPAddress(ipAddress);
+            var result = await service.getRoomByName(ipAddress);
 
             result.Should().BeNull();
 
@@ -142,10 +137,9 @@ namespace _3DTrackingProductsTests.Services
         [Fact]
         public async void AddRoom_returnsTrue_WhenRoomAdded()
         {
-            string ipAddress = "1.0.0.1";
+            string name = "1";
             Room room = new Room { 
-                ipAddressAntenna1 = ipAddress,
-                ipAddressAntenna2 = ipAddress,
+                Name = name
             };
             var dbContext = GetEmptyDatabaseApplicationDbContext();
             var service = new UnitOfWork(dbContext).Rooms;
@@ -154,7 +148,7 @@ namespace _3DTrackingProductsTests.Services
 
             result.Should().BeTrue();
 
-            var resultSearch = await service.getRoomByIPAddress(ipAddress);
+            var resultSearch = await service.getRoomByName(name);
 
             resultSearch.Should().NotBeNull();
             resultSearch.Should().BeAssignableTo<Room>();
@@ -164,17 +158,16 @@ namespace _3DTrackingProductsTests.Services
         [Fact]
         public async void UpdateRoom_returnsTrue_WhenRoomUpdated()
         {
-            string ipAddress = "1.0.0.1";
+            string name = "200";
             Room roomUpdate = new Room {
-                ipAddressAntenna1 = ipAddress,
-                ipAddressAntenna2 = ipAddress
+                Name = name,
             };
             var dbContext = await GetApplicationDbContextAsync();
             var service = new UnitOfWork(dbContext).Rooms;
             List<Room> rooms = await service.getAllRooms();
             Guid id = rooms.First().id;
 
-            rooms.First().ipAddressAntenna1.Should().NotBe(ipAddress);
+            rooms.First().Name.Should().NotBe(name);
 
             var result = await service.UpdateRoom(id, roomUpdate);
 
@@ -184,18 +177,17 @@ namespace _3DTrackingProductsTests.Services
 
             resultSearch.Should().NotBeNull();
             resultSearch.Should().BeAssignableTo<Room>();
-            resultSearch.As<Room>().ipAddressAntenna1.Should().Be(ipAddress);
+            resultSearch.As<Room>().Name.Should().Be(name);
 
         }
 
         [Fact]
         public async void UpdateRoom_returnsFalse_WhenRoomDoesntExist()
         {
-            string ipAddress = "1.0.0.1";
+            string name = "1";
             Room roomUpdate = new Room
             {
-                ipAddressAntenna1 = ipAddress,
-                ipAddressAntenna2 = ipAddress
+                Name = name
             };
             var dbContext = GetEmptyDatabaseApplicationDbContext();
             var service = new UnitOfWork(dbContext).Rooms;

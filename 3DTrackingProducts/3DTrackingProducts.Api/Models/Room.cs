@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using Newtonsoft.Json;
+using System.ComponentModel.DataAnnotations;
 using System.Net;
 
 namespace _3DTrackingProducts.Api.Models
@@ -8,19 +9,15 @@ namespace _3DTrackingProducts.Api.Models
         [Key]
         public Guid id { get; set; } = Guid.NewGuid();
 
-        public double roomLength { get; set; }
+        public string Name { get; set; }
 
-        public double roomWidth { get; set; }
+        public double Length { get; set; }
 
-        public string ipAddressAntenna1 { get; set; }
+        public double Width { get; set; }
 
-        public double antenna1XPosition { get; set; }
+        public byte[] ? imageByte { get; set; }
 
-        public string ipAddressAntenna2 { get; set; }
-
-        public double antenna2XPosition { get; set; }
-
-        public byte[] ? image { get; set; }
-
+        [JsonIgnore]
+        public ICollection<PairAntenna> antennas { get; set; } = new List<PairAntenna>();
     }
 }
