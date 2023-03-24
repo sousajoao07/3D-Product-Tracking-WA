@@ -1,6 +1,7 @@
 ﻿using _3DTrackingProducts.Api.Core;
 using _3DTrackingProducts.Api.Core.Repositories;
 using _3DTrackingProducts.Api.Data;
+using _3DTrackingProducts.Api.Dtos;
 using _3DTrackingProducts.Api.Models;
 using _3DTrackingProducts.Api.Persistence.Repositories;
 using _3DTrackingProducts.Api.Resources;
@@ -82,32 +83,62 @@ namespace _3DTrackingProducts.Api.Controllers
         [HttpPost("logs/position")]
         public async Task<IActionResult> GetPositionFromTagWithEPC(CalculatePositionResource calculatePosition)
         {
-            Room? room = await _unitOfWork.Rooms.getRoomById(calculatePosition.pairAntenna.idRoom);
+            Log? log = await _unitOfWork.Logs.GetLastLogFromTagWithEPC(calculatePosition.epc);
+            if(log == null)
+            {
+                return NotFound($"No logs found for tag with epc: {calculatePosition.epc}");
+            }
+
+            PairAntenna? pairAntenna = await _unitOfWork.PairAntennas.getPairAntennaByIPAddress(log.IPAddress);
+            if (pairAntenna == null)
+            {
+                return NotFound($"No pair antenna found with ipaddress: {log.IPAddress}");
+            }
+
+            Room? room = await _unitOfWork.Rooms.getRoomById(pairAntenna.idRoom);
             if(room == null)
             {
-                return NotFound($"No room found from pair of antennas: {calculatePosition.pairAntenna.antenna01IP} and {calculatePosition.pairAntenna.antenna02IP}");
+                return NotFound($"No room found from pair of antennas: {pairAntenna.antenna01IP} and {pairAntenna.antenna02IP}");
             }
 
-            //Search when IPAddress1
-            List<Log> logsFromIPAddress1 = await _unitOfWork.Logs.GetLogsFromIPAddressWithTagEPC(calculatePosition.pairAntenna.antenna01IP,calculatePosition.epc);
+            //Search Logs from IPAddress1
+            List<Log> logsFromIPAddress1 = await _unitOfWork.Logs.GetLogsFromIPAddressWithTagEPCInLastXMinutes(pairAntenna.antenna01IP,calculatePosition.epc, calculatePosition.minutes);
             if (logsFromIPAddress1.Count == 0 || logsFromIPAddress1 == null)
             {
-                return NotFound($"No logs found from IPAddress: {calculatePosition.pairAntenna.antenna01IP}");
+                return NotFound($"No logs found from IPAddress: {pairAntenna.antenna01IP} in the last {calculatePosition.minutes} minutes");
             }
 
-            //Search when IPAddress2
-            List<Log> logsFromIPAddress2 = await _unitOfWork.Logs.GetLogsFromIPAddressWithTagEPC(calculatePosition.pairAntenna.antenna02IP,calculatePosition.epc);
+            //Search Lo IPAddress2
+            List<Log> logsFromIPAddress2 = await _unitOfWork.Logs.GetLogsFromIPAddressWithTagEPCInLastXMinutes(pairAntenna.antenna02IP,calculatePosition.epc, calculatePosition.minutes);
             if (logsFromIPAddress2.Count == 0 || logsFromIPAddress2 == null)
             {
-                return NotFound($"No logs found from IPAddress: {calculatePosition.pairAntenna.antenna01IP}");
+                return NotFound($"No logs found from IPAddress: {pairAntenna.antenna02IP} in the last {calculatePosition.minutes} minutes");
             }
 
             try
             {
-                Tuple<int, int> antenna01Position = new Tuple<int, int>(calculatePosition.pairAntenna.antenna01X, calculatePosition.pairAntenna.antenna01Y);
-                Tuple<int, int> antenna02Position = new Tuple<int, int>(calculatePosition.pairAntenna.antenna02X, calculatePosition.pairAntenna.antenna02Y);
+                Tuple<int, int> antenna01Position = new Tuple<int, int>(pairAntenna.antenna01X, pairAntenna.antenna01Y);
+                Tuple<int, int> antenna02Position = new Tuple<int, int>(pairAntenna.antenna02X, pairAntenna.antenna02Y);
 
-                CalculatePosition result = CalculatePosition.calculate(logsFromIPAddress1, antenna01Position, logsFromIPAddress2, antenna02Position, room);
+                CalculatePositionDto result = CalculatePosition.calculate(logsFromIPAddress1, antenna01Position, logsFromIPAddress2, antenna02Position, room);
+                result.pairAntenna = new PairAntennaDto
+                {
+                    Id = pairAntenna.Id,
+                    antenna01IP = pairAntenna.antenna01IP,
+                    antenna01X = pairAntenna.antenna01X,
+                    antenna01Y = pairAntenna.antenna01Y,
+                    antenna02IP = pairAntenna.antenna02IP,
+                    antenna02X = pairAntenna.antenna02X,
+                    antenna02Y = pairAntenna.antenna02Y
+                };
+
+                result.room = new RoomDto
+                {
+                    Name = room.Name,
+                    Width = room.Width,
+                    Length = room.Length,
+                    imageByte = room.imageByte
+                };
 
                 return Ok(result);
             }

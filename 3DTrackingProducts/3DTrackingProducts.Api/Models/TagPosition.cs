@@ -19,6 +19,12 @@ namespace _3DTrackingProducts.Api.Models
 
         public double y { get; set; }
 
-        public DateTime DateTime { get; set; } = DateTime.Now;
+        public Guid PairAntennaId { get; set; }
+
+        [ForeignKey("PairAntennaId")]
+        [JsonIgnore]
+        public virtual PairAntenna? PairAntenna { get; set; }
+
+        public DateTime Timestamp { get; set; } = DateTime.Now;
     }
 }

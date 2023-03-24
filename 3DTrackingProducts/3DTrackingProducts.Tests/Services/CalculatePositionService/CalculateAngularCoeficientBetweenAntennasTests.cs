@@ -34,6 +34,17 @@ namespace _3DTrackingProductsTests.Services.CalculatePositionService
         }
 
         [Fact]
+        public void calculateAngularCoeficientBetweenAntennas_returnsNotZero_WhenLineIsDescending()
+        {
+            Tuple<int, int> pointA = new Tuple<int, int>(0, 2);
+            Tuple<int, int> pointB = new Tuple<int, int>(5, 0);
+
+            var result = CalculatePosition.calculateAngularCoeficientBetweenAntennas(pointA, pointB);
+
+            result.Should().BeLessThan(0);
+        }
+
+        [Fact]
         public void calculateAngularCoeficientBetweenAntennas_returnsLessThanZero_WhenLineIsDescending()
         {
             Tuple<int, int> pointA = new Tuple<int, int>(1, 3);

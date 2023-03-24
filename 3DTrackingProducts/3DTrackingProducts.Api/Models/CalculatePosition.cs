@@ -1,4 +1,5 @@
-﻿using _3DTrackingProducts.Api.Migrations;
+﻿using _3DTrackingProducts.Api.Dtos;
+using _3DTrackingProducts.Api.Migrations;
 using _3DTrackingProducts.Api.Models.Exceptions;
 using System.Drawing;
 using System.Reflection.Metadata.Ecma335;
@@ -8,11 +9,8 @@ namespace _3DTrackingProducts.Api.Models
 {
     public class CalculatePosition
     {
-		public double LocX { get; set; }
-		public double LocY { get; set; }
 
-
-        public static CalculatePosition calculate(List<Log> logsFromIPAddress1, Tuple<int,int> antenna01Position, List<Log> logsFromIPAddress2, Tuple<int, int> antenna02Position, Room room)
+        public static CalculatePositionDto calculate(List<Log> logsFromIPAddress1, Tuple<int,int> antenna01Position, List<Log> logsFromIPAddress2, Tuple<int, int> antenna02Position, Room room)
         {
             double angle1 = GetAngleFromLogs(logsFromIPAddress1);
             double angle2 = GetAngleFromLogs(logsFromIPAddress2);
@@ -118,8 +116,10 @@ namespace _3DTrackingProducts.Api.Models
                 return 0;
             }
 
+            double numerator = pointA.Item2 - pointB.Item2;
+            double denominator = pointA.Item1 - pointB.Item1;
             //angular coeficient of line => m = (y1-y2)/(x1-x2)
-            double angularCoeficient = (pointA.Item2 - pointB.Item2) / (pointA.Item1 - pointB.Item1);
+            double angularCoeficient =  numerator / denominator;
             
             return angularCoeficient;
         }
@@ -403,7 +403,7 @@ namespace _3DTrackingProducts.Api.Models
             return calculateMiddlePointBetweenAntennas(antennaPoint01, antennaPoint02);
         }
 
-        public static CalculatePosition validateTagPosition(Tuple<double, double> point, Room room)
+        public static CalculatePositionDto validateTagPosition(Tuple<double, double> point, Room room)
         {
             double locX = point.Item1;
             double locY = point.Item2;
@@ -428,10 +428,10 @@ namespace _3DTrackingProducts.Api.Models
                 locY = 0;
             }
 
-            return new CalculatePosition
+            return new CalculatePositionDto
             {
-                LocX = locX,
-                LocY = locY
+                locX = locX,
+                locY = locY
             };
         }
     }

@@ -131,6 +131,30 @@ namespace _3DTrackingProductsTests.Services
         }
 
         [Fact]
+        public async void GetLastTagPositionsFromTagWithEPC_ReturnNull_WhenDataNotFound()
+        {
+            var EPC = "EPC0000001";
+            var dbContext = GetEmptyDatabaseApplicationDbContext();
+            var service = new UnitOfWork(dbContext).TagPositions;
+
+            var result = await service.GetLastTagPositionsFromTagWithEPC(EPC);
+            
+            result?.Should().BeNull();
+        }
+
+        [Fact]
+        public async void GetLastTagPositionsFromTagWithEPC_ReturnTagPosition_WhenDataFound()
+        {
+            var EPC = "EPC0000001";
+            var dbContext = await GetApplicationDbContextAsync();
+            var service = new UnitOfWork(dbContext).TagPositions;
+
+            var result = await service.GetLastTagPositionsFromTagWithEPC(EPC);
+
+            result?.Should().NotBeNull();
+        }
+
+        [Fact]
         public async void AddTagPosition_ReturnsTrue_WhenTagPositionInserted()
         {
 

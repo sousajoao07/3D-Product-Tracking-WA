@@ -37,6 +37,5 @@
   </ItemGroup>
   <ItemGroup>
     <Folder Include="Mappings\" />
-    <Folder Include="Dtos\" />
   </ItemGroup>
 </Project>

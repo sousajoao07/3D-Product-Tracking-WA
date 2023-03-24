@@ -14,7 +14,7 @@ namespace _3DTrackingProducts.Api.Models
         public string IPAddress { get; set; }
         [Required]
         public double Angle { get; set; }
-        [JsonIgnore]
+
         public DateTime Timestamp { get; set; } = DateTime.Now;
 
         public string TagEPC { get; set; }

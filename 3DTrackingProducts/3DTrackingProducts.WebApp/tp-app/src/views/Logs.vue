@@ -74,6 +74,12 @@ export default {
                     value: "tagEPC",
                 },
                 {
+                    text: "Timestamp",
+                    align: "start",
+                    sortable: true,
+                    value: "timestamp",
+                },
+                {
                     text: "Actions",
                     align: "end",
                     sortable: false,

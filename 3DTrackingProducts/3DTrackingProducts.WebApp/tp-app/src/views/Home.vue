@@ -112,14 +112,15 @@ export default {
           { id: 4, name: "Tags" , icon:"mdi-tag"},
           { id: 5, name: "Categories", icon:"mdi-shape" },
           { id: 6, name: "Logs", icon:"mdi-math-log" },
+          { id: 7, name: "Rooms", icon:"mdi mdi-domain"}
         ],
       },
       {
-        id: 7,
+        id: 8,
         name: "Tracking",
         children:[
-          { id: 8,name: "2DPosition", icon:"mdi-radar" },
-          { id: 9, name: "3DPosition", icon:"mdi-radar" },
+          { id: 9,name: "2DPosition", icon:"mdi-radar" },
+          { id: 10, name: "3DPosition", icon:"mdi-radar" },
         ],
       },
     ],

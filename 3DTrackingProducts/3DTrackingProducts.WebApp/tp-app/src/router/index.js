@@ -9,6 +9,7 @@ import _2DPositionView from '../views/Tag2DPosition.vue'
 import _3DPositionView from '../views/Tag3DPosition.vue'
 import CategoriesView from '../views/Categories.vue'
 import LogsView from '../views/Logs.vue'
+import RoomsView from '../views/Rooms.vue'
 
 Vue.use(VueRouter)
 
@@ -53,7 +54,12 @@ const routes = [
         name: 'Logs',
         component: LogsView
 
-      }
+      },
+      {
+        path: '/Rooms',
+        name: 'Rooms',
+        component: RoomsView
+      },
     ]
   },
   {

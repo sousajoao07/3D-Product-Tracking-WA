@@ -166,25 +166,19 @@ namespace _3DTrackingProductsTests.Controllers
             CalculatePositionResource calculatePositionResource = new CalculatePositionResource
             {
                 epc = "EPC0001",
-                pairAntenna = new PairAntennaResource
-                {
-                    antenna01IP = "127.0.0.1",
-                    antenna01X = 1,
-                    antenna01Y = 1,
-                    antenna02IP = "8.8.8.8",
-                    antenna02X = 4,
-                    antenna02Y = 4,
-                    idRoom = Guid.NewGuid()
-                }
+                minutes = 10
             };
-
+            Log log = A.Fake<Log>();
+            PairAntenna pairAntenna = A.Fake<PairAntenna>();
+            pairAntenna.antenna01IP = "127.0.0.1";
+            pairAntenna.antenna02IP = "8.8.8.8";
             Room? room = A.Fake<Room>();
             List<Log> logsFromIPAddress1 = new List<Log>();
             logsFromIPAddress1.Add(new Log
             {
                 TagEPC = "EPC0001",
                 RSSI = 300,
-                IPAddress = "127.0.0.1",
+                IPAddress = pairAntenna.antenna01IP,
                 Angle = 145
             });
             List<Log> logsFromIPAddress2 = new List<Log>();
@@ -192,19 +186,38 @@ namespace _3DTrackingProductsTests.Controllers
             {
                 TagEPC = "EPC0001",
                 RSSI = 300,
-                IPAddress = "8.8.8.8",
+                IPAddress = pairAntenna.antenna02IP,
                 Angle = 90
             });
 
+            A.CallTo(() => _unitOfWork.Logs.GetLastLogFromTagWithEPC(A<string>._)).Returns(log);
+            A.CallTo(() => _unitOfWork.PairAntennas.getPairAntennaByIPAddress(A<string>._)).Returns(pairAntenna);
             A.CallTo(() => _unitOfWork.Rooms.getRoomById(A<Guid>._)).Returns(room);
-            A.CallTo(() => _unitOfWork.Logs.GetLogsFromIPAddressWithTagEPC(calculatePositionResource.pairAntenna.antenna01IP,calculatePositionResource.epc)).Returns(logsFromIPAddress1);
-            A.CallTo(() => _unitOfWork.Logs.GetLogsFromIPAddressWithTagEPC(calculatePositionResource.pairAntenna.antenna02IP, calculatePositionResource.epc)).Returns(logsFromIPAddress2);
+            A.CallTo(() => _unitOfWork.Logs.GetLogsFromIPAddressWithTagEPCInLastXMinutes(pairAntenna.antenna01IP, calculatePositionResource.epc, calculatePositionResource.minutes)).Returns(logsFromIPAddress1);
+            A.CallTo(() => _unitOfWork.Logs.GetLogsFromIPAddressWithTagEPCInLastXMinutes(pairAntenna.antenna02IP, calculatePositionResource.epc, calculatePositionResource.minutes)).Returns(logsFromIPAddress2);
 
             var result = await _controller.GetPositionFromTagWithEPC(calculatePositionResource);
 
             result.Should().BeOfType<OkObjectResult>();
         }
 
+        [Fact]
+        public async Task GetPositionFromTagWithEPC_returnNotFound_WhenPairAntennaDoesntExist()
+        {
+            CalculatePositionResource calculatePositionResource = new CalculatePositionResource
+            {
+                epc = "EPC0001",
+                minutes = 10
+            };
+
+            PairAntenna? pairAntenna = null;
+
+            A.CallTo(() => _unitOfWork.PairAntennas.getPairAntennaByIPAddress(A<string>._)).Returns(pairAntenna);
+
+            var result = await _controller.GetPositionFromTagWithEPC(calculatePositionResource);
+
+            result.Should().BeOfType<NotFoundObjectResult>();
+        }
 
         [Fact]
         public async Task GetPositionFromTagWithEPC_returnNotFound_WhenRoomDoesntExist()
@@ -212,21 +225,12 @@ namespace _3DTrackingProductsTests.Controllers
             CalculatePositionResource calculatePositionResource = new CalculatePositionResource
             {
                 epc = "EPC0001",
-                pairAntenna = new PairAntennaResource
-                {
-                    antenna01IP = "127.0.0.1",
-                    antenna01X = 1,
-                    antenna01Y = 1,
-                    antenna02IP = "8.8.8.8",
-                    antenna02X = 4,
-                    antenna02Y = 4,
-                    idRoom = Guid.NewGuid()
-                }
+                minutes = 10
             };
-
+            PairAntenna pairAntenna = A.Fake<PairAntenna>();
             Room? room = null;
-            
 
+            A.CallTo(() => _unitOfWork.PairAntennas.getPairAntennaByIPAddress(A<string>._)).Returns(pairAntenna);
             A.CallTo(() => _unitOfWork.Rooms.getRoomById(A<Guid>._)).Returns(room);
             
 
@@ -241,26 +245,18 @@ namespace _3DTrackingProductsTests.Controllers
             CalculatePositionResource calculatePositionResource = new CalculatePositionResource
             {
                 epc = "EPC0001",
-                pairAntenna = new PairAntennaResource
-                {
-                    antenna01IP = "127.0.0.1",
-                    antenna01X = 1,
-                    antenna01Y = 1,
-                    antenna02IP = "8.8.8.8",
-                    antenna02X = 4,
-                    antenna02Y = 4,
-                    idRoom = Guid.NewGuid()
-                }
+                minutes = 10
             };
 
-
+            PairAntenna pairAntenna = A.Fake<PairAntenna>();
             Room? room = null; 
             List<Log> logsFromIPAddress1 = new List<Log>();
 
 
             A.CallTo(() => _unitOfWork.Rooms.getRoomById(A<Guid>._)).Returns(room);
-            A.CallTo(() => _unitOfWork.Logs.GetLogsFromIPAddressWithTagEPC(calculatePositionResource.pairAntenna.antenna01IP, calculatePositionResource.epc)).Returns(logsFromIPAddress1);
-
+            A.CallTo(() => _unitOfWork.PairAntennas.getPairAntennaByIPAddress(A<string>._)).Returns(pairAntenna);
+            A.CallTo(() => _unitOfWork.Logs.GetLogsFromIPAddressWithTagEPCInLastXMinutes(A<string>._, calculatePositionResource.epc, 10)).Returns(logsFromIPAddress1);
+           
             var result = await _controller.GetPositionFromTagWithEPC(calculatePositionResource);
 
             result.Should().BeOfType<NotFoundObjectResult>();
@@ -272,19 +268,10 @@ namespace _3DTrackingProductsTests.Controllers
             CalculatePositionResource calculatePositionResource = new CalculatePositionResource
             {
                 epc = "EPC0001",
-                pairAntenna = new PairAntennaResource
-                {
-                    antenna01IP = "127.0.0.1",
-                    antenna01X = 1,
-                    antenna01Y = 1,
-                    antenna02IP = "8.8.8.8",
-                    antenna02X = 4,
-                    antenna02Y = 4,
-                    idRoom = Guid.NewGuid()
-                }
+                minutes = 10
             };
 
-
+            PairAntenna pairAntenna = A.Fake<PairAntenna>();
             Room? room = null;
             List<Log> logsFromIPAddress1 = new List<Log>();
             logsFromIPAddress1.Add(new Log
@@ -297,8 +284,9 @@ namespace _3DTrackingProductsTests.Controllers
             List<Log> logsFromIPAddress2 = new List<Log>();
 
             A.CallTo(() => _unitOfWork.Rooms.getRoomById(A<Guid>._)).Returns(room);
-            A.CallTo(() => _unitOfWork.Logs.GetLogsFromIPAddressWithTagEPC(calculatePositionResource.pairAntenna.antenna01IP, calculatePositionResource.epc)).Returns(logsFromIPAddress1);
-            A.CallTo(() => _unitOfWork.Logs.GetLogsFromIPAddressWithTagEPC(calculatePositionResource.pairAntenna.antenna02IP, calculatePositionResource.epc)).Returns(logsFromIPAddress2);
+            A.CallTo(() => _unitOfWork.PairAntennas.getPairAntennaByIPAddress(A<string>._)).Returns(pairAntenna);
+            A.CallTo(() => _unitOfWork.Logs.GetLogsFromIPAddressWithTagEPCInLastXMinutes(logsFromIPAddress1[0].IPAddress, calculatePositionResource.epc, 10)).Returns(logsFromIPAddress1);
+            A.CallTo(() => _unitOfWork.Logs.GetLogsFromIPAddressWithTagEPCInLastXMinutes(A<string>._, calculatePositionResource.epc, 10)).Returns(logsFromIPAddress2);
 
             var result = await _controller.GetPositionFromTagWithEPC(calculatePositionResource);
 
@@ -311,25 +299,19 @@ namespace _3DTrackingProductsTests.Controllers
             CalculatePositionResource calculatePositionResource = new CalculatePositionResource
             {
                 epc = "EPC0001",
-                pairAntenna = new PairAntennaResource
-                {
-                    antenna01IP = "127.0.0.1",
-                    antenna01X = 1,
-                    antenna01Y = 1,
-                    antenna02IP = "8.8.8.8",
-                    antenna02X = 4,
-                    antenna02Y = 4,
-                    idRoom = Guid.NewGuid()
-                }
+                minutes = 10
             };
-
+            Log log = A.Fake<Log>();
+            PairAntenna pairAntenna = A.Fake<PairAntenna>();
+            pairAntenna.antenna01IP = "127.0.0.1";
+            pairAntenna.antenna02IP = "8.8.8.8";
             Room? room = A.Fake<Room>();
             List<Log> logsFromIPAddress1 = new List<Log>();
             logsFromIPAddress1.Add(new Log
             {
                 TagEPC = "EPC0001",
                 RSSI = 300,
-                IPAddress = "127.0.0.1",
+                IPAddress = pairAntenna.antenna01IP,
                 Angle = 145
             });
             List<Log> logsFromIPAddress2 = new List<Log>();
@@ -337,13 +319,15 @@ namespace _3DTrackingProductsTests.Controllers
             {
                 TagEPC = "EPC0001",
                 RSSI = 300,
-                IPAddress = "8.8.8.8",
+                IPAddress = pairAntenna.antenna02IP,
                 Angle = 145
             });
 
+            A.CallTo(() => _unitOfWork.Logs.GetLastLogFromTagWithEPC(A<string>._)).Returns(log);
+            A.CallTo(() => _unitOfWork.PairAntennas.getPairAntennaByIPAddress(A<string>._)).Returns(pairAntenna);
             A.CallTo(() => _unitOfWork.Rooms.getRoomById(A<Guid>._)).Returns(room);
-            A.CallTo(() => _unitOfWork.Logs.GetLogsFromIPAddressWithTagEPC(calculatePositionResource.pairAntenna.antenna01IP, calculatePositionResource.epc)).Returns(logsFromIPAddress1);
-            A.CallTo(() => _unitOfWork.Logs.GetLogsFromIPAddressWithTagEPC(calculatePositionResource.pairAntenna.antenna02IP, calculatePositionResource.epc)).Returns(logsFromIPAddress2);
+            A.CallTo(() => _unitOfWork.Logs.GetLogsFromIPAddressWithTagEPCInLastXMinutes(pairAntenna.antenna01IP, calculatePositionResource.epc, calculatePositionResource.minutes)).Returns(logsFromIPAddress1);
+            A.CallTo(() => _unitOfWork.Logs.GetLogsFromIPAddressWithTagEPCInLastXMinutes(pairAntenna.antenna02IP, calculatePositionResource.epc, calculatePositionResource.minutes)).Returns(logsFromIPAddress2);
 
             var result = await _controller.GetPositionFromTagWithEPC(calculatePositionResource);
 

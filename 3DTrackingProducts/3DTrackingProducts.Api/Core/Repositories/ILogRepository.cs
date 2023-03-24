@@ -14,6 +14,10 @@ namespace _3DTrackingProducts.Api.Core.Repositories
 
         Task<List<Log>> GetLogsFromIPAddressWithTagEPC(string ipaddress, string epc);
 
+        Task<Log?> GetLastLogFromTagWithEPC(string epc);
+
+        Task<List<Log>> GetLogsFromIPAddressWithTagEPCInLastXMinutes(string ipaddress, string epc, int x);
+
         Task<bool> AddLog(Log newLog);
 
         Task<bool> DeleteLog(Guid id);

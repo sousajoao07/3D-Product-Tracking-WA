@@ -91,5 +91,21 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
 
             return ipAdresses;
         }
+
+        public async Task<List<Log>> GetLogsFromIPAddressWithTagEPCInLastXMinutes(string ipaddress, string epc, int x)
+        {
+            DateTime timeStampMinusXMinutes = DateTime.Now.AddMinutes(-x);
+            List<Log> logs = (List<Log>) await Find(t => t.IPAddress == ipaddress && t.TagEPC == epc && t.Timestamp >= timeStampMinusXMinutes);
+            if (logs == null)
+            {
+                return new List<Log>();
+            }
+            return logs;
+        }
+
+        public async Task<Log?> GetLastLogFromTagWithEPC(string epc)
+        {
+            return await LastOrDefault(l => l.TagEPC == epc, l=> l.Timestamp);
+        }
     }
 }

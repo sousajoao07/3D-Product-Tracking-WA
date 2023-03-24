@@ -1,131 +1,156 @@
 <template>
- <v-container fluid>
-    <v-row>
-      <v-col
-        cols="12"
-        md="6"
-      >
-    <form ref="form" @submit.prevent="calculatePosition()">
+  <div>
+    <v-container fluid>
+      <v-row>
+        <v-col cols="12" md="6">
+          <form ref="form" @submit.prevent="calculatePosition()">
 
-              <v-text-field
-                v-model="position.ipaddress1"
-                name="IP Address 1"
-                label="IP Address 1"
-                type="text"
-                placeholder="IP Address 1"
-                required
-              ></v-text-field>
+            <v-select v-model="position.epc" label="Tag EPC" :items="tags" item-text="epc" item-value="epc"
+              variant="solo"></v-select>
 
-              <v-text-field
-                v-model="position.ipaddress2"
-                name="IP Address 2"
-                label="IP Address 2"
-                type="text"
-                placeholder="IP Address 2"
-                required
-              ></v-text-field>
-
-                            <v-text-field
-                v-model="position.epc"
-                name="Tag EPC"
-                label="Tag EPC"
-                type="text"
-                placeholder="Tag EPC"
-                required
-              ></v-text-field>
-
-               <v-text-field
-                v-model="position.real_x"
-                name="X position"
-                label="X position"
-                type="text"
-                placeholder="X position"
-                required
-              ></v-text-field>
-
-              <v-text-field
-                v-model="position.real_y"
-                name="Y position"
-                label="Y position"
-                type="text"
-                placeholder="Y position"
-                required
-              ></v-text-field>
-
-              <v-text-field
-                v-model="position.dist_readers"
-                name="Distance to readers"
-                label="Distance to readers (meters)"
-                type="text"
-                placeholder="Distance to readers (meters)"
-                required
-              ></v-text-field>
-
-              <v-btn type="submit" class="mt-4" color="primary"
-                >Submit</v-btn
-              >
-            </form>
+            <v-btn type="submit" class="mt-4" color="primary">Submit</v-btn>
+          </form>
         </v-col>
         <v-col>
           <highcharts :options="chartOptions"></highcharts>
         </v-col>
-        </v-row>
-</v-container>
+      </v-row>
+    </v-container>
+    <v-container>
+      <v-alert type="error" v-text="errorMessage" v-show="visible"></v-alert>
+    </v-container>
+    <v-container v-if='this.tagPoint.room.name != ""'>
+      <h3>Info</h3>
+      <h4>Room Name: {{ this.tagPoint.room.name }}</h4>
+      <h4>Pair Antenna IP 01: {{ this.tagPoint.pairAntenna.antenna01IP }}</h4>
+      <h4>Pair Antenna IP 02: {{ this.tagPoint.pairAntenna.antenna02IP }}</h4>
+    </v-container>
+  </div>
 </template>
 <script>
 import axios from 'axios'
 
 export default {
-    data() {
-      return {
-        position:{
-          epc:"",
-          real_x: "",
-          real_y: "",
-          ipaddress1: "",
-          ipaddress2: "",
-          dist_readers: ""
+  data() {
+    return {
+      position: {
+        epc: "",
+        minutes: 10
+      },
+      chartOptions: {
+        chart: {
+          plotBackgroundImage: 'https://www.highcharts.com/samples/graphics/skies.jpg'
         },
-        chartOptions: {
-           chart: {
-             plotBackgroundImage: 'https://www.highcharts.com/samples/graphics/skies.jpg'
-           },
-            title:{
-              text: "2D Position"  
-            },
-          series: [{
-            data: [[0,0],[2,4],[4,0]] // sample data
-          }],
+        title: {
+          text: "2D Position"
         },
-        xAntenna1:0,
-        yAntenna1:0,
-        xAntenna2:0,
-        yAntenna2:0,
-        locx:0,
-        locy:0
+        xAxis: {
+          max: 10,
+          min: 0
+        },
+        yAxis: {
+          max: 10,
+          min: 0
+        },
+        series: [{
+          data: [[0, 0], [2, 4], [4, 0]] // sample data
+        }],
+      },
+      tags: [],
+      visible: false,
+      errorMessage: "",
+      tagPoint: {
+        pairAntenna: {
+          antenna01IP: "",
+          antenna01X: 0,
+          antenna01Y: 0,
+          antenna02IP: "",
+          antenna02X: 0,
+          antenna02Y: 0,
+        },
+        locX: 0,
+        locY: 0,
+        room: {
+          imageByte: "",
+          name: "",
+          width: 0,
+          length: 0
+        }
+      },
+      defaultTagPoint: {
+        pairAntenna: {
+          antenna01IP: "",
+          antenna01X: 0,
+          antenna01Y: 0,
+          antenna02IP: "",
+          antenna02X: 0,
+          antenna02Y: 0,
+        },
+        locX: 0,
+        locY: 0,
+        room: {
+          imageByte: "",
+          name: "",
+          width: 0,
+          length: 0
+        }
       }
+    }
+  },
+
+  methods: {
+    redrawChart() {
+      this.chartOptions.chart.backgroundColor = null
+      this.chartOptions.chart.plotBackgroundImage = "data:image/png;base64," + this.tagPoint.room.imageByte
+      this.chartOptions.xAxis.max = this.tagPoint.room.width
+      this.chartOptions.yAxis.max = this.tagPoint.room.length
+      this.chartOptions.series[0].data = [
+        {
+          x: this.tagPoint.pairAntenna.antenna01X,
+          y: this.tagPoint.pairAntenna.antenna01Y,
+          color: '#888888'
+        },
+        [this.tagPoint.locX, this.tagPoint.locY],
+        {
+          x: this.tagPoint.pairAntenna.antenna02X,
+          y: this.tagPoint.pairAntenna.antenna02Y,
+          color: '#888888'
+        }]
     },
 
-    methods:{
-      redrawChart(){
-        this.chartOptions.series[0].data=[[this.xAntenna1,this.yAntenna1],[this.locx, this.locy],[this.xAntenna2, this.yAntenna2]]
-      },
+    calculatePosition() {
+      console.log(this.position)
+      this.visible = false
+      axios
+        .post("https://localhost:7168/api/logs/position", this.position)
+        .then((response) => {
+          console.log(response.data);
+          this.tagPoint = Object.assign({}, response.data)
+          console.log(this.tagPoint)
+          this.redrawChart();
+        }).catch((error) => {
+          console.log(error)
+          this.visible = true
+          this.errorMessage = error.response.data
+          this.tagPoint = Object.assign({}, this.defaultTagPoint)
+        })
+    },
 
-      calculatePosition() {
-        axios
-            .post("https://localhost:7168/api/logs/position", this.position)
-            .then((response) => {
-                console.log(response.data);
-                this.xAntenna1 = response.data.x_1;
-                this.xAntenna2 = response.data.x_2;
-                this.locx = response.data.locx;
-                this.locy = response.data.locY;
-
-                this.redrawChart();
-            }).catch((error) => {
-                console.log(error)
-            })
-        },
-  }
+    getTags() {
+      axios
+        .get("https://localhost:7168/api/tags/all", { timeout: 5000 })
+        .then((response) => {
+          console.log(response);
+          this.tags = response.data;
+        })
+        .catch((error) => {
+          console.log(error);
+          this.loadingTags = false;
+        });
+    },
+  },
+  mounted() {
+    this.getTags();
+  },
 }
 </script>

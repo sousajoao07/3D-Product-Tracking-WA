@@ -4,7 +4,7 @@
     {
         public string epc { get; set; }
         
-        public PairAntennaResource pairAntenna { get; set; }
+        public int minutes { get; set; }
 
     }
 }

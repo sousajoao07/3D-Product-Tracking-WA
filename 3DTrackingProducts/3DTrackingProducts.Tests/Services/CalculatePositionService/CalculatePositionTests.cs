@@ -19,8 +19,8 @@ namespace _3DTrackingProductsTests.Services.CalculatePositionService
 
             var result = CalculatePosition.validateTagPosition(tagPoint, room);
 
-            result.LocX.Should().Be(0);
-            result.LocY.Should().Be(0);
+            result.locX.Should().Be(0);
+            result.locY.Should().Be(0);
         }
 
         [Fact]
@@ -35,8 +35,8 @@ namespace _3DTrackingProductsTests.Services.CalculatePositionService
 
             var result = CalculatePosition.validateTagPosition(tagPoint, room);
 
-            result.LocX.Should().Be(room.Width);
-            result.LocY.Should().Be(room.Length);
+            result.locX.Should().Be(room.Width);
+            result.locY.Should().Be(room.Length);
         }
 
         [Fact]
@@ -51,8 +51,8 @@ namespace _3DTrackingProductsTests.Services.CalculatePositionService
 
             var result = CalculatePosition.validateTagPosition(tagPoint, room);
 
-            result.LocX.Should().Be(5);
-            result.LocY.Should().Be(5);
+            result.locX.Should().Be(5);
+            result.locY.Should().Be(5);
         }
 
 
@@ -182,8 +182,8 @@ namespace _3DTrackingProductsTests.Services.CalculatePositionService
             {
                 var result = CalculatePosition.calculate(logsFromAntenna01, antennaPoint01, logsFromAntenna02, antennaPoint02, room);
 
-                result.LocX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
-                result.LocY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
+                result.locX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
+                result.locY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
             }
             catch (ParallelLinesException e)
             {
@@ -230,8 +230,8 @@ namespace _3DTrackingProductsTests.Services.CalculatePositionService
             {
                 var result = CalculatePosition.calculate(logsFromAntenna01, antennaPoint01, logsFromAntenna02, antennaPoint02, room);
 
-                result.LocX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
-                result.LocY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
+                result.locX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
+                result.locY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
             }
             catch (ParallelLinesException e)
             {
@@ -278,8 +278,8 @@ namespace _3DTrackingProductsTests.Services.CalculatePositionService
             {
                 var result = CalculatePosition.calculate(logsFromAntenna01, antennaPoint01, logsFromAntenna02, antennaPoint02, room);
 
-                result.LocX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
-                result.LocY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
+                result.locX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
+                result.locY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
             }
             catch (ParallelLinesException e)
             {
@@ -326,8 +326,8 @@ namespace _3DTrackingProductsTests.Services.CalculatePositionService
             {
                 var result = CalculatePosition.calculate(logsFromAntenna01, antennaPoint01, logsFromAntenna02, antennaPoint02, room);
 
-                result.LocX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
-                result.LocY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
+                result.locX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
+                result.locY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
             }
             catch (ParallelLinesException e)
             {
@@ -374,8 +374,8 @@ namespace _3DTrackingProductsTests.Services.CalculatePositionService
             {
                 var result = CalculatePosition.calculate(logsFromAntenna01, antennaPoint01, logsFromAntenna02, antennaPoint02, room);
 
-                result.LocX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
-                result.LocY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
+                result.locX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
+                result.locY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
             }
             catch (ParallelLinesException e)
             {
@@ -422,8 +422,8 @@ namespace _3DTrackingProductsTests.Services.CalculatePositionService
             {
                 var result = CalculatePosition.calculate(logsFromAntenna01, antennaPoint01, logsFromAntenna02, antennaPoint02, room);
 
-                result.LocX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
-                result.LocY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
+                result.locX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
+                result.locY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
             }
             catch (ParallelLinesException e)
             {
@@ -470,8 +470,8 @@ namespace _3DTrackingProductsTests.Services.CalculatePositionService
             {
                 var result = CalculatePosition.calculate(logsFromAntenna01, antennaPoint01, logsFromAntenna02, antennaPoint02, room);
 
-                result.LocX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
-                result.LocY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
+                result.locX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
+                result.locY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
             }
             catch (ParallelLinesException e)
             {
@@ -518,8 +518,8 @@ namespace _3DTrackingProductsTests.Services.CalculatePositionService
             {
                 var result = CalculatePosition.calculate(logsFromAntenna01, antennaPoint01, logsFromAntenna02, antennaPoint02, room);
 
-                result.LocX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
-                result.LocY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
+                result.locX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
+                result.locY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
             }
             catch (ParallelLinesException e)
             {
@@ -566,8 +566,8 @@ namespace _3DTrackingProductsTests.Services.CalculatePositionService
             {
                 var result = CalculatePosition.calculate(logsFromAntenna01, antennaPoint01, logsFromAntenna02, antennaPoint02, room);
 
-                result.LocX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
-                result.LocY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
+                result.locX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
+                result.locY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
             }
             catch (ParallelLinesException e)
             {
@@ -614,8 +614,8 @@ namespace _3DTrackingProductsTests.Services.CalculatePositionService
             {
                 var result = CalculatePosition.calculate(logsFromAntenna01, antennaPoint01, logsFromAntenna02, antennaPoint02, room);
 
-                result.LocX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
-                result.LocY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
+                result.locX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
+                result.locY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
             }
             catch (ParallelLinesException e)
             {
@@ -662,8 +662,8 @@ namespace _3DTrackingProductsTests.Services.CalculatePositionService
             {
                 var result = CalculatePosition.calculate(logsFromAntenna01, antennaPoint01, logsFromAntenna02, antennaPoint02, room);
 
-                result.LocX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
-                result.LocY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
+                result.locX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
+                result.locY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
             }
             catch (ParallelLinesException e)
             {
@@ -710,8 +710,8 @@ namespace _3DTrackingProductsTests.Services.CalculatePositionService
             {
                 var result = CalculatePosition.calculate(logsFromAntenna01, antennaPoint01, logsFromAntenna02, antennaPoint02, room);
 
-                result.LocX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
-                result.LocY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
+                result.locX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
+                result.locY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
             }
             catch (ParallelLinesException e)
             {
@@ -758,8 +758,8 @@ namespace _3DTrackingProductsTests.Services.CalculatePositionService
             {
                 var result = CalculatePosition.calculate(logsFromAntenna01, antennaPoint01, logsFromAntenna02, antennaPoint02, room);
 
-                result.LocX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
-                result.LocY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
+                result.locX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
+                result.locY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
             }
             catch (ParallelLinesException e)
             {
@@ -806,8 +806,8 @@ namespace _3DTrackingProductsTests.Services.CalculatePositionService
             {
                 var result = CalculatePosition.calculate(logsFromAntenna01, antennaPoint01, logsFromAntenna02, antennaPoint02, room);
 
-                result.LocX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
-                result.LocY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
+                result.locX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
+                result.locY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
             }
             catch (ParallelLinesException e)
             {
@@ -854,8 +854,8 @@ namespace _3DTrackingProductsTests.Services.CalculatePositionService
             {
                 var result = CalculatePosition.calculate(logsFromAntenna01, antennaPoint01, logsFromAntenna02, antennaPoint02, room);
 
-                result.LocX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
-                result.LocY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
+                result.locX.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Width);
+                result.locY.Should().BeGreaterThanOrEqualTo(0).And.BeLessThanOrEqualTo(room.Length);
             }
             catch (ParallelLinesException e)
             {
