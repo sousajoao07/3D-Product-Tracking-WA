@@ -126,7 +126,7 @@ export default {
   methods: {
     getUsers() {
       axios
-        .get("https://localhost:7168/api/users/all")
+        .get("https://localhost:7168/api/users/all", { timeout: 5000 })
         .then((response) => {
           console.log(response);
           this.users = response.data;

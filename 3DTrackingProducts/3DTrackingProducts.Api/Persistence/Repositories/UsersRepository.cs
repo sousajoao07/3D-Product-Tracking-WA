@@ -11,11 +11,6 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
         public UsersRepository(ApplicationDbContext context)
             : base(context)
         { }
-
-        public async Task<List<User>> GetAll()
-        {
-            return await _context.Users.ToListAsync();
-        }
     }
 }
 

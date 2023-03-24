@@ -1,4 +1,5 @@
-﻿using _3DTrackingProducts.Api.Models;
+﻿using _3DTrackingProducts.Api.Dtos;
+using _3DTrackingProducts.Api.Models;
 using _3DTrackingProducts.Api.Resources;
 using _3DTrackingProducts.Api.Utils;
 using Microsoft.IdentityModel.Tokens;
@@ -94,12 +95,12 @@ namespace _3DTrackingProducts.ConsoleApp
                             logsByIpAddress.Add(new List<Log>());
                         }
 
-                        CalculatePosition calculatePosition = CalculatePosition.calculate(logsByIpAddress[0], logsByIpAddress[1], 1, 0, 0);
+                        PositionDto positionDto= CalculatePosition.Get(logsByIpAddress[0], logsByIpAddress[1], 1, 0, 0);
                         TagPositionResource tagPosition = new TagPositionResource
                         {
                             TagEPC = tag.EPC,
-                            x = calculatePosition.LocX,
-                            y = calculatePosition.LocY,
+                            x = positionDto.LocX,
+                            y = positionDto.LocY,
                         };
                         
                         AddTagPosition(tagPosition);

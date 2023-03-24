@@ -113,9 +113,9 @@ namespace _3DTrackingProducts.Api.Controllers
                 return NotFound($"Tag with {calculatePosition.epc} doesn't have any logs from IPAddress: {calculatePosition.ipaddress2}");
             }
 
-            CalculatePosition result = CalculatePosition.calculate(epcLogsFromIPAddress1, epcLogsFromIPAddress2, calculatePosition.dist_readers, calculatePosition.real_x, calculatePosition.real_y);
+            var positionDto = CalculatePosition.Get(epcLogsFromIPAddress1, epcLogsFromIPAddress2, calculatePosition.dist_readers, calculatePosition.real_x, calculatePosition.real_y);
 
-            return Ok(result);
+            return Ok(positionDto);
         }
 
         [HttpPost("logs")]
