@@ -11,45 +11,44 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
         {
         }
 
-        public async Task<List<TagPosition>> GetAllTagPositions()
+        public async Task<List<Tag3DPosition>> GetAllTag3DPositions()
         {
-            List<TagPosition> tagPositions = (List<TagPosition>) await GetAll();
+            List<Tag3DPosition> tagPositions = (List<Tag3DPosition>) await GetAll();
             if(tagPositions == null)
             {
-                return new List<TagPosition>();
+                return new List<Tag3DPosition>();
             }
 
             return tagPositions;
         }
 
-        public async Task<List<TagPosition>> GetTagPositionsFromTagWithEPC(string epc)
+        public async Task<List<Tag3DPosition>> GetTag3DPositionsFromTagWithEPC(string epc)
         {
-            List<TagPosition> tagPositions = (List<TagPosition>) await Find(tp => tp.TagEPC == epc);
+            List<Tag3DPosition> tagPositions = (List<Tag3DPosition>) await Find(tp => tp.TagEPC == epc);
             if (tagPositions == null)
             {
-                return new List<TagPosition>();
+                return new List<Tag3DPosition>();
             }
 
             return tagPositions;
         }
 
-        public async Task<bool> AddTagPosition(Tag3DPosition newTag3DPosition)
+        public async Task<bool> AddTag3DPosition(Tag3DPosition newTag3DPosition)
         {
             await Add(newTag3DPosition);
             return await Save();
         }
 
-        public async Task<bool> DeleteTagPositionsFromTagWithEPC(string epc)
+        public async Task<bool> DeleteTag3DPositionsFromTagWithEPC(string epc)
         {
-            List<Tag3DPosition> tag3DPositions = await GetTagPositionsFromTagWithEPC(epc);
-            tag3DPositions.ForEach(tag3DPosition =>
+            List<Tag3DPosition> tag3DPositions = await GetTag3DPositionsFromTagWithEPC(epc);
+            foreach (var tag3DPosition in tag3DPositions)
             {
-                await Remove(tagPosition);
-
-            });
-
+               await Remove(tag3DPosition);
+            }
+            
             return await Save();
         }
-        
+
     }
 }

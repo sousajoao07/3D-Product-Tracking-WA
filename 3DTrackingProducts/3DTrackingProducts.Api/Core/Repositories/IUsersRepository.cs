@@ -5,7 +5,6 @@ namespace _3DTrackingProducts.Api.Core.Repositories
 {
     public interface IUsersRepository : IRepository<User>
     {
-        Task<List<User>> GetAll(); 
     }
 }
 

@@ -36,7 +36,7 @@ namespace _3DTrackingProducts.Api.Controllers
             IList<TagDto> tagsDtos = new List<TagDto>();
             foreach(var tag in tags)
             {
-                var category = await _unitOfWork.CategoryRepository.GetByIdAsync(tag.CategoryId);
+                var category = await _unitOfWork.Category.GetByIdAsync(tag.CategoryId);
                 tagsDtos.Add(new TagDto ( tag.EPC, category.Name , tag.Description ));
             };
             return Ok(tagsDtos);
@@ -73,7 +73,7 @@ namespace _3DTrackingProducts.Api.Controllers
                 return Conflict("Can't register tag with epc: {epc} because there's already a tag registered with that EPC");
             }
 
-            Category? category = await _unitOfWork.CategoryRepository.GetByIdAsync(tagResource.CategoryId);
+            Category? category = await _unitOfWork.Category.GetByIdAsync(tagResource.CategoryId);
 
             if(category == null)
             {

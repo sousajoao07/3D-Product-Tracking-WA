@@ -182,15 +182,15 @@ export default {
 
     editTag(tag) {
       this.editedIndex = this.tags.indexOf(tag);
-      //   console.log(this.editedIndex);
-      //   this.editTag = Object.assign({}, user);
-      //   this.dialog = true;
+        console.log(this.editedIndex);
+        this.editedTag = Object.assign({}, tag);
+        this.dialog = true;
     },
 
     closeDelete() {
       this.dialogDelete = false;
       this.$nextTick(() => {
-        this.editTag = Object.assign({}, this.deleteTag);
+        this.editedTag = Object.assign({}, this.defaultTag);
         this.editedIndex = -1;
       });
     },
@@ -198,7 +198,7 @@ export default {
     close() {
       this.dialog = false;
       this.$nextTick(() => {
-        this.editTag = Object.assign({}, this.deleteTag);
+        this.editedTag = Object.assign({}, this.defaultTag);
         this.editedIndex = -1;
       });
     },

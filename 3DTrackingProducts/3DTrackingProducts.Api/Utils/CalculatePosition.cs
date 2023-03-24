@@ -1,24 +1,12 @@
 ﻿using System.Runtime.Intrinsics.X86;
+using _3DTrackingProducts.Api.Dtos;
 
 namespace _3DTrackingProducts.Api.Models
 {
     public class CalculatePosition
     {
-        public double X_1 { get; set; }
-		public double X_2 { get; set; }
-		public double LocX { get; set; }
-		public double LocY { get; set; }
-		public double Xreal { get; set; }
-		public double Yreal { get; set; }
-		public double XLdireita { get; set; } = 1.75;
-        public double XLesquerdo { get; set; } = 5;
-        public double YComp { get; set; } = 12.5;
-		public int[] Yrssi { get; set; }
-		public double[] Yang { get; set; }
-		public int[] Yrssi2 { get; set; }
-		public double[] Yang2 { get; set; }
 
-        public static CalculatePosition calculate(List<Log> logsFromIPAddress1, List<Log> logsFromIPAddress2, int dist_readers, int real_x, int real_y)
+        public static PositionDto Get(List<Log> logsFromIPAddress1, List<Log> logsFromIPAddress2, int dist_readers, int real_x, int real_y)
         {
             int rssiInterval = 4;
             int maxRSSI = 0;
@@ -148,7 +136,7 @@ namespace _3DTrackingProducts.Api.Models
                 locX = -XLesquerdo;
             }
 
-            return new CalculatePosition
+            var position = new PositionDto
             {
                 X_1 = x1,
                 X_2 = x2,
@@ -161,6 +149,8 @@ namespace _3DTrackingProducts.Api.Models
                 Yrssi2 = vecRSSIIPAddress2,
                 Yang2 = vecAngleIPAddress2,
             };
+
+            return position;
 		}
     }
 }
