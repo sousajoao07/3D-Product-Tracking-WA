@@ -32,23 +32,25 @@ namespace _3DTrackingProductsTests.Services
                         }
                     );
 
-                    int numberPositionRecords = new Random().Next(1, 10);
+                    int numberPositionRecords = 10;
                     string[] ipaddresses = { "127.0.0.1", "192.168.0.1", "8.8.8.8" };
-
                     for (var j = 0; j < numberPositionRecords; j++)
                     {
                         int rssi = new Random().Next(0,300);
                         double angle = new Random().Next(1,180);
-                        int ipAddressIndex = new Random().Next(0, 2);
-                        _context.Logs.Add(
-                            new Log
-                            {
-                                TagEPC = $"EPC000000{i}",
-                                RSSI = rssi,
-                                Angle = angle,
-                                IPAddress = ipaddresses[ipAddressIndex]
-                            }
-                        ); ;
+                        for(var z = 0; z < ipaddresses.Length; z++)
+                        {
+                            _context.Logs.Add(
+                                new Log
+                                {
+                                    TagEPC = $"EPC000000{i}",
+                                    RSSI = rssi,
+                                    Angle = angle,
+                                    IPAddress = ipaddresses[z]
+                                }
+                            ); ;
+                        }
+                       
                     }
 
                     await _context.SaveChangesAsync();
@@ -147,13 +149,14 @@ namespace _3DTrackingProductsTests.Services
         }
 
         [Fact]
-        public async void GetLogsFromIPAddress_returnsList_WhenDataFound()
+        public async void GetLogsFromIPAddressWithTagEPC_returnsList_WhenDataFound()
         {
             string ipaddress = "127.0.0.1";
+            string epc = "EPC0000001";
             var dbContext = await GetApplicationDbContextAsync();
             var service = new UnitOfWork(dbContext).Logs;
 
-            var records = await service.GetLogsFromIPAddress(ipaddress);
+            var records = await service.GetLogsFromIPAddressWithTagEPC(ipaddress,epc);
 
             records.Should().NotBeNull();
             records.Should().BeAssignableTo<List<Log>>();
@@ -164,10 +167,11 @@ namespace _3DTrackingProductsTests.Services
         public async void GetLogsFromIPAddress_returnsEmptyList_WhenDataNotFound()
         {
             string ipaddress = "127.0.0.1";
+            string epc = "EPC0000001";
             var dbContext = GetEmptyDatabaseApplicationDbContext();
             var service = new UnitOfWork(dbContext).Logs;
 
-            var records = await service.GetLogsFromIPAddress(ipaddress);
+            var records = await service.GetLogsFromIPAddressWithTagEPC(ipaddress,epc);
 
             records.Should().NotBeNull();
             records.Should().BeAssignableTo<List<Log>>();

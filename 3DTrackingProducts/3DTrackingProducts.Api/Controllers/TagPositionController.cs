@@ -45,6 +45,22 @@ namespace _3DTrackingProducts.Api.Controllers
             return Ok(tagPositions);
         }
 
+        [HttpGet("{epc}/last")]
+        public async Task<IActionResult> GetLastTagPositionFromTagWithEPC(string epc)
+        {
+            if (epc.IsNullOrEmpty())
+            {
+                return BadRequest($"EPC Field cant be empty");
+            }
+
+            TagPosition? tagPosition = await _unitOfWork.TagPositions.GetLastTagPositionsFromTagWithEPC(epc);
+            if (tagPosition == null)
+            {
+                return NotFound($"No tag position registered from tag with epc: {epc}");
+            }
+            return Ok(tagPosition);
+        }
+
         [HttpPost]
         public async Task<IActionResult> AddTagPosition(TagPositionResource tagPosition)
         {
@@ -55,6 +71,12 @@ namespace _3DTrackingProducts.Api.Controllers
             if (tag == null)
             {
                 return NotFound($"Can't register tag position with epc: {tagPosition.TagEPC} because there's is no tag registered with that EPC");
+            }
+
+            PairAntenna? pairAntenna = await _unitOfWork.PairAntennas.getPairAntennaById(newTagPosition.PairAntennaId);
+            if(pairAntenna == null)
+            {
+                return NotFound($"Can't register tag position with epc: {tagPosition.TagEPC} because there's is no pairAntenna registered with that Id");
             }
 
             if(!await _unitOfWork.TagPositions.AddTagPosition(newTagPosition))

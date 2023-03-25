@@ -1,6 +1,7 @@
 ﻿using _3DTrackingProducts.Api.Core;
 using _3DTrackingProducts.Api.Core.Repositories;
 using _3DTrackingProducts.Api.Data;
+using _3DTrackingProducts.Api.Dtos;
 using _3DTrackingProducts.Api.Models;
 using _3DTrackingProducts.Api.Persistence.Repositories;
 using _3DTrackingProducts.Api.Resources;
@@ -69,53 +70,82 @@ namespace _3DTrackingProducts.Api.Controllers
         [HttpGet("tags/{epc}/logs/ips/{ipaddress}")]
         public async Task<IActionResult> GetLogsWithEPCFromIPAdress(string epc, string ipaddress)
         {
-            List<Log> ipAdressLogs = await _unitOfWork.Logs.GetLogsFromIPAddress(ipaddress);
-            if (ipAdressLogs.Count == 0 || ipAdressLogs == null)
+            List<Log> logs = await _unitOfWork.Logs.GetLogsFromIPAddressWithTagEPC(ipaddress, epc);
+            if (logs.Count == 0 || logs == null)
             {
                 return NotFound($"No logs found from IPAddress: {ipaddress}");
             }
 
-            List<Log> epcLogs = filterLogsByEPC(ipAdressLogs, epc);
-            if (epcLogs.Count == 0)
-            {
-                return NotFound($"No logs with epc: {epc} from IPAddress: {ipaddress} found");
-            }
-            return Ok(epcLogs);
+            return Ok(logs);
         }
 
         //Get endpoint to get angle from tag with especific epc between ipaddresses
         [HttpPost("logs/position")]
         public async Task<IActionResult> GetPositionFromTagWithEPC(CalculatePositionResource calculatePosition)
         {
-            //Search when IPAddress1
-            List<Log> logsFromIPAddress1 = await _unitOfWork.Logs.GetLogsFromIPAddress(calculatePosition.ipaddress1);
+            Log? log = await _unitOfWork.Logs.GetLastLogFromTagWithEPC(calculatePosition.epc);
+            if(log == null)
+            {
+                return NotFound($"No logs found for tag with epc: {calculatePosition.epc}");
+            }
+
+            PairAntenna? pairAntenna = await _unitOfWork.PairAntennas.getPairAntennaByIPAddress(log.IPAddress);
+            if (pairAntenna == null)
+            {
+                return NotFound($"No pair antenna found with ipaddress: {log.IPAddress}");
+            }
+
+            Room? room = await _unitOfWork.Rooms.getRoomById(pairAntenna.idRoom);
+            if(room == null)
+            {
+                return NotFound($"No room found from pair of antennas: {pairAntenna.antenna01IP} and {pairAntenna.antenna02IP}");
+            }
+
+            //Search Logs from IPAddress1
+            List<Log> logsFromIPAddress1 = await _unitOfWork.Logs.GetLogsFromIPAddressWithTagEPCInLastXMinutes(pairAntenna.antenna01IP,calculatePosition.epc, calculatePosition.minutes);
             if (logsFromIPAddress1.Count == 0 || logsFromIPAddress1 == null)
             {
-                return NotFound($"No logs found from IPAddress: {calculatePosition.ipaddress1}");
+                return NotFound($"No logs found from IPAddress: {pairAntenna.antenna01IP} in the last {calculatePosition.minutes} minutes");
             }
 
-            List<Log> epcLogsFromIPAddress1 = filterLogsByEPC(logsFromIPAddress1, calculatePosition.epc);
-            if (epcLogsFromIPAddress1.Count == 0 || epcLogsFromIPAddress1 == null)
-            {
-                return NotFound($"Tag with {calculatePosition.epc} doesn't have any logs from IPAddress: {calculatePosition.ipaddress1}");
-            }
-
-            //Search when IPAddress2
-            List<Log> logsFromIPAddress2 = await _unitOfWork.Logs.GetLogsFromIPAddress(calculatePosition.ipaddress2);
+            //Search Lo IPAddress2
+            List<Log> logsFromIPAddress2 = await _unitOfWork.Logs.GetLogsFromIPAddressWithTagEPCInLastXMinutes(pairAntenna.antenna02IP,calculatePosition.epc, calculatePosition.minutes);
             if (logsFromIPAddress2.Count == 0 || logsFromIPAddress2 == null)
             {
-                return NotFound($"No logs found from IPAddress: {calculatePosition.ipaddress2}");
+                return NotFound($"No logs found from IPAddress: {pairAntenna.antenna02IP} in the last {calculatePosition.minutes} minutes");
             }
 
-            List<Log> epcLogsFromIPAddress2 = filterLogsByEPC(logsFromIPAddress2, calculatePosition.epc);
-            if (epcLogsFromIPAddress2.Count == 0 || epcLogsFromIPAddress2 == null)
+            try
             {
-                return NotFound($"Tag with {calculatePosition.epc} doesn't have any logs from IPAddress: {calculatePosition.ipaddress2}");
+                Tuple<int, int> antenna01Position = new Tuple<int, int>(pairAntenna.antenna01X, pairAntenna.antenna01Y);
+                Tuple<int, int> antenna02Position = new Tuple<int, int>(pairAntenna.antenna02X, pairAntenna.antenna02Y);
+
+                CalculatePositionDto result = CalculatePosition.calculate(logsFromIPAddress1, antenna01Position, logsFromIPAddress2, antenna02Position, room);
+                result.pairAntenna = new PairAntennaDto
+                {
+                    Id = pairAntenna.Id,
+                    antenna01IP = pairAntenna.antenna01IP,
+                    antenna01X = pairAntenna.antenna01X,
+                    antenna01Y = pairAntenna.antenna01Y,
+                    antenna02IP = pairAntenna.antenna02IP,
+                    antenna02X = pairAntenna.antenna02X,
+                    antenna02Y = pairAntenna.antenna02Y
+                };
+
+                result.room = new RoomDto
+                {
+                    Name = room.Name,
+                    Width = room.Width,
+                    Length = room.Length,
+                    imageByte = room.imageByte
+                };
+
+                return Ok(result);
             }
-
-            var positionDto = CalculatePosition.Get(epcLogsFromIPAddress1, epcLogsFromIPAddress2, calculatePosition.dist_readers, calculatePosition.real_x, calculatePosition.real_y);
-
-            return Ok(positionDto);
+            catch (Exception e)
+            {
+                return BadRequest(e.Message);
+            }  
         }
 
         [HttpPost("logs")]
@@ -126,7 +156,13 @@ namespace _3DTrackingProducts.Api.Controllers
             Tag? tag = await _unitOfWork.Tags.GetTagWithEPC(log.TagEPC);
             if(tag == null)
             {
-                return NotFound("Can't insert log from non registered tag");
+                return NotFound($"Can't insert log from non registered tag: {log.TagEPC}");
+            }
+
+            PairAntenna? pairAntenna = await _unitOfWork.PairAntennas.getPairAntennaByIPAddress(log.IPAddress);
+            if(pairAntenna == null)
+            {
+                return NotFound($"Can't insert log from non registered antenna IP: {log.IPAddress}");
             }
 
             if(!await _unitOfWork.Logs.AddLog(log))
@@ -170,19 +206,6 @@ namespace _3DTrackingProducts.Api.Controllers
             }
 
             return NoContent();
-        }
-
-        private List<Log> filterLogsByEPC(List<Log> logsWithoutFilter, string epc)
-        {
-            List<Log> epcLogs = new List<Log>();
-            foreach (Log log in logsWithoutFilter)
-            {
-                if (log.TagEPC == epc)
-                {
-                    epcLogs.Add(log);
-                }
-            }
-            return epcLogs;
         }
 
     }

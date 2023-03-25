@@ -36,6 +36,11 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
             return await _context.Set<TEntity>().SingleOrDefaultAsync(predicate);
         }
 
+        public async Task<TEntity> LastOrDefault(Expression<Func<TEntity, bool>> predicate, Expression<Func<TEntity, DateTime>> item)
+        {
+            return await _context.Set<TEntity>().OrderBy(item).LastOrDefaultAsync(predicate);
+        }
+
         public async Task Add(TEntity entity)
         {
             await _context.Set<TEntity>().AddAsync(entity);

@@ -37,7 +37,6 @@
   </ItemGroup>
   <ItemGroup>
     <Folder Include="Mappings\" />
-    <Folder Include="Dtos\" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="Migrations\20230208002344_ControlTags.cs" />

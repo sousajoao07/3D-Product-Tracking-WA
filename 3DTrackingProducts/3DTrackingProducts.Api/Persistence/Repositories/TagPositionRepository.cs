@@ -50,6 +50,11 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
 
             return await Save();
         }
-        
+
+        public async Task<TagPosition?> GetLastTagPositionsFromTagWithEPC(string epc)
+        {
+            return await LastOrDefault(tp => tp.TagEPC == epc,tp => tp.Timestamp);
+
+        }
     }
 }

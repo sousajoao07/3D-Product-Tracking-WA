@@ -31,7 +31,13 @@ namespace _3DTrackingProducts.Api.Mappings
 
             CreateMap<Tag3DPosition, Position3DDto>()
                 .ForMember(c => c.TagX, opt => opt.MapFrom(pr => pr.x));
-        } 
+
+            CreateMap<RoomResource, Room>()
+                .ForMember(r => r.Name, opt => opt.MapFrom(mr => mr.Name));
+
+            CreateMap<PairAntennaResource, PairAntenna>()
+                .ForMember(pa => pa.antenna01IP, opt => opt.MapFrom(par => par.antenna01IP));
+        }
     }
 }
 

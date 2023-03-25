@@ -49,7 +49,7 @@ namespace _3DTrackingProductsTests.Services
         public async void GetAllCategories_returnsEmptyList_whenDataNotFound()
         {
             var dbContext = GetEmptyDatabaseApplicationDbContext();
-            var service = new UnitOfWork(dbContext).CategoryRepository;
+            var service = new UnitOfWork(dbContext).Category;
 
             var result = await service.GetAllCategoriesAsync();
 
@@ -62,7 +62,7 @@ namespace _3DTrackingProductsTests.Services
         public async void GetAllCategories_returnsListCategories_whenDataFound()
         {
             var dbContext = await GetApplicationDbContextAsync();
-            var service = new UnitOfWork(dbContext).CategoryRepository;
+            var service = new UnitOfWork(dbContext).Category;
 
             var result = await service.GetAllCategoriesAsync();
 
@@ -76,7 +76,7 @@ namespace _3DTrackingProductsTests.Services
         {
             int id = 1;
             var dbContext = await GetApplicationDbContextAsync();
-            var service = new UnitOfWork(dbContext).CategoryRepository;
+            var service = new UnitOfWork(dbContext).Category;
 
             var result = await service.GetByIdAsync(id);
 
@@ -89,7 +89,7 @@ namespace _3DTrackingProductsTests.Services
         {
             int id = 100;
             var dbContext = await GetApplicationDbContextAsync();
-            var service = new UnitOfWork(dbContext).CategoryRepository;
+            var service = new UnitOfWork(dbContext).Category;
 
             var result = await service.GetByIdAsync(id);
 
@@ -101,7 +101,7 @@ namespace _3DTrackingProductsTests.Services
         {
             int id = 100;
             var dbContext = GetEmptyDatabaseApplicationDbContext();
-            var service = new UnitOfWork(dbContext).CategoryRepository;
+            var service = new UnitOfWork(dbContext).Category;
 
             var result = await service.GetByIdAsync(id);
 
@@ -113,7 +113,7 @@ namespace _3DTrackingProductsTests.Services
         {
             int id = 1;
             var dbContext = await GetApplicationDbContextAsync();
-            var service = new UnitOfWork(dbContext).CategoryRepository;
+            var service = new UnitOfWork(dbContext).Category;
 
             var result = await service.GetByNameAsync(id.ToString());
 
@@ -126,7 +126,7 @@ namespace _3DTrackingProductsTests.Services
         {
             int id = 100;
             var dbContext = await GetApplicationDbContextAsync();
-            var service = new UnitOfWork(dbContext).CategoryRepository;
+            var service = new UnitOfWork(dbContext).Category;
 
             var result = await service.GetByNameAsync(id.ToString());
 
@@ -138,7 +138,7 @@ namespace _3DTrackingProductsTests.Services
         {
             int id = 100;
             var dbContext = GetEmptyDatabaseApplicationDbContext();
-            var service = new UnitOfWork(dbContext).CategoryRepository;
+            var service = new UnitOfWork(dbContext).Category;
 
             var result = await service.GetByNameAsync(id.ToString());
 
@@ -151,7 +151,7 @@ namespace _3DTrackingProductsTests.Services
             string name = 20.ToString();
             Category newCategory = new Category { Name = name };
             var dbContext = GetEmptyDatabaseApplicationDbContext();
-            var service = new UnitOfWork(dbContext).CategoryRepository;
+            var service = new UnitOfWork(dbContext).Category;
 
             var result = await service.AddCategoryAsync(newCategory);
 
@@ -168,7 +168,7 @@ namespace _3DTrackingProductsTests.Services
         {
             int id = 1;
             var dbContext = await GetApplicationDbContextAsync();
-            var service = new UnitOfWork(dbContext).CategoryRepository;
+            var service = new UnitOfWork(dbContext).Category;
 
             var result = await service.DeleteCategoryAsync(id);
 
@@ -184,7 +184,7 @@ namespace _3DTrackingProductsTests.Services
         {
             int id = 1;
             var dbContext = GetEmptyDatabaseApplicationDbContext();
-            var service = new UnitOfWork(dbContext).CategoryRepository;
+            var service = new UnitOfWork(dbContext).Category;
 
             var result = await service.DeleteCategoryAsync(id);
 
@@ -197,7 +197,7 @@ namespace _3DTrackingProductsTests.Services
             Category newValuesCategory = new Category { Name = "Try" };
             int id = 1;
             var dbContext = await GetApplicationDbContextAsync();
-            var service = new UnitOfWork(dbContext).CategoryRepository;
+            var service = new UnitOfWork(dbContext).Category;
 
             var result = await service.UpdateCategoryAsync(id, newValuesCategory);
 
@@ -216,7 +216,7 @@ namespace _3DTrackingProductsTests.Services
             Category newValuesCategory = new Category { Name = "Try" };
             int id = 1;
             var dbContext = GetEmptyDatabaseApplicationDbContext();
-            var service = new UnitOfWork(dbContext).CategoryRepository;
+            var service = new UnitOfWork(dbContext).Category;
 
             var result = await service.UpdateCategoryAsync(id, newValuesCategory);
 

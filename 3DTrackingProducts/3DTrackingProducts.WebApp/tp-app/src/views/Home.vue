@@ -19,20 +19,16 @@
             </v-list-item>
           </template>
 
-          <v-list-item
-            v-for="child in module.childrens"
-            :key="child.name"
-            :class="child.name === $route.name ? 'v-list-item--active' : ''"
-            @click="goTo(child.name)"
-          >
-          <v-list-item-action>
+          <v-list-item v-for="child in module.childrens" :key="child.name"
+            :class="child.name === $route.name ? 'v-list-item--active' : ''" @click="goTo(child.name)">
+            <v-list-item-action>
               <v-icon>{{ child.icon }}</v-icon>
             </v-list-item-action>
 
             <v-list-item-content>
               <v-list-item-title>{{ child.name }}</v-list-item-title>
             </v-list-item-content>
-            
+
           </v-list-item>
         </v-list-group>
       </v-list>
@@ -42,12 +38,7 @@
       <v-app-bar-nav-icon @click="drawer = !drawer"></v-app-bar-nav-icon>
       <v-toolbar-title>{{ title }}</v-toolbar-title>
       <v-spacer></v-spacer>
-      <v-menu
-        v-model="menu"
-        :close-on-content-click="false"
-        :nudge-width="200"
-        offset-x
-      >
+      <v-menu v-model="menu" :close-on-content-click="false" :nudge-width="200" offset-x>
         <template v-slot:activator="{ on, attrs }">
           <v-btn color="primary" dark v-bind="attrs" v-on="on">
             <v-icon>mdi-account</v-icon>
@@ -131,6 +122,10 @@ export default {
             name: "Logs",
             icon: "mdi-math-log"
           },
+          {
+            name: "Rooms",
+            icon: "mdi mdi-domain"
+          }
         ],
       },
       {
@@ -195,9 +190,11 @@ export default {
   opacity: 0;
   transform: translateX(-30%);
 }
+
 .v-list-item {
   justify-content: flex-end !important;
 }
+
 html {
   overflow-y: auto;
 }

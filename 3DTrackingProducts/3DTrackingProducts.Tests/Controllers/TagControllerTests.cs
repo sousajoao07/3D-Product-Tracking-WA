@@ -32,7 +32,7 @@ namespace _3DTrackingProductsTests.Controllers
             _unitOfWork = A.Fake<UnitOfWork>();
 
             _unitOfWork.Tags = A.Fake<ITagRepository>();
-            _unitOfWork.CategoryRepository = A.Fake<ICategoryRepository>();
+            _unitOfWork.Category = A.Fake<ICategoryRepository>();
             _unitOfWork.Logs = A.Fake<ILogRepository>();
             _unitOfWork.TagPositions = A.Fake<ITagPositionRepository>();
 
@@ -107,7 +107,7 @@ namespace _3DTrackingProductsTests.Controllers
 
             A.CallTo(() => _mapper.Map<TagResource, Tag>(A<TagResource>._)).Returns(tagToAdd);
             A.CallTo(() => _unitOfWork.Tags.GetTagWithEPC(A<string>._)).Returns(tag);
-            A.CallTo(() => _unitOfWork.CategoryRepository.GetByIdAsync(A<int>._)).Returns(category);
+            A.CallTo(() => _unitOfWork.Category.GetByIdAsync(A<int>._)).Returns(category);
             A.CallTo(() => _unitOfWork.Tags.AddTag(A<Tag>._)).Returns(true);
 
             var result = await _tagController.AddTag(tagResource);
@@ -141,7 +141,7 @@ namespace _3DTrackingProductsTests.Controllers
 
             A.CallTo(() => _mapper.Map<TagResource, Tag>(A<TagResource>._)).Returns(tagToAdd);
             A.CallTo(() => _unitOfWork.Tags.GetTagWithEPC(A<string>._)).Returns(tag);
-            A.CallTo(() => _unitOfWork.CategoryRepository.GetByIdAsync(A<int>._)).Returns(category);
+            A.CallTo(() => _unitOfWork.Category.GetByIdAsync(A<int>._)).Returns(category);
 
             var result = await _tagController.AddTag(tagResource);
 
@@ -158,7 +158,7 @@ namespace _3DTrackingProductsTests.Controllers
 
             A.CallTo(() => _mapper.Map<TagResource, Tag>(A<TagResource>._)).Returns(tagToAdd);
             A.CallTo(() => _unitOfWork.Tags.GetTagWithEPC(A<string>._)).Returns(tag);
-            A.CallTo(() => _unitOfWork.CategoryRepository.GetByIdAsync(A<int>._)).Returns(category);
+            A.CallTo(() => _unitOfWork.Category.GetByIdAsync(A<int>._)).Returns(category);
             A.CallTo(() => _unitOfWork.Tags.AddTag(A<Tag>._)).Returns(false);
 
             var result = await _tagController.AddTag(tagResource);

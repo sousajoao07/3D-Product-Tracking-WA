@@ -12,11 +12,14 @@ namespace _3DTrackingProducts.Api.Persistence
         private bool disposed = false;
         public IUsersRepository Users { get; set; }
         public ITagRepository Tags { get; set; }
-        public ILogRepository Logs { get; set; }
+        public ILogRepository Logs { get; set; } 
         public ITagPositionRepository TagPositions { get; set; }
         public ICategoryRepository Category { get; set; }
         public IControlTagRepository ControlTag { get; set; }
         public ITag3DPositionRepository Tag3DPosition { get; set; }
+        public IRoomRepository Rooms { get; set; }
+
+        public IPairAntennaRepository PairAntennas { get; set; }
 
         public UnitOfWork(ApplicationDbContext context)
         {
@@ -28,6 +31,8 @@ namespace _3DTrackingProducts.Api.Persistence
             Category = new CategoryRepository(_context);
             ControlTag = new ControlTagRepository(_context);
             Tag3DPosition = new Tag3DPositionRepository(_context);
+            Rooms = new RoomRepository(_context);
+            PairAntennas = new PairAntennaRepository(_context);
         }
 
         public int Complete()

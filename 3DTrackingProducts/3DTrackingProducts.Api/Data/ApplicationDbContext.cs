@@ -12,8 +12,10 @@ namespace _3DTrackingProducts.Api.Data
     {
         public virtual DbSet<Log> Logs { get; set; }
         public virtual DbSet<Tag> Tags { get; set; }
+        public virtual DbSet<Room> Rooms { get; set; }
         public virtual DbSet<Category> Categories { get; set; }
         public virtual DbSet<TagPosition> TagPositions { get; set; }
+        public virtual DbSet<PairAntenna> PairAntennas { get; set; }
         public virtual DbSet<Tag3DPosition> Tag3DPositions { get; set; }
         public virtual DbSet<ControlTag> ControlTags { get; set; }
 
@@ -34,6 +36,8 @@ namespace _3DTrackingProducts.Api.Data
             builder.Entity<Category>().HasMany(c => c.Tags).WithOne(t => t.Category).HasForeignKey(t => t.CategoryId);
 
             builder.Entity<Tag>().HasMany(t => t.TagPositions).WithOne(tp => tp.Tag).HasForeignKey(t => t.TagEPC);
+
+            builder.Entity<Room>().HasMany<PairAntenna>(r => r.antennas).WithOne(a => a.Room).HasForeignKey(a => a.idRoom);
 
             builder.Entity<User>(b =>
             {

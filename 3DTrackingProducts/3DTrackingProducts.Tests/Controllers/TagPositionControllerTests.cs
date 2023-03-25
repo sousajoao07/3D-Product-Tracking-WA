@@ -31,6 +31,7 @@ namespace _3DTrackingProductsTests.Controllers
             _mapper = A.Fake<IMapper>();
 
             _unitOfWork.Tags = A.Fake<ITagRepository>();
+            _unitOfWork.PairAntennas = A.Fake<IPairAntennaRepository>();
             _unitOfWork.TagPositions = A.Fake<ITagPositionRepository>();
 
             _controller = new TagPositionController(_logger,_unitOfWork,_mapper);
@@ -85,17 +86,55 @@ namespace _3DTrackingProductsTests.Controllers
             result.Should().BeAssignableTo<NotFoundObjectResult>();
         }
 
-        
+        [Fact]
+        public async void GetLastTagPositionsFromTagWithEPC_returnsOkAsync()
+        {
+            string epc = "EPC";
+            TagPosition tagPositions = A.Fake<TagPosition>();
+
+            A.CallTo(() => _unitOfWork.TagPositions.GetLastTagPositionsFromTagWithEPC(A<string>._)).Returns(tagPositions);
+
+            var result = await _controller.GetLastTagPositionFromTagWithEPC(epc);
+
+            result.Should().BeAssignableTo<OkObjectResult>();
+        }
+
+        [Fact]
+        public async void GetLastTagPositionFromTagWithEPC_returnsBadRequest_WhenEPCEmpty()
+        {
+            string epc = "";
+
+            var result = await _controller.GetLastTagPositionFromTagWithEPC(epc);
+
+            result.Should().BeAssignableTo<BadRequestObjectResult>();
+        }
+
+        [Fact]
+        public async void GetLastTagPositionFromTagWithEPC_returnsNotFound_WhenTagPositionFromTagWithEPCNotFound()
+        {
+            string epc = "EPC";
+            TagPosition? tagPositions = null;
+
+            A.CallTo(() => _unitOfWork.TagPositions.GetLastTagPositionsFromTagWithEPC(A<string>._)).Returns(tagPositions);
+
+            var result = await _controller.GetLastTagPositionFromTagWithEPC(epc);
+
+            result.Should().BeAssignableTo<NotFoundObjectResult>();
+        }
+
+
         [Fact]
         public async void AddTagPosition_returnsCreatedAtAction()
         {
             string epc = "EPC";
             Tag tag = A.Fake<Tag>();
+            PairAntenna pairAntenna = A.Fake<PairAntenna>();
             TagPositionResource tagPositionResource = A.Fake<TagPositionResource>();
             TagPosition tagPosition = A.Fake<TagPosition>();
 
             A.CallTo(() => _mapper.Map<TagPositionResource, TagPosition>(A<TagPositionResource>._)).Returns(tagPosition);
             A.CallTo(() => _unitOfWork.Tags.GetTagWithEPC(A<string>._)).Returns(tag);
+            A.CallTo(() => _unitOfWork.PairAntennas.getPairAntennaById(A<Guid>._)).Returns(pairAntenna);
             A.CallTo(() => _unitOfWork.TagPositions.AddTagPosition(A<TagPosition>._)).Returns(true);
 
             var result = await _controller.AddTagPosition(tagPositionResource);
@@ -118,15 +157,33 @@ namespace _3DTrackingProductsTests.Controllers
         }
 
         [Fact]
+        public async void AddTagPosition_returnsNotFound_WhenPairAntennaDoesntExist()
+        {
+            string epc = "EPC";
+            Tag tag = A.Fake<Tag>();
+            PairAntenna? pairAntenna = null;
+            TagPositionResource tagPositionResource = A.Fake<TagPositionResource>();
+
+            A.CallTo(() => _unitOfWork.Tags.GetTagWithEPC(A<string>._)).Returns(tag);
+            A.CallTo(() => _unitOfWork.PairAntennas.getPairAntennaById(A<Guid>._)).Returns(pairAntenna);
+
+            var result = await _controller.AddTagPosition(tagPositionResource);
+
+            result.Should().BeAssignableTo<NotFoundObjectResult>();
+        }
+
+        [Fact]
         public async void AddTagPosition_returnsStatusCode500_WhenTagPositionFailedToBeAdded()
         {
             string epc = "EPC";
             Tag tag = A.Fake<Tag>();
+            PairAntenna pairAntenna = A.Fake<PairAntenna>();
             TagPositionResource tagPositionResource = A.Fake<TagPositionResource>();
             TagPosition tagPosition = A.Fake<TagPosition>();
 
             A.CallTo(() => _mapper.Map<TagPositionResource, TagPosition>(A<TagPositionResource>._)).Returns(tagPosition);
             A.CallTo(() => _unitOfWork.Tags.GetTagWithEPC(A<string>._)).Returns(tag);
+            A.CallTo(() => _unitOfWork.PairAntennas.getPairAntennaById(A<Guid>._)).Returns(pairAntenna);
             A.CallTo(() => _unitOfWork.TagPositions.AddTagPosition(A<TagPosition>._)).Returns(false);
 
             var result = await _controller.AddTagPosition(tagPositionResource);

@@ -30,7 +30,7 @@ namespace _3DTrackingProductsTests.Controllers
             _logger = A.Fake<ILogger<CategoryController>>();
             _mapper = A.Fake<IMapper>();
 
-            _unitOfWork.CategoryRepository = A.Fake<ICategoryRepository>();
+            _unitOfWork.Category = A.Fake<ICategoryRepository>();
 
             //SUT
             _categoryController = new CategoryController(_logger, _unitOfWork, _mapper);
@@ -41,7 +41,7 @@ namespace _3DTrackingProductsTests.Controllers
         {
             //Arrange
             var categories = A.Fake<List<Category>>();
-            A.CallTo(() => _unitOfWork.CategoryRepository.GetAll()).Returns(categories);
+            A.CallTo(() => _unitOfWork.Category.GetAll()).Returns(categories);
 
             //Act
             var result = await _categoryController.getAllCategories();
@@ -57,7 +57,7 @@ namespace _3DTrackingProductsTests.Controllers
             //Arrange
             var categorie = A.Fake<Category>();
            
-            A.CallTo(() => _unitOfWork.CategoryRepository.GetByIdAsync(A<int>._)).Returns(categorie);
+            A.CallTo(() => _unitOfWork.Category.GetByIdAsync(A<int>._)).Returns(categorie);
 
             //Act
             var result = await _categoryController.getCategoryById(1);
@@ -73,7 +73,7 @@ namespace _3DTrackingProductsTests.Controllers
             //Arrange
             Category? categorie = null;
 
-            A.CallTo(() => _unitOfWork.CategoryRepository.GetByIdAsync(A<int>._)).Returns(categorie);
+            A.CallTo(() => _unitOfWork.Category.GetByIdAsync(A<int>._)).Returns(categorie);
 
             //Act
             var result = await _categoryController.getCategoryById(1);
@@ -127,8 +127,8 @@ namespace _3DTrackingProductsTests.Controllers
             Category? categoryAlreadyExists = null;
 
             A.CallTo(() => _mapper.Map<CategoryResource, Category>(A<CategoryResource>._)).Returns(categorieMapped);
-            A.CallTo(() => _unitOfWork.CategoryRepository.GetByNameAsync(A<string>._)).Returns(categoryAlreadyExists);
-            A.CallTo(() => _unitOfWork.CategoryRepository.AddCategoryAsync(A<Category>._)).Returns(true);
+            A.CallTo(() => _unitOfWork.Category.GetByNameAsync(A<string>._)).Returns(categoryAlreadyExists);
+            A.CallTo(() => _unitOfWork.Category.AddCategoryAsync(A<Category>._)).Returns(true);
 
             //Act
             var result = await _categoryController.AddCategory(categoryResource);
@@ -162,8 +162,8 @@ namespace _3DTrackingProductsTests.Controllers
             var categoryAlreadyExists = A.Fake<Category>();
 
             A.CallTo(() => _mapper.Map<CategoryResource, Category>(A<CategoryResource>._)).Returns(categorieMapped);
-            A.CallTo(() => _unitOfWork.CategoryRepository.GetByNameAsync(A<string>._)).Returns(categoryAlreadyExists);
-            A.CallTo(() => _unitOfWork.CategoryRepository.AddCategoryAsync(A<Category>._)).Returns(true);
+            A.CallTo(() => _unitOfWork.Category.GetByNameAsync(A<string>._)).Returns(categoryAlreadyExists);
+            A.CallTo(() => _unitOfWork.Category.AddCategoryAsync(A<Category>._)).Returns(true);
 
             //Act
             var result = await _categoryController.AddCategory(categoryResource);
@@ -183,8 +183,8 @@ namespace _3DTrackingProductsTests.Controllers
             var categoryAlreadyExists = A.Fake<Category>();
 
             A.CallTo(() => _mapper.Map<CategoryResource, Category>(A<CategoryResource>._)).Returns(categorieMapped);
-            A.CallTo(() => _unitOfWork.CategoryRepository.GetByNameAsync(A<string>._)).Returns(categoryAlreadyExists);
-            A.CallTo(() => _unitOfWork.CategoryRepository.AddCategoryAsync(A<Category>._)).Returns(false);
+            A.CallTo(() => _unitOfWork.Category.GetByNameAsync(A<string>._)).Returns(categoryAlreadyExists);
+            A.CallTo(() => _unitOfWork.Category.AddCategoryAsync(A<Category>._)).Returns(false);
 
             //Act
             var result = await _categoryController.AddCategory(categoryResource);
@@ -204,8 +204,8 @@ namespace _3DTrackingProductsTests.Controllers
             var categoryAlreadyExists = A.Fake<Category>();
 
             A.CallTo(() => _mapper.Map<CategoryResource, Category>(A<CategoryResource>._)).Returns(categorieMapped);
-            A.CallTo(() => _unitOfWork.CategoryRepository.GetByIdAsync(A<int>._)).Returns(categoryAlreadyExists);
-            A.CallTo(() => _unitOfWork.CategoryRepository.UpdateCategoryAsync(A<int>._,A<Category>._)).Returns(true);
+            A.CallTo(() => _unitOfWork.Category.GetByIdAsync(A<int>._)).Returns(categoryAlreadyExists);
+            A.CallTo(() => _unitOfWork.Category.UpdateCategoryAsync(A<int>._,A<Category>._)).Returns(true);
 
             //Act
             var result = await _categoryController.UpdateCategory(1,categoryResource);
@@ -239,7 +239,7 @@ namespace _3DTrackingProductsTests.Controllers
             Category? categoryAlreadyExists = null;
 
             A.CallTo(() => _mapper.Map<CategoryResource, Category>(A<CategoryResource>._)).Returns(categorieMapped);
-            A.CallTo(() => _unitOfWork.CategoryRepository.GetByIdAsync(A<int>._)).Returns(categoryAlreadyExists);
+            A.CallTo(() => _unitOfWork.Category.GetByIdAsync(A<int>._)).Returns(categoryAlreadyExists);
 
             //Act
             var result = await _categoryController.UpdateCategory(1, categoryResource);
@@ -259,8 +259,8 @@ namespace _3DTrackingProductsTests.Controllers
             var categoryAlreadyExists = A.Fake<Category>();
 
             A.CallTo(() => _mapper.Map<CategoryResource, Category>(A<CategoryResource>._)).Returns(categorieMapped);
-            A.CallTo(() => _unitOfWork.CategoryRepository.GetByIdAsync(A<int>._)).Returns(categoryAlreadyExists);
-            A.CallTo(() => _unitOfWork.CategoryRepository.UpdateCategoryAsync(A<int>._, A<Category>._)).Returns(false);
+            A.CallTo(() => _unitOfWork.Category.GetByIdAsync(A<int>._)).Returns(categoryAlreadyExists);
+            A.CallTo(() => _unitOfWork.Category.UpdateCategoryAsync(A<int>._, A<Category>._)).Returns(false);
 
             //Act
             var result = await _categoryController.UpdateCategory(1, categoryResource);
@@ -279,8 +279,8 @@ namespace _3DTrackingProductsTests.Controllers
             var categorieMapped = A.Fake<Category>();
             var categoryAlreadyExists = A.Fake<Category>();
 
-            A.CallTo(() => _unitOfWork.CategoryRepository.GetByIdAsync(A<int>._)).Returns(categoryAlreadyExists);
-            A.CallTo(() => _unitOfWork.CategoryRepository.DeleteCategoryAsync(A<int>._)).Returns(true);
+            A.CallTo(() => _unitOfWork.Category.GetByIdAsync(A<int>._)).Returns(categoryAlreadyExists);
+            A.CallTo(() => _unitOfWork.Category.DeleteCategoryAsync(A<int>._)).Returns(true);
 
             //Act
             var result = await _categoryController.DeleteCategory(1);
@@ -296,7 +296,7 @@ namespace _3DTrackingProductsTests.Controllers
             //Arrange
             Category? categoryAlreadyExists = null;
 
-            A.CallTo(() => _unitOfWork.CategoryRepository.GetByIdAsync(A<int>._)).Returns(categoryAlreadyExists);
+            A.CallTo(() => _unitOfWork.Category.GetByIdAsync(A<int>._)).Returns(categoryAlreadyExists);
 
             //Act
             var result = await _categoryController.DeleteCategory(1);
@@ -312,8 +312,8 @@ namespace _3DTrackingProductsTests.Controllers
             //Arrange
             var categoryAlreadyExists = A.Fake<Category>();
 
-            A.CallTo(() => _unitOfWork.CategoryRepository.GetByIdAsync(A<int>._)).Returns(categoryAlreadyExists);
-            A.CallTo(() => _unitOfWork.CategoryRepository.DeleteCategoryAsync(A<int>._)).Returns(false);
+            A.CallTo(() => _unitOfWork.Category.GetByIdAsync(A<int>._)).Returns(categoryAlreadyExists);
+            A.CallTo(() => _unitOfWork.Category.DeleteCategoryAsync(A<int>._)).Returns(false);
 
             //Act
             var result = await _categoryController.DeleteCategory(1);

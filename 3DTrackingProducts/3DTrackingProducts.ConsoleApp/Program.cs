@@ -3,6 +3,7 @@ using _3DTrackingProducts.Api.Models;
 using _3DTrackingProducts.Api.Resources;
 using _3DTrackingProducts.Api.Utils;
 using Microsoft.IdentityModel.Tokens;
+using System.Net;
 using System.Net.Http.Headers;
 
 namespace _3DTrackingProducts.ConsoleApp
@@ -10,38 +11,18 @@ namespace _3DTrackingProducts.ConsoleApp
     class Program
     {
         static HttpClient client = new HttpClient();
+        private static int miliseconds = 60000; 
+        private static int minutes = (miliseconds / 1000) / 60;
 
-        static async Task<List<Tag>> GetAllTags(String path)
+        static async Task<List<TagDto>> GetAllTags()
         {
-            List<Tag> tags = new List<Tag>();
-            HttpResponseMessage responseMessage = await client.GetAsync(path);
+            List<TagDto> tags = new List<TagDto>();
+            HttpResponseMessage responseMessage = await client.GetAsync("api/tags/all");
             if (responseMessage.IsSuccessStatusCode)
             {
-                tags = await responseMessage.Content.ReadAsAsync<List<Tag>>();
+                tags = await responseMessage.Content.ReadAsAsync<List<TagDto>>();
             }
             return tags;
-        }
-
-        static async Task<List<Log>> GetLogsFromTag(String path)
-        {
-            List<Log> logs = new List<Log>(); ;
-            HttpResponseMessage responseMessage = await client.GetAsync(path);
-            if (responseMessage.IsSuccessStatusCode)
-            {
-                logs = await responseMessage.Content.ReadAsAsync<List<Log>>();
-            }
-            return logs;
-        }
-
-        static async Task<List<string>> GetIPAddressFromLogs(String path)
-        {
-            List<string> ipaddresses = new List<string>();
-            HttpResponseMessage responseMessage = await client.GetAsync(path);
-            if (responseMessage.IsSuccessStatusCode)
-            {
-                ipaddresses = await responseMessage.Content.ReadAsAsync<List<string>>();
-            }
-            return ipaddresses;
         }
 
         static async void AddTagPosition(TagPositionResource tagPosition)
@@ -51,6 +32,21 @@ namespace _3DTrackingProducts.ConsoleApp
             {
                 Console.WriteLine(responseMessage.ToString());
             }
+            else
+            {
+                Console.WriteLine($"ERROR - {responseMessage.ToString()}");
+            }
+        }
+
+        static async Task<CalculatePositionDto?> CalculatePosition(CalculatePositionResource calculatePosition)
+        {
+            HttpResponseMessage responseMessage = await client.PostAsJsonAsync($"logs/position", calculatePosition);
+            if (responseMessage.IsSuccessStatusCode)
+            {
+                return await responseMessage.Content.ReadAsAsync<CalculatePositionDto>();
+            }
+
+            return null;  
         }
 
 
@@ -64,7 +60,7 @@ namespace _3DTrackingProducts.ConsoleApp
             while (true)
             {
                 RunAsync().GetAwaiter().GetResult();
-                Thread.Sleep(60000);
+                Thread.Sleep(miliseconds);
             }
         }
 
@@ -74,42 +70,42 @@ namespace _3DTrackingProducts.ConsoleApp
             Console.WriteLine("Begin Task");
             try
             {
-                
-                List<Tag> tags = await GetAllTags("api/tags/all");
+
+                List<TagDto> tags = await GetAllTags();
                 if (tags.IsNullOrEmpty())
                 {
-                    Console.WriteLine("Empty");
+                    Console.WriteLine("No tags registered");
                 }
                 else
                 {
-                    foreach (Tag tag in tags)
+                    foreach (TagDto tag in tags)
                     {
-                        Console.WriteLine(tag.EPC);
+                        Console.WriteLine(tag.Epc);
 
-                        List<Log> logs = await GetLogsFromTag($"api/logs/{tag.EPC}");
-
-                        List<List<Log>> logsByIpAddress = LogUtils.filterLogsByIPAddress(logs);
-
-                        while(logsByIpAddress.Count < 2)
+                        CalculatePositionResource calculatePositionResource = new CalculatePositionResource
                         {
-                            logsByIpAddress.Add(new List<Log>());
-                        }
-
-                        PositionDto positionDto= CalculatePosition.Get(logsByIpAddress[0], logsByIpAddress[1], 1, 0, 0);
-                        TagPositionResource tagPosition = new TagPositionResource
-                        {
-                            TagEPC = tag.EPC,
-                            x = positionDto.LocX,
-                            y = positionDto.LocY,
+                            epc = tag.Epc,
+                            minutes = minutes
                         };
-                        
-                        AddTagPosition(tagPosition);
 
+                        CalculatePositionDto? calculatePosition = await CalculatePosition(calculatePositionResource);
+
+                        if (calculatePosition != null)
+                        {
+                            TagPositionResource tagPosition = new TagPositionResource
+                            {
+                                TagEPC = tag.Epc,
+                                x = calculatePosition.locX,
+                                y = calculatePosition.locY,
+                                ParAntennaId = calculatePosition.pairAntenna.Id
+                            };
+
+                            AddTagPosition(tagPosition);
+                        }
                     }
                 }
 
                 Console.WriteLine("End Task");
-                
             }
             catch (IOException e)
             {
