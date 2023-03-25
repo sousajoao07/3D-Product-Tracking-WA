@@ -10,6 +10,7 @@ import _3DPositionView from '../views/Tag3DPosition.vue'
 import CategoriesView from '../views/Categories.vue'
 import LogsView from '../views/Logs.vue'
 import RoomsView from '../views/Rooms.vue'
+import ControlTagsView from '../views/ControlTags.vue'
 
 Vue.use(VueRouter)
 
@@ -60,6 +61,11 @@ const routes = [
         name: 'Rooms',
         component: RoomsView
       },
+      {
+        path: '/ControlTags',
+        name: 'Control Tags',
+        component: ControlTagsView
+      }
     ]
   },
   {

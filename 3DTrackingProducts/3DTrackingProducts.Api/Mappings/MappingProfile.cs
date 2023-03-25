@@ -1,4 +1,5 @@
 ﻿using System;
+using _3DTrackingProducts.Api.Dtos;
 using _3DTrackingProducts.Api.Models;
 using _3DTrackingProducts.Api.Models.Auth;
 using _3DTrackingProducts.Api.Resources;
@@ -24,6 +25,12 @@ namespace _3DTrackingProducts.Api.Mappings
 
             CreateMap<CategoryResource, Category>()
                 .ForMember(c => c.Name, opt => opt.MapFrom(cr => cr.Name));
+
+            CreateMap<ControlTagResource, ControlTag>()
+                .ForMember(p => p.X_Tag, opt => opt.MapFrom(pr => pr.X_Tag));
+
+            CreateMap<Tag3DPosition, Position3DDto>()
+                .ForMember(c => c.TagX, opt => opt.MapFrom(pr => pr.x));
 
             CreateMap<RoomResource, Room>()
                 .ForMember(r => r.Name, opt => opt.MapFrom(mr => mr.Name));

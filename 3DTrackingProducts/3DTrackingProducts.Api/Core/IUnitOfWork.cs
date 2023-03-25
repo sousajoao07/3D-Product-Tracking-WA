@@ -10,8 +10,10 @@ namespace _3DTrackingProducts.Api.Core
         ITagRepository Tags { get; }
         ITagPositionRepository TagPositions { get; }
         IRoomRepository Rooms { get; }
-        ICategoryRepository CategoryRepository { get; }
         IPairAntennaRepository PairAntennas { get; }
+        ICategoryRepository Category { get; }
+        IControlTagRepository ControlTag { get; }
+        ITag3DPositionRepository Tag3DPosition {get;}
         int Complete();
     }
 }

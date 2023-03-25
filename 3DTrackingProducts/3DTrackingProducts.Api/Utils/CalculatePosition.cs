@@ -4,6 +4,7 @@ using _3DTrackingProducts.Api.Models.Exceptions;
 using System.Drawing;
 using System.Reflection.Metadata.Ecma335;
 using System.Runtime.Intrinsics.X86;
+using _3DTrackingProducts.Api.Dtos;
 
 namespace _3DTrackingProducts.Api.Models
 {
