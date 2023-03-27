@@ -38,9 +38,9 @@ namespace _3DTrackingProducts.ConsoleApp
             }
         }
 
-        static async Task<CalculatePositionDto?> CalculatePosition(CalculatePositionResource calculatePosition)
+        static async Task<CalculatePositionDto?> CalculatePosition(string epc)
         {
-            HttpResponseMessage responseMessage = await client.PostAsJsonAsync($"logs/position", calculatePosition);
+            HttpResponseMessage responseMessage = await client.GetAsync($"api/tags/{epc}/position");
             if (responseMessage.IsSuccessStatusCode)
             {
                 return await responseMessage.Content.ReadAsAsync<CalculatePositionDto>();
@@ -82,13 +82,7 @@ namespace _3DTrackingProducts.ConsoleApp
                     {
                         Console.WriteLine(tag.Epc);
 
-                        CalculatePositionResource calculatePositionResource = new CalculatePositionResource
-                        {
-                            epc = tag.Epc,
-                            minutes = minutes
-                        };
-
-                        CalculatePositionDto? calculatePosition = await CalculatePosition(calculatePositionResource);
+                        CalculatePositionDto? calculatePosition = await CalculatePosition(tag.Epc);
 
                         if (calculatePosition != null)
                         {
