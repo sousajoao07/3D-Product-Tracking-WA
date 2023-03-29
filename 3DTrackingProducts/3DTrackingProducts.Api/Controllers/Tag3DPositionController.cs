@@ -27,25 +27,33 @@ namespace _3DTrackingProducts.Api.Controllers
         [HttpPost("tag3D/position")]
         public async Task<IActionResult> PostPosition(Calculate3DPositionResource calculate3DPositionResource)
         {
-            var controlTagLeft = (await _unitOfWork.ControlTag.Find(c=>c.EPC == calculate3DPositionResource.TagEPC_Left)).FirstOrDefault();
-            var controlTagRight = (await _unitOfWork.ControlTag.Find(c => c.EPC == calculate3DPositionResource.TagEPC_Right)).FirstOrDefault();
+            var controlTagLeft = (await _unitOfWork.ControlTag.Find(c=>c.EPC == calculate3DPositionResource.EPC_Left)).FirstOrDefault();
+            var controlTagRight = (await _unitOfWork.ControlTag.Find(c => c.EPC == calculate3DPositionResource.EPC_Right)).FirstOrDefault();
+            var tagUnknown = (await _unitOfWork.Tags.Find(c => c.EPC == calculate3DPositionResource.EPC_Unknown)).FirstOrDefault();
+
             var d1 = (float)calculate3DPositionResource.Distance_Left;
             var d2 = (float)calculate3DPositionResource.Distance_Right;
             var d3 = (float)calculate3DPositionResource.Distance_Hight;
 
-            Position3DDto position = Calculate3DPosition.Get(controlTagLeft, controlTagRight, d1, d2, d3);
-
-            Tag3DPosition newTag3dPosition = new Tag3DPosition
+            if (tagUnknown != null && controlTagLeft != null && controlTagRight != null)
             {
-                Id = Guid.NewGuid(),
-                RelativePosX = position.TagX,
-                RelativePosY = position.TagY,
-                RelativePosZ = position.TagZ
-            };
+                Tag3DPosition newTag3DPosition = Calculate3DPosition.Get(tagUnknown, controlTagLeft, controlTagRight, d1, d2, d3);
+                await _unitOfWork.Tag3DPosition.Add(newTag3DPosition);
+                await _unitOfWork.Tag3DPosition.Save();
 
-            await _unitOfWork.Tag3DPosition.Add(newTag3dPosition);
+                Position3DDto position3DDto = new Position3DDto
+                {
+                    TagX = newTag3DPosition.RelativePosX,
+                    TagY = newTag3DPosition.RelativePosY,
+                    TagZ = 0
+                };
+                
+                return Ok(position3DDto);
+            }
 
-            return Ok(position);
+
+
+            return NotFound("One or more epc are missing on request.");
         }
 
         [HttpGet("tag3D/position/{tagEPC}")]
