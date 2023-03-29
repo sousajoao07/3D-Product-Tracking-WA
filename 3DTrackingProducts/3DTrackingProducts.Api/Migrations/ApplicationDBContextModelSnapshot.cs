@@ -250,12 +250,12 @@ namespace _3DTrackingProducts.Api.Migrations
                         {
                             Id = new Guid("466e1dc3-3ca3-442f-a8b2-a477a935bc52"),
                             AccessFailedCount = 0,
-                            ConcurrencyStamp = "c4b58f8f-6c40-411b-8a90-0e6b47c03ed9",
+                            ConcurrencyStamp = "4a2b93a6-d044-43ba-ba1f-b740ae4b0a2f",
                             Email = "admin@email.pt",
                             EmailConfirmed = false,
                             LockoutEnabled = false,
                             NormalizedEmail = "ADMIN@EMAIL.PT",
-                            PasswordHash = "AQAAAAIAAYagAAAAEK4Z2IVexGHzXaipmCxbM2DLWld1rCwQycJMDrEBZUg+Q+JF/oH2GCYIgo5T13s3eQ==",
+                            PasswordHash = "AQAAAAIAAYagAAAAECUyQJ1OZZS6mS1e8TU8qELpheH7TJNmSj+8H5aGa4R5jRP+gpqQHhW4nI8k8v0Ajg==",
                             PhoneNumberConfirmed = false,
                             TwoFactorEnabled = false,
                             UserName = "admin@email.pt"
@@ -432,6 +432,9 @@ namespace _3DTrackingProducts.Api.Migrations
 
                     b.Property<DateTime>("DateTimeRegistered")
                         .HasColumnType("datetime2");
+
+                    b.Property<double>("DistanceHigh")
+                        .HasColumnType("float");
 
                     b.Property<double>("DistanceLeft")
                         .HasColumnType("float");

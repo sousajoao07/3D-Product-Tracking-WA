@@ -8,10 +8,11 @@ namespace _3DTrackingProducts.Api.Models
 {
     public class Calculate3DPosition
     {
-        public static Position3DDto Get(ControlTag controlTag0, ControlTag controlTag1, float radius0, float radius1, float distanceHigh)
+        public static Tag3DPosition Get(Tag? tag, ControlTag controlTag0, ControlTag controlTag1, float radius0, float radius1, float distanceHigh)
         {
             try
             {
+
                 //Absolute values of control tags stored on BD
                 var cx0Abs = (float)controlTag0.PositionX;
                 var cy0Abs = (float)controlTag0.PositionY;
@@ -46,15 +47,24 @@ namespace _3DTrackingProducts.Api.Models
 
                 var relIntX = int1.X > int2.X ? int1.X : int2.X;
                 var relIntY = int1.X > int2.X ? int1.Y : int2.Y;
-                var dX = cx0Abs;
-                var dY = cy0Abs;
+                var dX = cx0Abs; //Translação nos xx
+                var dY = cy0Abs; //Translação nos yy
 
-                //Get Absolute value
-                //Position3DDto position = GetAbsoluteIntersection(relIntX, relIntY, dX, dY, gamma);
+                //position.TagZ = GetZCoordenate(h, distanceHigh);
 
-                position.TagZ = GetZCoordenate(h, distanceHigh);
+                Tag3DPosition tag3DPosition = new Tag3DPosition
+                {
+                    TagEPC = tag.EPC,
+                    ControlTagEPCLeft = controlTag0.EPC,
+                    ControlTagEPCRight = controlTag1.EPC,
+                    DistanceLeft = radius0,
+                    DistanceRight = radius1,
+                    DistanceHigh = distanceHigh,
+                    RelativePosX = relIntX,
+                    RelativePosY = relIntY,
+                };
 
-                return position;
+                return tag3DPosition;
             }
             catch (Exception ex)
             {
