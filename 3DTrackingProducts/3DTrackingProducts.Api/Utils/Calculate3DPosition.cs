@@ -50,7 +50,7 @@ namespace _3DTrackingProducts.Api.Models
                 var dY = cy0Abs;
 
                 //Get Absolute value
-                Position3DDto position = GetAbsoluteIntersection(relIntX, relIntY, dX, dY, gamma);
+                //Position3DDto position = GetAbsoluteIntersection(relIntX, relIntY, dX, dY, gamma);
 
                 position.TagZ = GetZCoordenate(h, distanceHigh);
 
