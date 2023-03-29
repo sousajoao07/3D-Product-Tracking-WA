@@ -17,7 +17,6 @@ namespace _3DTrackingProducts.Api.Models
 
         public byte[] ? imageByte { get; set; }
 
-        [JsonIgnore]
         public ICollection<PairAntenna> antennas { get; set; } = new List<PairAntenna>();
     }
 }

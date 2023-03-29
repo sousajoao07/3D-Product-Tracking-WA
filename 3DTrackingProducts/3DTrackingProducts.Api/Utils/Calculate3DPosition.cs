@@ -13,10 +13,10 @@ namespace _3DTrackingProducts.Api.Models
             try
             {
                 //Absolute values of control tags stored on BD
-                var cx0Abs = (float)controlTag0.X_Tag;
-                var cy0Abs = (float)controlTag0.Y_Tag;
-                var cx1Abs = (float)controlTag1.X_Tag;
-                var cy1Abs = (float)controlTag1.Y_Tag;
+                var cx0Abs = (float)controlTag0.PositionX;
+                var cy0Abs = (float)controlTag0.PositionY;
+                var cx1Abs = (float)controlTag1.PositionX;
+                var cy1Abs = (float)controlTag1.PositionY;
 
                 var m = (cy0Abs - cy1Abs) / (cx0Abs - cx1Abs); //Declive
                 var gamma = new double();

@@ -26,6 +26,5 @@ namespace _3DTrackingProducts.Api.Models
 
         [JsonIgnore]
         public virtual ICollection<TagPosition> TagPositions  { get; set; } = new List<TagPosition>();
-
     }
 }

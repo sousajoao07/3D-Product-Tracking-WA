@@ -27,8 +27,8 @@ namespace _3DTrackingProducts.Api.Controllers
         [HttpPost("tag3D/position")]
         public async Task<IActionResult> PostPosition(Calculate3DPositionResource calculate3DPositionResource)
         {
-            var controlTagLeft = (await _unitOfWork.ControlTag.Find(c=>c.Id == calculate3DPositionResource.TagId_Left)).FirstOrDefault();
-            var controlTagRight = (await _unitOfWork.ControlTag.Find(c => c.Id == calculate3DPositionResource.TagId_Right)).FirstOrDefault();
+            var controlTagLeft = (await _unitOfWork.ControlTag.Find(c=>c.EPC == calculate3DPositionResource.TagEPC_Left)).FirstOrDefault();
+            var controlTagRight = (await _unitOfWork.ControlTag.Find(c => c.EPC == calculate3DPositionResource.TagEPC_Right)).FirstOrDefault();
             var d1 = (float)calculate3DPositionResource.Distance_Left;
             var d2 = (float)calculate3DPositionResource.Distance_Right;
             var d3 = (float)calculate3DPositionResource.Distance_Hight;
@@ -38,9 +38,9 @@ namespace _3DTrackingProducts.Api.Controllers
             Tag3DPosition newTag3dPosition = new Tag3DPosition
             {
                 Id = Guid.NewGuid(),
-                x = position.TagX,
-                y = position.TagY,
-                z = position.TagZ
+                RelativePosX = position.TagX,
+                RelativePosY = position.TagY,
+                RelativePosZ = position.TagZ
             };
 
             await _unitOfWork.Tag3DPosition.Add(newTag3dPosition);
@@ -59,9 +59,9 @@ namespace _3DTrackingProducts.Api.Controllers
             }
 
             Position3DDto position3DDto = new Position3DDto();
-            position3DDto.TagX = position3D.x;
-            position3DDto.TagY = position3D.y;
-            position3DDto.TagZ = position3D.z;
+            position3DDto.TagX = position3D.RelativePosX;
+            position3DDto.TagY = position3D.RelativePosY;
+            position3DDto.TagZ = position3D.RelativePosZ;
 
 
             return Ok(position3DDto);
