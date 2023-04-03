@@ -45,6 +45,21 @@ namespace _3DTrackingProducts.Api.Data
                 b.Property(u => u.LastName).IsRequired(false);
             });
 
+
+            builder.Entity<Tag3DPosition>().HasOne(m => m.ControlTagLeft)
+               .WithMany(m => m.Tag3DPositionsLeft)
+               .HasForeignKey(m => m.ControlTagEPCLeft)
+               .IsRequired(true)
+               .OnDelete(DeleteBehavior.NoAction);
+
+
+            builder.Entity<Tag3DPosition>().HasOne(m => m.ControlTagRight)
+               .WithMany(m => m.Tag3DPositionsRight)
+               .HasForeignKey(m => m.ControlTagEPCRight)
+               .IsRequired(true)
+               .OnDelete(DeleteBehavior.NoAction);
+
+
             builder.Entity<Role>().HasData(new Role
             {
                 Id = Guid.Parse("15c86f2f-7c05-4590-b7bb-1337c0055db9"),
