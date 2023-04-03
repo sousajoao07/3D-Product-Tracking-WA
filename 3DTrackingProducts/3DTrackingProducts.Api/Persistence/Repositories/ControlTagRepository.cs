@@ -12,22 +12,15 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
         {
         }
 
-        public async Task<List<ControlTag>> GetControlTagsByRoomAsync(Guid roomId)
+        public async Task<ControlTag> UpdateControlTagAsync(Guid id, ControlTag controlTag)
         {
-            List<ControlTag> controlTagsByRoom = (List<ControlTag>) await Find(ct=>ct.RoomId == roomId);
-
-            return controlTagsByRoom;
-        }
-
-        public async Task<ControlTag> UpdateControlTagAsync(string epc, ControlTag controlTag)
-        {
-            ControlTag? controlTagInDB = await SingleOrDefault(ct => ct.EPC == epc);
+            ControlTag? controlTagInDB = await SingleOrDefault(ct => ct.Id == id);
             if (controlTagInDB == null)
             {
                 return null;
             }
-            controlTagInDB.PositionX = controlTag.PositionX;
-            controlTagInDB.PositionY = controlTag.PositionY;
+            controlTagInDB.X_Tag = controlTag.X_Tag;
+            controlTagInDB.Y_Tag = controlTag.Y_Tag;
             controlTagInDB.Description = controlTag.Description;
             await Save();
 

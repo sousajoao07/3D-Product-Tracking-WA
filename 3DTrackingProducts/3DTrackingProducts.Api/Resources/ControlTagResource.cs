@@ -3,11 +3,10 @@ namespace _3DTrackingProducts.Api.Resources
 {
     public class ControlTagResource
     {
-        public string Epc { get; set; }
-        public double PositionX { get; set; }
-        public double PositionY { get; set; }
+        public double X_Tag { get; set; }
+        public double Y_Tag { get; set; }
+        public bool Origin { get; set; }
         public string Description { get; set; }
-        public string RoomId { get; set; }
     }
 }
 

@@ -5,6 +5,7 @@ using _3DTrackingProducts.Api.Utils;
 using Microsoft.IdentityModel.Tokens;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Web.Http;
 
 namespace _3DTrackingProducts.ConsoleApp
 {
@@ -12,7 +13,6 @@ namespace _3DTrackingProducts.ConsoleApp
     {
         static HttpClient client = new HttpClient();
         private static int miliseconds = 60000; 
-        private static int minutes = (miliseconds / 1000) / 60;
 
         static async Task<List<TagDto>> GetAllTags()
         {
@@ -22,6 +22,9 @@ namespace _3DTrackingProducts.ConsoleApp
             {
                 tags = await responseMessage.Content.ReadAsAsync<List<TagDto>>();
             }
+            else{
+                Console.WriteLine($"ERROR GET ALL TAGS - {responseMessage.Content.ReadAsStringAsync().Result}");
+            }
             return tags;
         }
 
@@ -30,20 +33,25 @@ namespace _3DTrackingProducts.ConsoleApp
             HttpResponseMessage responseMessage = await client.PostAsJsonAsync($"api/tags/positions", tagPosition);
             if (responseMessage.IsSuccessStatusCode)
             {
-                Console.WriteLine(responseMessage.ToString());
+                Console.WriteLine(responseMessage.Content.ReadAsStringAsync().Result);
             }
             else
             {
-                Console.WriteLine($"ERROR - {responseMessage.ToString()}");
+                Console.WriteLine($"ERROR ADD TAG POSITION - {responseMessage.Content.ReadAsStringAsync().Result}");
             }
         }
 
-        static async Task<CalculatePositionDto?> CalculatePosition(CalculatePositionResource calculatePosition)
+        static async Task<CalculatePositionDto?> CalculatePosition(string epc)
         {
-            HttpResponseMessage responseMessage = await client.PostAsJsonAsync($"logs/position", calculatePosition);
+            HttpResponseMessage responseMessage = await client.GetAsync($"api/tags/{epc}/position");
             if (responseMessage.IsSuccessStatusCode)
             {
                 return await responseMessage.Content.ReadAsAsync<CalculatePositionDto>();
+            }
+            else{
+
+                Console.WriteLine($"ERROR GET TAG POSITION - {responseMessage.Content.ReadAsStringAsync().Result}");
+
             }
 
             return null;  
@@ -82,13 +90,7 @@ namespace _3DTrackingProducts.ConsoleApp
                     {
                         Console.WriteLine(tag.Epc);
 
-                        CalculatePositionResource calculatePositionResource = new CalculatePositionResource
-                        {
-                            epc = tag.Epc,
-                            minutes = minutes
-                        };
-
-                        CalculatePositionDto? calculatePosition = await CalculatePosition(calculatePositionResource);
+                        CalculatePositionDto? calculatePosition = await CalculatePosition(tag.Epc);
 
                         if (calculatePosition != null)
                         {
