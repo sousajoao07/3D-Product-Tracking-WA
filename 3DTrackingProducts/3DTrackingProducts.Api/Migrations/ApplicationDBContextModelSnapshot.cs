@@ -627,12 +627,6 @@ namespace _3DTrackingProducts.Api.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("_3DTrackingProducts.Api.Models.PairAntenna", "PairAntenna")
-                        .WithMany()
-                        .HasForeignKey("PairAntennaId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("_3DTrackingProducts.Api.Models.Tag", "Tag")
                         .WithMany("TagPositions")
                         .HasForeignKey("TagEPC")
