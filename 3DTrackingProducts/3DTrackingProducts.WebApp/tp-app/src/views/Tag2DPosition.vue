@@ -5,7 +5,7 @@
         <v-col cols="12" md="6">
           <form ref="form" @submit.prevent="calculatePosition()">
 
-            <v-select v-model="position.epc" label="Tag EPC" :items="tags" item-text="epc" item-value="epc"
+            <v-select v-model="epc" label="Tag EPC" :items="tags" item-text="epc" item-value="epc"
               variant="solo"></v-select>
 
             <v-btn type="submit" class="mt-4" color="primary">Submit</v-btn>
@@ -33,10 +33,7 @@ import axios from "axios";
 export default {
   data() {
     return {
-      position: {
-        epc: "",
-        minutes: 10
-      },
+      epc: "",
       chartOptions: {
         chart: {
           plotBackgroundImage: 'https://www.highcharts.com/samples/graphics/skies.jpg'
@@ -122,7 +119,7 @@ export default {
       console.log(this.position)
       this.visible = false
       axios
-        .post("https://localhost:7168/api/logs/position", this.position)
+        .get("https://localhost:7168/api/tags/" + this.epc + "/position",)
         .then((response) => {
           console.log(response.data);
           this.tagPoint = Object.assign({}, response.data)

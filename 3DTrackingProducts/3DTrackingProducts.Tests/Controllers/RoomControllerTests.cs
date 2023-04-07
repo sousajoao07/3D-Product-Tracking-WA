@@ -167,6 +167,8 @@ namespace _3DTrackingProductsTests.Controllers
         {
             Room room = A.Fake<Room>();
             RoomResource roomToAdd = A.Fake<RoomResource>();
+            roomToAdd.Name = "X";
+            room.Name = "Y";
 
             A.CallTo(() => _unitOfWork.Rooms.getRoomById(A<Guid>._)).Returns(room);
             A.CallTo(() => _unitOfWork.Rooms.getRoomByName(A<string>._)).Returns(room);
