@@ -46,17 +46,22 @@ namespace _3DTrackingProducts.Api.Controllers
         {
             try
             {
-                var roomToAdd = _mapper.Map<RoomResource, Room>(roomResource);
-
-                Room? room = await _unitOfWork.Rooms.getRoomByName(roomToAdd.Name);
+                Room? room = await _unitOfWork.Rooms.getRoomByName(roomResource.Name);
                 if (room != null)
                 {
-                    return Conflict($"Room with name: {roomToAdd.Name}");
+                    return Conflict($"Room with name: {roomResource.Name}");
                 }
 
-                if (roomResource.image != null)
+                Room roomToAdd = new Room
                 {
-                    IFormFile file = roomResource.image;
+                    Name = roomResource.Name,
+                    Length = roomResource.Length,
+                    Width = roomResource.Width
+                };
+
+                if (roomResource.imageByte != null)
+                {
+                    IFormFile file = roomResource.imageByte;
                     MemoryStream ms = new MemoryStream();
                     file.CopyTo(ms);
                     roomToAdd.imageByte = ms.ToArray();
@@ -80,45 +85,63 @@ namespace _3DTrackingProducts.Api.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateRoom(Guid id, RoomResource roomResource)
+        public async Task<IActionResult> UpdateRoom(Guid id, [FromForm] RoomResource roomResource)
         {
-            var room = _mapper.Map<RoomResource, Room>(roomResource);
-
-            Room? roomToUpdate = await _unitOfWork.Rooms.getRoomById(id);
-            if (roomToUpdate == null)
+            try 
             {
-                return NotFound($"No Room with id: {id} found");
-            }
 
-            Room? roomNameVerification = await _unitOfWork.Rooms.getRoomByName(room.Name);
-            if (roomNameVerification != null)
-            {
-                return Conflict($"Room with name: {room.Name}");
-            }
-
-            if (roomResource.image != null)
-            {
-                
-                using(MemoryStream ms = new MemoryStream())
+                Room? roomToUpdate = await _unitOfWork.Rooms.getRoomById(id);
+                if (roomToUpdate == null)
                 {
-                    IFormFile file = roomResource.image;
-                    file.CopyTo(ms);
-
-                    if (ms.ToArray() != roomToUpdate.imageByte)
-                    {
-                        roomToUpdate.imageByte = ms.ToArray();
-                    }
-
-                    ms.Close();
-                    ms.Dispose();
+                    return NotFound($"No Room with id: {id} found");
                 }
-            }
+            
+                if (roomResource.Name != roomToUpdate.Name)
+                {
+                    Room? roomNameVerification = await _unitOfWork.Rooms.getRoomByName(roomResource.Name);
+                    if (roomNameVerification != null)
+                    {
+                        return Conflict($"Room with name: {roomResource.Name} already exists");
+                    }   
+                }
 
-            if (!await _unitOfWork.Rooms.UpdateRoom(id, room))
+                Room room = new Room
+                {
+                    Name = roomResource.Name,
+                    Length = roomResource.Length,
+                    Width = roomResource.Width
+                };
+
+                if (roomResource.imageByte != null)
+                {
+                
+                    using(MemoryStream ms = new MemoryStream())
+                    {
+                        IFormFile file = roomResource.imageByte;
+                        file.CopyTo(ms);
+
+                        if (ms.ToArray() != roomToUpdate.imageByte)
+                        {
+                            roomToUpdate.imageByte = ms.ToArray();
+                        }
+
+                        ms.Close();
+                        ms.Dispose();
+                    }
+                }
+
+                if (!await _unitOfWork.Rooms.UpdateRoom(id, room))
+                {
+                    return StatusCode(500, $"There was an error that prevented the service from updating room with id: {id}");
+                }
+                
+                return NoContent();
+
+            }catch(Exception e)
             {
-                return StatusCode(500, $"There was an error that prevented the service from updating room with id: {id}");
+                _logger.LogError(e.Message);
+                return StatusCode(500, $"There was an error that prevented the service from inserting room: {roomResource}");
             }
-            return NoContent();
         }
 
         [HttpDelete("{id}")]

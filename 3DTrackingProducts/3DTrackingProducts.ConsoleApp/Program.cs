@@ -46,6 +46,8 @@ namespace _3DTrackingProducts.ConsoleApp
                 return await responseMessage.Content.ReadAsAsync<CalculatePositionDto>();
             }
 
+            Console.WriteLine($"ERROR - {responseMessage.ToString()}");
+
             return null;  
         }
 

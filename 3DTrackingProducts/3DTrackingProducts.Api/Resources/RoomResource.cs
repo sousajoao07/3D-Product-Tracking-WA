@@ -7,6 +7,6 @@
 
         public double Width { get; set; }
 
-        public IFormFile image { get; set; } = null;
+        public IFormFile? imageByte { get; set; }
     }
 }

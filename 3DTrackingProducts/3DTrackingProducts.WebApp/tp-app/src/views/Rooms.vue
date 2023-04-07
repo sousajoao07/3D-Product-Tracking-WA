@@ -39,7 +39,7 @@
                                             </v-col>
 
                                             <v-col>
-                                                <v-file-input accept="image/*" label="Room image"
+                                                <v-file-input ref="fileUpload" accept="image/*" label="Room image"
                                                     @change="updateFile"></v-file-input>
                                             </v-col>
                                         </v-row>
@@ -190,8 +190,19 @@ export default {
         },
 
         update() {
+            var formData = new FormData();
+            for (var key in this.editedRoom) {
+                formData.append(key, this.editedRoom[key]);
+            }
+
+            for (let [name, value] of formData) {
+                console.log(`${name} = ${value}`)
+            }
+
+            console.log(formData)
+
             axios
-                .put("https://localhost:7168/api/rooms/" + this.editedRoom.id, this.editedRoom)
+                .put("https://localhost:7168/api/rooms/" + this.editedRoom.id, formData)
                 .then((response) => {
                     console.log(response);
                     this.getRooms();
@@ -203,6 +214,7 @@ export default {
         },
 
         updateFile(file) {
+            console.log(file);
             this.editedRoom.imageByte = file
         },
 
@@ -232,6 +244,7 @@ export default {
         },
 
         presentRoom(item) {
+            console.log(item)
             let auxItem = Object.assign({}, item)
             if (auxItem.imageByte != "") {
                 auxItem.imageByte = "data:image/png;base64," + item.imageByte

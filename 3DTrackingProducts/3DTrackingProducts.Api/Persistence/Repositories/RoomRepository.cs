@@ -57,7 +57,10 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
             roomToUpdate.Name = room.Name;
             roomToUpdate.Length = room.Length;
             roomToUpdate.Width = room.Width;
-            roomToUpdate.imageByte = room.imageByte;
+            if (room.imageByte != null)
+            {
+                roomToUpdate.imageByte = room.imageByte;
+            }
 
             return await Save();
         }
