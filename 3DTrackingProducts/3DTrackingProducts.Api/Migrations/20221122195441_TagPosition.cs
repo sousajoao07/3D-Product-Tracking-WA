@@ -88,12 +88,13 @@ namespace _3DTrackingProducts.Api.Migrations
                 name: "FK_Tags_Categories_CategoryId",
                 table: "Tags");
 
-            migrationBuilder.DropTable(
-                name: "TagPositions");
 
             migrationBuilder.DropPrimaryKey(
                 name: "PK_Categories",
                 table: "Categories");
+
+            migrationBuilder.DropTable(
+      name: "TagPositions");
 
             migrationBuilder.RenameTable(
                 name: "Categories",
