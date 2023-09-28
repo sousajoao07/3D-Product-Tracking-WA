@@ -37,7 +37,7 @@ namespace _3DTrackingProducts.Api.Data
 
             builder.Entity<Tag>().HasMany(t => t.TagPositions).WithOne(tp => tp.Tag).HasForeignKey(t => t.TagEPC);
 
-            builder.Entity<Room>().HasMany<PairAntenna>(r => r.antennas).WithOne(a => a.Room).HasForeignKey(a => a.idRoom);
+            builder.Entity<Room>().HasMany(r => r.antennas).WithOne(a => a.Room).HasForeignKey(a => a.idRoom).IsRequired();
 
             builder.Entity<User>(b =>
             {

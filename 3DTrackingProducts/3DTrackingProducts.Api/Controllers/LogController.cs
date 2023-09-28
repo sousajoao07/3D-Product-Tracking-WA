@@ -101,7 +101,9 @@ namespace _3DTrackingProducts.Api.Controllers
                 return StatusCode(500, $"There was an error that prevented the service from inserting log: {log}");
             }
 
-            return CreatedAtAction(nameof(AddLog), new {id = log.Id}, log);
+            var response = CreatedAtAction(nameof(AddLog), new {id = log.Id}, log);
+
+            return response;
         }
 
         [HttpDelete("logs/{id}")]

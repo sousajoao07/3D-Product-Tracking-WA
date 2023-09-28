@@ -16,8 +16,9 @@ namespace _3DTrackingProducts.Api.Controllers
 		private readonly ILogger<LogController> _logger;
 		private readonly IUnitOfWork _unitOfWork;
 		private readonly IMapper _mapper;
+        private const int LAST_LOG_MINUTES = 10;
 
-		public ControlTagController(ILogger<LogController> logger, IUnitOfWork unitOfWork, IMapper mapper)
+        public ControlTagController(ILogger<LogController> logger, IUnitOfWork unitOfWork, IMapper mapper)
 		{
 			_logger = logger;
 			_unitOfWork = unitOfWork;
@@ -43,14 +44,23 @@ namespace _3DTrackingProducts.Api.Controllers
 			foreach(var r in result)
 			{
 				Room? room = await _unitOfWork.Rooms.getRoomById(r.RoomId);
+                
+                RoomDto roomDto = new RoomDto
+                {
+                    Id = room.id,
+                    Name = room.Name,
+                    Width = room.Width,
+                    Length = room.Length
+                };
+
 				controlTags.Add(
 					new ControlTagDto {
 						Epc = r.EPC,
 						PositionX = r.PositionX,
 						PositionY = r.PositionY,
-						Room = room == null ? null : room.Name
-						}
-					);
+						Room = roomDto
+                    }
+				);
 			};
 		
 			return Ok(controlTags);
@@ -67,6 +77,15 @@ namespace _3DTrackingProducts.Api.Controllers
             IList<ControlTagDto> controlTags = new List<ControlTagDto>();
             foreach(var r in result){
                 Room? room = await _unitOfWork.Rooms.getRoomById(r.RoomId);
+                
+                RoomDto roomDto = new RoomDto
+                {
+                    Id = room.id,
+                    Name = room.Name,
+                    Width = room.Width,
+                    Length = room.Length
+                };
+
 
                 controlTags.Add(
                     new ControlTagDto
@@ -74,7 +93,7 @@ namespace _3DTrackingProducts.Api.Controllers
                         Epc = r.EPC,
                         PositionX = r.PositionX,
                         PositionY = r.PositionY,
-                        Room = room == null ? null : room.Name
+                        Room = roomDto
                     }
                     );
             };
@@ -104,6 +123,74 @@ namespace _3DTrackingProducts.Api.Controllers
 				return NotFound("This tag does not exist.");
 			
             return Ok(updatedControlTag);
+        }
+
+        [HttpGet("{epc}/antennas/{pairAntennaId}/position")]
+        public async Task<IActionResult> GetPositionFromControlTagWithEPCForPairAntennaWithId(string epc, Guid pairAntennaId)
+        {
+            ControlTag? controlTag = await _unitOfWork.ControlTag.GetControlTagByEPC(epc);
+            if (controlTag == null)
+            {
+                return NotFound($"No control tag found with epc: {epc}");
+            }
+
+            PairAntenna? pairAntenna = await _unitOfWork.PairAntennas.getPairAntennaById(pairAntennaId);
+            if (pairAntenna == null)
+            {
+                return NotFound($"No pair antenna found with id: {pairAntennaId}");
+            }
+
+            Room? room = await _unitOfWork.Rooms.getRoomById(pairAntenna.idRoom);
+            if (pairAntenna == null)
+            {
+                return NotFound($"No room found for pairAntenna with id: {pairAntennaId}");
+            }
+
+            //Search Logs from IPAddress1
+            List<Log> logsFromIPAddress1 = await _unitOfWork.Logs.GetLogsFromIPAddressWithTagEPCInLastXMinutes(pairAntenna.antenna01IP, epc, LAST_LOG_MINUTES);
+            if (logsFromIPAddress1.Count == 0 || logsFromIPAddress1 == null)
+            {
+                return NotFound($"No logs found from IPAddress: {pairAntenna.antenna01IP} in the last {LAST_LOG_MINUTES} minutes");
+            }
+
+            //Search Logs from IPAddress2
+            List<Log> logsFromIPAddress2 = await _unitOfWork.Logs.GetLogsFromIPAddressWithTagEPCInLastXMinutes(pairAntenna.antenna02IP, epc, LAST_LOG_MINUTES);
+            if (logsFromIPAddress2.Count == 0 || logsFromIPAddress2 == null)
+            {
+                return NotFound($"No logs found from IPAddress: {pairAntenna.antenna02IP} in the last {LAST_LOG_MINUTES} minutes");
+            }
+
+            try
+            {
+                Tuple<int, int> antenna01Position = new Tuple<int, int>(pairAntenna.antenna01X, pairAntenna.antenna01Y);
+                Tuple<int, int> antenna02Position = new Tuple<int, int>(pairAntenna.antenna02X, pairAntenna.antenna02Y);
+
+                CalculatePositionDto result = CalculatePosition.calculate(logsFromIPAddress1, antenna01Position, logsFromIPAddress2, antenna02Position, room);
+                result.pairAntenna = new PairAntennaDto
+                {
+                    Id = pairAntenna.Id,
+                    antenna01IP = pairAntenna.antenna01IP,
+                    antenna01X = pairAntenna.antenna01X,
+                    antenna01Y = pairAntenna.antenna01Y,
+                    antenna02IP = pairAntenna.antenna02IP,
+                    antenna02X = pairAntenna.antenna02X,
+                    antenna02Y = pairAntenna.antenna02Y
+                };
+
+                result.room = new RoomDto
+                {
+                    Name = room.Name,
+                    Width = room.Width,
+                    Length = room.Length,
+                    imageByte = room.imageByte
+                };
+
+                return Ok(result);
+            }
+            catch (Exception e)
+            {
+                return BadRequest(e.Message);
+            }
         }
 
     }

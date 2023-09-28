@@ -62,6 +62,7 @@ namespace _3DTrackingProducts.Api.Controllers
         {
             try
             {
+
                 var pairAntenna = _mapper.Map<PairAntennaResource, PairAntenna>(pairAntennaResource);
 
                 Room? room = await _unitOfWork.Rooms.getRoomById(pairAntenna.idRoom);
@@ -70,7 +71,7 @@ namespace _3DTrackingProducts.Api.Controllers
                     return NotFound($"No Room with id: {pairAntenna.idRoom} found");
                 }
 
-                if(pairAntenna.antenna01X < 0 || pairAntenna.antenna02X < 0)
+                if (pairAntenna.antenna01X < 0 || pairAntenna.antenna02X < 0)
                 {
                     return BadRequest("X Position of one of the antennas is less that 0");
                 }
@@ -107,13 +108,16 @@ namespace _3DTrackingProducts.Api.Controllers
                     return StatusCode(500, $"There was an error that prevented the service from inserting pair antenna: {pairAntenna}");
                 }
 
-                return CreatedAtAction(nameof(AddPairAntenna), pairAntenna);
-            
-            }catch(Exception e)
+                var result = CreatedAtAction(nameof(AddPairAntenna), new { id = pairAntenna.Id }, pairAntenna);
+
+                return result;
+            }
+            catch (Exception e)
             {
                 _logger.LogError(e.Message);
                 return StatusCode(500, $"There was an error that prevented the service from inserting pair antenna");
-            }  
+            }
+
         }
 
         [HttpPut("antennas/{id}")]
@@ -179,7 +183,37 @@ namespace _3DTrackingProducts.Api.Controllers
             catch (Exception e)
             {
                 _logger.LogError(e.Message);
-                return StatusCode(500, $"There was an error that prevented the service from inserting pair antenna");
+                return StatusCode(500, $"There was an error that prevented the service from updating pair antenna");
+            }
+        }
+
+        [HttpPut("antennas/{id}/detection")]
+        public async Task<IActionResult> UpdatePairAntennaDetection(Guid id, PairAntennaDetectionResource pairAntennaDetectionResource)
+        {
+            try
+            {
+                var pairAntenna = _mapper.Map<PairAntennaDetectionResource, PairAntenna>(pairAntennaDetectionResource);
+
+                PairAntenna? pairAntennaVerifyId = await _unitOfWork.PairAntennas.getPairAntennaById(id);
+                if (pairAntennaVerifyId == null)
+                {
+                    return NotFound($"No Pair Antenna with id: {id} found");
+                }
+
+                pairAntenna.LastVerificationTimeStamp = DateTime.Now;
+
+                if (!await _unitOfWork.PairAntennas.UpdatePairAntenna(id, pairAntenna))
+                {
+                    return StatusCode(500, $"There was an error that prevented the service from inserting pair antenna: {pairAntenna}");
+                }
+
+                return NoContent();
+
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e.Message);
+                return StatusCode(500, $"There was an error that prevented the service from updating pair antenna");
             }
         }
 

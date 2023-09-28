@@ -8,7 +8,7 @@ namespace _3DTrackingProducts.Api.Dtos
 		public string Epc { get; set; }
         public double PositionX { get; set; }
         public double PositionY { get; set; }
-        public string Room { get; set; }
+        public RoomDto Room { get; set; }
     }
 }
 

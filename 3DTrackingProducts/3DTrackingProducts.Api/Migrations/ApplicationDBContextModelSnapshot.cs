@@ -250,12 +250,12 @@ namespace _3DTrackingProducts.Api.Migrations
                         {
                             Id = new Guid("466e1dc3-3ca3-442f-a8b2-a477a935bc52"),
                             AccessFailedCount = 0,
-                            ConcurrencyStamp = "4a2b93a6-d044-43ba-ba1f-b740ae4b0a2f",
+                            ConcurrencyStamp = "e915f376-ae2a-45aa-b6ae-94fe8a891f49",
                             Email = "admin@email.pt",
                             EmailConfirmed = false,
                             LockoutEnabled = false,
                             NormalizedEmail = "ADMIN@EMAIL.PT",
-                            PasswordHash = "AQAAAAIAAYagAAAAECUyQJ1OZZS6mS1e8TU8qELpheH7TJNmSj+8H5aGa4R5jRP+gpqQHhW4nI8k8v0Ajg==",
+                            PasswordHash = "AQAAAAIAAYagAAAAEH3esJ8marmcLWhULl+PORl5k0rpfpmf4yhoc1JGzuLIQmyUhLUIQzFJpc+DY8RB3A==",
                             PhoneNumberConfirmed = false,
                             TwoFactorEnabled = false,
                             UserName = "admin@email.pt"
@@ -340,6 +340,12 @@ namespace _3DTrackingProducts.Api.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("DetectingState")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("LastVerificationTimeStamp")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("antenna01IP")
                         .IsRequired()

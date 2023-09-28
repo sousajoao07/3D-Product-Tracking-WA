@@ -73,6 +73,8 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
             pairAntennaToUpdate.antenna01Y = pairAntenna.antenna01Y;
             pairAntennaToUpdate.antenna02X = pairAntenna.antenna02X;
             pairAntennaToUpdate.antenna02Y = pairAntenna.antenna02Y;
+            pairAntennaToUpdate.DetectingState = pairAntenna.DetectingState;
+            pairAntennaToUpdate.LastVerificationTimeStamp = pairAntenna.LastVerificationTimeStamp;
 
             return await Save();
 

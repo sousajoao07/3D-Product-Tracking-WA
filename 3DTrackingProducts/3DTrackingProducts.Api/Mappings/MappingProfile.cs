@@ -38,6 +38,9 @@ namespace _3DTrackingProducts.Api.Mappings
 
             CreateMap<PairAntennaResource, PairAntenna>()
                 .ForMember(pa => pa.antenna01IP, opt => opt.MapFrom(par => par.antenna01IP));
+
+            CreateMap<PairAntennaDetectionResource, PairAntenna>()
+                .ForMember(pa => pa.antenna01IP, opt => opt.MapFrom(par => par.antenna01IP));
         }
     }
 }

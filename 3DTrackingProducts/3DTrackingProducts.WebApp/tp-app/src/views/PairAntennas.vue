@@ -53,6 +53,7 @@
                                                 <v-text-field v-model="editedPairAntenna.antenna02Y" type="text"
                                                     label="Antenna 02 Y Position" required></v-text-field>
                                             </v-col>
+
                                         </v-row>
                                     </v-container>
                                 </v-card-text>
@@ -78,6 +79,12 @@
                         </v-card>
                     </v-dialog>
                 </v-toolbar>
+            </template>
+
+            <template v-slot:[`item.detectingState`]="{ item }">
+                <v-chip :color="getColor(item.detectingState)">
+                    {{ getStatus(item.detectingState) }}
+                </v-chip>
             </template>
 
             <template v-slot:[`item.actions`]="{ item }">
@@ -110,6 +117,7 @@ export default {
                 antenna01Y: "",
                 antenna02X: "",
                 antenna02Y: "",
+                detectingState: -1,
                 idRoom: ""
             },
             defaultPairAntenna: {
@@ -120,6 +128,7 @@ export default {
                 antenna01Y: "",
                 antenna02X: "",
                 antenna02Y: "",
+                detectingState: -1,
                 idRoom: ""
             },
         }
@@ -220,6 +229,24 @@ export default {
                     console.log(error);
                 });
         },
+
+        getColor(detectingState) {
+            switch (detectingState) {
+                case -1: return 'yellow'
+                case 0: return 'orange'
+                case 1: return 'red'
+                default: return 'green'
+            }
+        },
+
+        getStatus(detectingState) {
+            switch (detectingState) {
+                case -1: return "Not Verified"
+                case 0: return "No Control Tag detected"
+                case 1: return "Detecting With Error"
+                default: return "Detecting Correctly"
+            }
+        }
     },
 
     computed: {
@@ -260,6 +287,12 @@ export default {
                     align: "start",
                     sortable: false,
                     value: "antenna02Y",
+                },
+                {
+                    text: "Detecting State",
+                    align: "start",
+                    sortable: false,
+                    value: "detectingState",
                 },
                 {
                     text: "Actions",

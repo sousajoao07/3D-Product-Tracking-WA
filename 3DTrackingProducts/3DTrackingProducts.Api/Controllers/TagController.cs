@@ -115,6 +115,7 @@ namespace _3DTrackingProducts.Api.Controllers
 
                 result.room = new RoomDto
                 {
+                    Id = room.id,
                     Name = room.Name,
                     Width = room.Width,
                     Length = room.Length,

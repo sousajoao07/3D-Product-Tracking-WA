@@ -76,7 +76,7 @@ namespace _3DTrackingProducts.ConsoleApp
         static async Task RunAsync()
         {
             
-            Console.WriteLine("Begin Task");
+            Console.WriteLine("Begining Task TAG POSITION CALCULATION");
             try
             {
 
@@ -89,7 +89,7 @@ namespace _3DTrackingProducts.ConsoleApp
                 {
                     foreach (TagDto tag in tags)
                     {
-                        Console.WriteLine(tag.Epc);
+                        Console.WriteLine($"Tag with epc: {tag.Epc}");
 
                         CalculatePositionDto? calculatePosition = await CalculatePosition(tag.Epc);
 

@@ -3,6 +3,7 @@ using _3DTrackingProducts.Api.Core.Repositories;
 using _3DTrackingProducts.Api.Data;
 using _3DTrackingProducts.Api.Models;
 using _3DTrackingProducts.Api.Models.Auth;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 
 namespace _3DTrackingProducts.Api.Persistence.Repositories
 {
@@ -10,6 +11,11 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
     {
         public ControlTagRepository(ApplicationDbContext context) : base(context)
         {
+        }
+
+        public async Task<ControlTag?> GetControlTagByEPC(string epc)
+        {
+            return await SingleOrDefault(ct => ct.EPC == epc);
         }
 
         public async Task<List<ControlTag>> GetControlTagsByRoomAsync(Guid roomId)

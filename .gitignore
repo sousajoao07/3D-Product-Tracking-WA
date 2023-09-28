@@ -400,3 +400,7 @@ bin/
 *.sln.iml
 
 .DS_Store
+
+# Python environement folder
+OPCUAClient/env/
+OPCUAServer/env/
