@@ -57,6 +57,14 @@
                         required
                       ></v-text-field>
                     </v-col>
+                    <v-col v-if="editedIndex == -1" cols="12" sm="6" md="4">
+                      <v-text-field
+                        v-model="editedUser.password"
+                        type="password"
+                        label="Password"
+                        :rules="[v => !!v || 'Password is required']"
+                      ></v-text-field>
+                    </v-col>
                   </v-row>
                 </v-container>
               </v-card-text>
@@ -133,6 +141,7 @@ export default {
         })
         .catch((error) => {
           console.log(error);
+          this.loadingUsers = false;
         });
     },
 
@@ -158,9 +167,9 @@ export default {
         });
     },
 
-    update() {
+    updateUser(id) {
       axios
-        .put("https://localhost:7168/api/users/" + this.user, this.editUser)
+        .put("https://localhost:7168/api/users/" + id, this.editedUser)
         .then((response) => {
           console.log(response);
           this.getUsers();
@@ -193,8 +202,9 @@ export default {
     },
 
     editUser(user) {
+      console.log(this.users);
+      console.log(user);
       this.editedIndex = this.users.indexOf(user);
-      console.log(this.editedIndex);
       this.editedUser = Object.assign({}, user);
       this.dialog = true;
     },
@@ -217,7 +227,7 @@ export default {
 
     save() {
       if (this.editedIndex > -1) {
-          this.editUser();
+           this.updateUser(this.editedUser.id);
       } else {
           this.createUser();
       }

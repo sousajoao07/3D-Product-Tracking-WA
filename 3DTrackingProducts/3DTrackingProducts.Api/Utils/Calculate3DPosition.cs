@@ -1,143 +1,159 @@
 ﻿using System;
 using System.Drawing;
+using System.Reflection;
 using _3DTrackingProducts.Api.Core;
 using _3DTrackingProducts.Api.Dtos;
+using _3DTrackingProducts.Api.Migrations;
+using Azure;
+using Microsoft.AspNetCore.Rewrite;
 using Microsoft.EntityFrameworkCore.Metadata.Internal;
 
 namespace _3DTrackingProducts.Api.Models
 {
     public class Calculate3DPosition
     {
-        public static Tag3DPosition Get(Tag? tag, ControlTag controlTag0, ControlTag controlTag1, float radius0, float radius1, float distanceHigh)
+        class Point
         {
-            try
-            {
-
-                //Absolute values of control tags stored on BD
-                var cx0Abs = (float)controlTag0.PositionX;
-                var cy0Abs = (float)controlTag0.PositionY;
-                var cx1Abs = (float)controlTag1.PositionX;
-                var cy1Abs = (float)controlTag1.PositionY;
-
-                var m = (cy0Abs - cy1Abs) / (cx0Abs - cx1Abs); //Declive
-                var gamma = new double();
-                if (m == 0)
-                {
-                    gamma = 0; 
-                }
-                else if (m<0)
-                {
-                    gamma = - Math.Atan(Math.Abs(cy1Abs - cy0Abs) / Math.Abs(cx1Abs - cx0Abs)); //Gamma
-                }
-                else if (m>0) {
-                    gamma = Math.Atan(Math.Abs(cy1Abs - cy0Abs) / Math.Abs(cx1Abs - cx0Abs)); //Gamma
-                }
-
-                //Relative values of control tags
-                var cx0 = 0;
-                var cy0 = 0;
-                var cx1 = (float)DistanceBetween2Points(cx0Abs, cy0Abs, cx1Abs, cy1Abs);
-                var cy1 = 0;
-
-                PointF int1 = new PointF();
-                PointF int2 = new PointF();
-                double h = new double();
-
-                IntersectionTwoCirclesAbsolute(cx0, cy0, radius0, cx1, cy1, radius1, out h, out int1, out int2);
-
-                var relIntX = int1.X > int2.X ? int1.X : int2.X;
-                var relIntY = int1.X > int2.X ? int1.Y : int2.Y;
-                var dX = cx0Abs; //Translação nos xx
-                var dY = cy0Abs; //Translação nos yy
-
-                //position.TagZ = GetZCoordenate(h, distanceHigh);
-
-                Tag3DPosition tag3DPosition = new Tag3DPosition
-                {
-                    TagEPC = tag.EPC,
-                    ControlTagEPCLeft = controlTag0.EPC,
-                    ControlTagEPCRight = controlTag1.EPC,
-                    DistanceLeft = radius0,
-                    DistanceRight = radius1,
-                    DistanceHigh = distanceHigh,
-                    RelativePosX = relIntX,
-                    RelativePosY = relIntY,
-                };
-
-                return tag3DPosition;
-            }
-            catch (Exception ex)
-            {
-                throw new Exception(ex.Message);
-            };
+            public double X { get; set; }
+            public double Y { get; set; }
         }
 
-        //--> baseado:http://www.csharphelper.com/howtos/howto_circle_circle_intersection.html
-        // Find the points where the two circles intersect.
-        private static int IntersectionTwoCirclesAbsolute(
-            float cx0, float cy0, float radius0,
-            float cx1, float cy1, float radius1, out double h,
-            out PointF intersection1, out PointF intersection2)
+        class Circle
         {
-            // Find the distance between the centers.
-            float dx = cx0 - cx1;
-            float dy = cy0 - cy1;
-            double dist = Math.Sqrt(dx * dx + dy * dy);
-            h = new double();
+            public Point Center { get; set; }
+            public double Radius { get; set; }
+        }
 
-            // See how many solutions there are.
-            if (dist > radius0 + radius1)
+        private static Point[] FindCircleIntersection(Circle circle1, Circle circle2)
+        {
+            double d = Math.Sqrt(Math.Pow(circle1.Center.X - circle2.Center.X, 2) + Math.Pow(circle1.Center.Y - circle2.Center.Y, 2));
+
+            if (d > circle1.Radius + circle2.Radius)
+                return null; // No intersection
+            else if (d < Math.Abs(circle1.Radius - circle2.Radius))
+                return null; // Completely contained
+            else if (d == 0 && circle1.Radius == circle2.Radius)
+                return null; // Circles are coincident
+
+            double a = (Math.Pow(circle1.Radius, 2) - Math.Pow(circle2.Radius, 2) + Math.Pow(d, 2)) / (2 * d);
+            double h = Math.Sqrt(Math.Pow(circle1.Radius, 2) - Math.Pow(a, 2));
+
+            double x2 = circle1.Center.X + a * (circle2.Center.X - circle1.Center.X) / d;
+            double y2 = circle1.Center.Y + a * (circle2.Center.Y - circle1.Center.Y) / d;
+
+            Point intersection1 = new Point
             {
-                // No solutions, the circles are too far apart.
-                intersection1 = new PointF(float.NaN, float.NaN);
-                intersection2 = new PointF(float.NaN, float.NaN);
-                return 0;
-            }
-            else if (dist < Math.Abs(radius0 - radius1))
+                X = x2 + h * (circle2.Center.Y - circle1.Center.Y) / d,
+                Y = y2 - h * (circle2.Center.X - circle1.Center.X) / d
+            };
+
+            Point intersection2 = new Point
             {
-                // No solutions, one circle contains the other.
-                intersection1 = new PointF(float.NaN, float.NaN);
-                intersection2 = new PointF(float.NaN, float.NaN);
-                return 0;
-            }
-            else if ((dist == 0) && (radius0 == radius1))
+                X = x2 - h * (circle2.Center.Y - circle1.Center.Y) / d,
+                Y = y2 + h * (circle2.Center.X - circle1.Center.X) / d
+            };
+
+            return new Point[] { intersection1, intersection2 };
+        }
+
+        public static Position3DDto GetXYZPosition(float x1, float y1, float x2, float y2, float distance1,float distance2, float distance3)
+        {
+            PointF int1 = new PointF(); //interseção 1
+            PointF int2 = new PointF(); //interceção 2 //apenas uma é válida
+            double h = new double();
+
+            float relative_X1 = 0;
+            float relative_Y1 = 0;
+            float relative_X2 = Math.Abs(x2 - x1);
+            float relative_Y2 = Math.Abs(y2 - y1);
+
+            var point1 = new Point{ X = relative_X1, Y = relative_Y1 };
+            var circle1 = new Circle { Center = point1, Radius = distance1 };
+            var point2 = new Point { X = relative_X2, Y = relative_Y2 };
+            var circle2 = new Circle { Center = point2, Radius = distance2 };
+
+            var intPoint = FindCircleIntersection(circle1, circle2);
+
+            //pontos dummy 
+            //tag1-> (4,1) r->4
+            //tag2-> (10,1) r=3.5
+
+            var relIntX = new double();
+            var relIntY = new double();
+
+            if (int1.Y > int2.Y)
             {
-                // No solutions, the circles coincide.
-                intersection1 = new PointF(float.NaN, float.NaN);
-                intersection2 = new PointF(float.NaN, float.NaN);
-                return 0;
+                relIntX = int1.X;
+                relIntY = int1.Y;
             }
             else
             {
-                // Find a and h.
-                double a = (radius0 * radius0 -
-                    radius1 * radius1 + dist * dist) / (2 * dist);
-                h = Math.Sqrt(radius0 * radius0 - a * a);
-
-                // Find P2.
-                double cx2 = cx0 + a * (cx1 - cx0) / dist;
-                double cy2 = cy0 + a * (cy1 - cy0) / dist;
-
-                // Get the points P3.
-                intersection1 = new PointF(
-                    (float)(cx2 + h * (cy1 - cy0) / dist),
-                    (float)(cy2 - h * (cx1 - cx0) / dist));
-                intersection2 = new PointF(
-                    (float)(cx2 - h * (cy1 - cy0) / dist),
-                    (float)(cy2 + h * (cx1 - cx0) / dist));
-
-                // See if we have 1 or 2 solutions.
-                if (dist == radius0 + radius1) return 1;
-                return 2;
+                relIntX = int2.X;
+                relIntY = int2.Y;
             }
+
+            //var relIntX = int1.X > int2.X ? int1.X : int2.X;
+            //var relIntY = int1.X > int2.X ? int1.Y : int2.Y;
+            //double dx = 4.0; //Translação nos xx
+            //double dy = 3.0; //Translação nos yy
+
+            double dx = x1;
+            double dy = y1;
+
+            
+
+            var cx0Abs = x1;
+            var cy0Abs = y1;
+            var cx1Abs = x2;
+            var cy1Abs = y2;
+
+            float left = cy0Abs - cy1Abs;
+            float right = cx0Abs - cx1Abs;
+
+            float m = left / right; //Declive
+            var gamma = new double();
+            if (m == 0)
+            {
+                gamma = 0;
+            }
+            else if (m < 0)
+            {
+                gamma = -Math.Atan2(dy, dx); //Gamma
+            }
+            else if (m > 0)
+            {
+                gamma = Math.Atan2(dy, dx); //Gamma
+            }
+
+            //double gamma = Math.Atan2(dy, dx);
+
+            var absIntX = new double();
+            var absIntY = new double();
+
+            GetAbsoluteIntersection(relIntX, relIntY, dx, dy, gamma, out absIntX, out absIntY);
+            double zCoordenate = GetZCoordenate(h, distance3);
+
+            return new Position3DDto()
+            {
+                AbsTagX = absIntX,
+                AbsTagY = absIntY,
+                AbsTagZ = zCoordenate,
+                RelTagX = relative_X1,
+                RelTagY = relative_Y1,
+                Distance1 = distance1,
+                Distance2 = distance2,
+                Distance3 = distance3
+            };
         }
 
-        private static Position3DDto GetAbsoluteIntersection(double xA, double yA, double dX, double dY, double gamma)
+        private static void GetAbsoluteIntersection(double xA, double yA, double dx, double dy, double gamma, out double xA_Abs, out double yA_Abs)
         {
-            var yA_Abs = ((-xA * Math.Sin(gamma)) + (yA * Math.Cos(gamma)) - (dY * Math.Cos(gamma)) + (dX * Math.Sin(gamma))) / Math.Pow(Math.Cos(gamma), 2) + Math.Pow(Math.Sin(gamma), 2);
-            var xA_Abs = (xA + (yA_Abs * Math.Sin(gamma) - dX)) / Math.Cos(gamma);
+            // Calculate the distance d from A to the relative point
+            double d = Math.Sqrt(dx * dx + dy * dy);
 
-            return new Position3DDto(xA_Abs, yA_Abs, 0);
+            // Calculate the absolute position (xC, yC)
+            xA_Abs = xA + d * Math.Cos(gamma);
+            yA_Abs = yA + d * Math.Sin(gamma);
         }
 
         private static double GetZCoordenate(double h, double distance3)
@@ -147,7 +163,94 @@ namespace _3DTrackingProducts.Api.Models
 
         private static double DistanceBetween2Points(double x1, double y1, double x2, double y2) {
             return Math.Sqrt((Math.Pow(x1 - x2, 2) + Math.Pow(y1 - y2, 2)));
+        }
 
+        public static Position3DDto GetPositionAbsolute(ControlTag epc1, float distance1, ControlTag epc2, float distance2, Tag epc3, float distanceHeight)
+        {
+            //get position x,y for epc1 and epc2
+            float epc1X = (float) epc1.PositionX;
+            float epc1Y = (float) epc1.PositionY;
+
+            float epc2X = (float) epc2.PositionX;
+            float epc2Y = (float) epc2.PositionY;
+
+            //with position get x,y,z and save that position for epc3 in db
+
+            //position3DDto = GetXYZPosition(epc1X, epc1Y, epc2X, epc2Y, distance1, distance2, distanceHeight);
+
+            PointF int1 = new PointF(); //interseção 1
+            PointF int2 = new PointF(); //interceção 2 //apenas uma é válida
+            double h = new double();
+
+            float relative_X1 = 0;
+            float relative_Y1 = 0;
+            float relative_X2 = 0;
+            float relative_Y2 = 0;
+
+            GetRelativePosition(epc2X, epc2Y, epc1X, epc1Y, out relative_X2, out relative_Y2);
+
+            var point1 = new Point { X = relative_X1, Y = relative_Y1 };
+            var circle1 = new Circle { Center = point1, Radius = distance1 };
+            var point2 = new Point { X = relative_X2, Y = relative_Y2 };
+            var circle2 = new Circle { Center = point2, Radius = distance2 };
+
+            var intPoint = FindCircleIntersection(circle1, circle2);
+
+            double relIntX, relIntY;
+
+            int higherYIndex = (intPoint[0].Y > intPoint[1].Y) ? 0 : 1;
+            relIntX = intPoint[higherYIndex].X;
+            relIntY = intPoint[higherYIndex].Y;
+
+            double dx = epc1X;
+            double dy = epc1Y;
+
+            var relativePoint = new Point { X = relIntX, Y = relIntY };
+            var absolutePoint = GetAbsolutePosition(relativePoint, dx, dy);
+
+            //float left = cy0Abs - cy1Abs;
+            //float right = cx0Abs - cx1Abs;
+            //float left = 0;
+            //float right = 0;
+
+            //float m = left / right; //Declive
+            //double gamma = (m == 0) ? 0 : ((m < 0) ? -Math.Atan2(dy, dx) : Math.Atan2(dy, dx));
+
+            ////double gamma = Math.Atan2(dy, dx);
+
+            //var absIntX = new double();
+            //var absIntY = new double();
+
+            //GetAbsoluteIntersection(relIntX, relIntY, dx, dy, gamma, out absIntX, out absIntY);
+            double zCoordenate = GetZCoordenate(h, distanceHeight);
+
+            return new Position3DDto()
+            {
+                AbsTagX = absolutePoint.X,
+                AbsTagY = absolutePoint.Y,
+                AbsTagZ = zCoordenate,
+                RelTagX = relativePoint.X,
+                RelTagY = relativePoint.Y,
+                Distance1 = distance1,
+                Distance2 = distance2,
+                Distance3 = distanceHeight
+            };
+        }
+
+        private static void GetRelativePosition(float absX, float absY, float refX, float refY, out float relX, out float relY)
+        {
+            relX = absX - refX;
+            relY = absY - refY;
+        }
+
+        private static Point GetAbsolutePosition(Point referencePoint, double dx, double dy)
+        {
+            Point absolutePosition = new Point
+            {
+                X = referencePoint.X + dx,
+                Y = referencePoint.Y + dy
+            };
+            return absolutePosition;
         }
     }
 

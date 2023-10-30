@@ -35,6 +35,15 @@ namespace _3DTrackingProducts.Api.Controllers
             return Ok(logs);
         }
 
+        //Get endpoint to return all records in logs table
+        [HttpGet("logs/last")]
+        public async Task<IActionResult> GetLastLog()
+        {
+            Log log = await _unitOfWork.Logs.GetLastLog();
+            return Ok(log);
+        }
+
+
         //Get endpoint to return records from log table from tag with especific epc
         [HttpGet("logs/{id}")]
         public async Task<IActionResult> GetLogWithId (Guid id)

@@ -6,6 +6,10 @@ namespace _3DTrackingProducts.Api.Core.Repositories
     {
         Task<List<Log>> GetAllLogs();
 
+        Task<Log> GetLastLog();
+
+        Task<Log> GetLogByTimestamp(DateTime timestamp);
+
         Task<Log?> GetLogWithId(Guid id);
 
         Task<List<Log>> GetLogsFromTagWithEPC(string epc);

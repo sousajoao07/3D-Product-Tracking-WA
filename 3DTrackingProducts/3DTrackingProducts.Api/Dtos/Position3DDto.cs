@@ -1,22 +1,19 @@
 ﻿using System;
 namespace _3DTrackingProducts.Api.Dtos
 {
-	public class Position3DDto
-	{
-        public double TagX { get; set; }
-        public double TagY { get; set; }
-        public double TagZ { get; set; }
+    public class Position3DDto
+    {
+        public double RelTagX { get; set; }
+        public double RelTagY { get; set; }
+        //public double RelTagZ { get; set; }
+        public double AbsTagX { get; set; }
+        public double AbsTagY { get; set; }
+        public double AbsTagZ { get; set; }
+        public string TagEPC { get; set; }
+        public double Distance1 { get; set; }
+        public double Distance2 { get; set; }
+        public double Distance3 { get; set; }
 
-        public Position3DDto(double tagX, double tagY, double tagZ)
-        {
-            TagX = tagX;
-            TagY = tagY;
-            TagZ = tagZ;
-        }
-
-        public Position3DDto()
-        {
-        }
     }
 }
 

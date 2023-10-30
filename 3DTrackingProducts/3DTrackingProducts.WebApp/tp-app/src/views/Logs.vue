@@ -91,12 +91,13 @@ export default {
     methods: {
         getLogs() {
             axios
-                .get("https://localhost:7168/api/logs/all")
+                .get("https://localhost:7168/api/logs/all", { timeout: 5000 })
                 .then((response) => {
-                    console.log(response.data)
-                    this.logs = response.data
+                    console.log(response.data);
+                    this.logs = response.data;
                 }).catch((error) => {
-                    console.log(error)
+                    console.log(error);
+                    this.loadingLogs = false;
                 })
         },
         deleteLog(log) {

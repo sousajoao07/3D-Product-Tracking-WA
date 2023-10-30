@@ -27,10 +27,18 @@ namespace _3DTrackingProducts.Api.Controllers
 		[HttpPost("")]
 		public async Task<IActionResult> Create(ControlTagResource controlTagResource)
 		{
-			var controlTag = _mapper.Map<ControlTagResource, ControlTag>(controlTagResource);
+			var exist = await _unitOfWork.ControlTag.Any(ct => ct.EPC == controlTagResource.Epc);
 
+			if (exist)
+			{
+				return BadRequest("This request have an epc that already exists. EPC must be unique.");
+            }
+
+			var controlTag = _mapper.Map<ControlTagResource, ControlTag>(controlTagResource);
+			
 			await _unitOfWork.ControlTag.Add(controlTag);
 			await _unitOfWork.ControlTag.Save();
+			
 
 			return Ok();
 		}
@@ -48,7 +56,8 @@ namespace _3DTrackingProducts.Api.Controllers
 						Epc = r.EPC,
 						PositionX = r.PositionX,
 						PositionY = r.PositionY,
-						Room = room == null ? null : room.Name
+						Room = room == null ? null : room.Name,
+						RoomId = room == null ? null : room.id
 						}
 					);
 			};
@@ -82,7 +91,7 @@ namespace _3DTrackingProducts.Api.Controllers
             return Ok(controlTags);
         }
 
-        [HttpDelete("{id}")]
+        [HttpDelete("{epc}")]
 		public async Task<IActionResult> Delete(string epc)
 		{
 			var tag = (await _unitOfWork.ControlTag.Find(c => c.EPC == epc)).ToList()[0];
@@ -94,7 +103,7 @@ namespace _3DTrackingProducts.Api.Controllers
 			return Ok();
 		}
 
-        [HttpPut("{id}")]
+        [HttpPut("{epc}")]
         public async Task<IActionResult> Update(string epc, ControlTagResource controlTagResource)
         {
             var controlTag = _mapper.Map<ControlTagResource, ControlTag>(controlTagResource);

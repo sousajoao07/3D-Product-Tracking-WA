@@ -31,7 +31,7 @@ namespace _3DTrackingProducts.Api.Mappings
                 .ForMember(p => p.PositionX, opt => opt.MapFrom(pr => pr.PositionX));
 
             CreateMap<Tag3DPosition, Position3DDto>()
-                .ForMember(c => c.TagX, opt => opt.MapFrom(pr => pr.RelativePosX));
+                .ForMember(c => c.RelTagX, opt => opt.MapFrom(pr => pr.RelativePosX));
 
             CreateMap<RoomResource, Room>()
                 .ForMember(r => r.Name, opt => opt.MapFrom(mr => mr.Name));

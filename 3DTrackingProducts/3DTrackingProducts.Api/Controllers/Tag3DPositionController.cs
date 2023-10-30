@@ -25,54 +25,74 @@ namespace _3DTrackingProducts.Api.Controllers
         }
 
         [HttpPost("tag3D/position")]
-        public async Task<IActionResult> PostPosition(Calculate3DPositionResource calculate3DPositionResource)
+        public async Task<IActionResult> PostPosition(DistanceTimeStampResource distanceTimeStamp)
         {
-            var controlTagLeft = (await _unitOfWork.ControlTag.Find(c=>c.EPC == calculate3DPositionResource.EPC_Left)).FirstOrDefault();
-            var controlTagRight = (await _unitOfWork.ControlTag.Find(c => c.EPC == calculate3DPositionResource.EPC_Right)).FirstOrDefault();
-            var tagUnknown = (await _unitOfWork.Tags.Find(c => c.EPC == calculate3DPositionResource.EPC_Unknown)).FirstOrDefault();
+            var logs = await _unitOfWork.Logs.GetAll();
 
-            var d1 = (float)calculate3DPositionResource.Distance_Left;
-            var d2 = (float)calculate3DPositionResource.Distance_Right;
-            var d3 = (float)calculate3DPositionResource.Distance_Hight;
+            var logTagLeft = logs.FirstOrDefault(l => IsWithinTimeThreshold(l.Timestamp, distanceTimeStamp.TSLeft));
+            var logTagRight = logs.FirstOrDefault(l => IsWithinTimeThreshold(l.Timestamp, distanceTimeStamp.TSRight));
+            var logTagPosUnknown = logs.FirstOrDefault(l => IsWithinTimeThreshold(l.Timestamp, distanceTimeStamp.TSHeight));
 
-            if (tagUnknown != null && controlTagLeft != null && controlTagRight != null)
+            if (logTagLeft == null || logTagRight == null)
             {
-                Tag3DPosition newTag3DPosition = Calculate3DPosition.Get(tagUnknown, controlTagLeft, controlTagRight, d1, d2, d3);
-                await _unitOfWork.Tag3DPosition.Add(newTag3DPosition);
-                await _unitOfWork.Tag3DPosition.Save();
-
-                Position3DDto position3DDto = new Position3DDto
-                {
-                    TagX = newTag3DPosition.RelativePosX,
-                    TagY = newTag3DPosition.RelativePosY,
-                    TagZ = 0
-                };
-                
-                return Ok(position3DDto);
+                return NotFound("Missing logs of tags to match this request.");
             }
 
+            var tagEPCLeft = logTagLeft.TagEPC;
+            var tagEPCRight = logTagRight.TagEPC;
+            var tagEPCPosUnknown = logTagPosUnknown.TagEPC;
 
+            var controlTagDict = (await _unitOfWork.ControlTag.GetAll())
+                .ToDictionary(t => t.EPC);
 
-            return NotFound("One or more epc are missing on request.");
+            if (!controlTagDict.TryGetValue(tagEPCLeft, out var controlTagLeft) ||
+                !controlTagDict.TryGetValue(tagEPCRight, out var controlTagRight))
+            {
+                return NotFound($"One or more tags were not found.");
+            }
+
+            var tagPosUnknown = (await _unitOfWork.Tags.GetAll())
+                .FirstOrDefault(t => t.EPC == tagEPCPosUnknown);
+
+            if (tagPosUnknown == null)
+            {
+                return NotFound($"Tag: {tagEPCPosUnknown} was not found.");
+            }
+
+            var dto = Calculate3DPosition.GetPositionAbsolute(
+                controlTagLeft,
+                (float)distanceTimeStamp.DistanceLeft,
+                controlTagRight,
+                (float)distanceTimeStamp.DistanceRight,
+                tagPosUnknown,
+                (float)distanceTimeStamp.DistanceHeight);
+
+            return Ok(dto);
+        }
+
+        private bool IsWithinTimeThreshold(DateTime logTimestamp, DateTime targetTimestamp)
+        {
+            return Math.Abs((logTimestamp - targetTimestamp).TotalSeconds) <= 30;
+        }
+
+        [HttpGet("tag3D/position/absolute/{tagEPC}")]
+        public async Task<IActionResult> GetAbsolutePosition(string tagEPC)
+        {
+
+            return Ok();
         }
 
         [HttpGet("tag3D/position/{tagEPC}")]
         public async Task<IActionResult> GetPosition(string tagEPC)
         {
-            var position3D = (await _unitOfWork.Tag3DPosition.Find(t=>t.TagEPC == tagEPC)).FirstOrDefault();
+            var tagPosition = (await _unitOfWork.Tag3DPosition.Find(t=>t.TagEPC == tagEPC)).FirstOrDefault();
 
-            if (position3D == null)
+            if (tagPosition == null)
             {
                 return NotFound($"Position of Tag {tagEPC} was not found.");
             }
 
-            Position3DDto position3DDto = new Position3DDto();
-            position3DDto.TagX = position3D.RelativePosX;
-            position3DDto.TagY = position3D.RelativePosY;
-            position3DDto.TagZ = position3D.RelativePosZ;
-
-
-            return Ok(position3DDto);
+            return Ok(tagPosition);
 
         }
     }

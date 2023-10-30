@@ -25,6 +25,20 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
             return logs;
         }
 
+        public async Task<Log> GetLastLog()
+        {
+            List<Log> logs = (List<Log>)await GetAll();
+            if (logs == null)
+            {
+                return new Log();
+            }
+
+            var lastLog = logs.OrderByDescending(l => l.Timestamp).First();
+
+            return lastLog;
+        }
+
+
         public async Task<Log?> GetLogWithId(Guid id)
         {
             return await SingleOrDefault(l => l.Id == id);
@@ -106,6 +120,34 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
         public async Task<Log?> GetLastLogFromTagWithEPC(string epc)
         {
             return await LastOrDefault(l => l.TagEPC == epc, l=> l.Timestamp);
+        }
+
+        public async Task<Log> GetLogByTimestamp(DateTime timestamp)
+        {
+            List<Log> logs = (List<Log>)await GetAll();
+            Log closestLog = null;
+            TimeSpan closestDifference = TimeSpan.MaxValue;
+
+            //1 - I've introduced closestLog and closestDifference variables to keep track of the closest log found.
+            //2 - I'm comparing the absolute value of the time difference to ensure we consider logs both before and after the given timestamp.
+            //3 - The condition absoluteDifference <= TimeSpan.FromMinutes(1) checks whether the log falls within a minute of the given timestamp.
+            //4 - The nested if statement checks if the current log has a smaller time difference than the previously found closest log. If it does, we update the closestLog and closestDifference.
+            foreach (Log l in logs)
+            {
+                TimeSpan timeDifference = l.Timestamp - timestamp;
+                TimeSpan absoluteDifference = timeDifference.Duration();
+
+                if (absoluteDifference <= TimeSpan.FromMinutes(1))
+                {
+                    if (absoluteDifference < closestDifference)
+                    {
+                        closestDifference = absoluteDifference;
+                        closestLog = l;
+                    }
+                }
+            }
+
+            return closestLog;
         }
     }
 }

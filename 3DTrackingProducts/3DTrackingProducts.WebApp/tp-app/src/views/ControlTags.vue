@@ -32,7 +32,23 @@
                   <v-row>
                     <v-col cols="12" sm="6" md="4">
                       <v-text-field
-                        v-model="editedTag.x_Tag"
+                        v-model="editedTag.epc"
+                        type="text"
+                        label="EPC"
+                        required
+                      ></v-text-field>
+                    </v-col>
+                    <v-col cols="12" sm="6" md="4">
+                      <v-text-field
+                        v-model="editedTag.description"
+                        type="text"
+                        label="Description"
+                        required
+                      ></v-text-field>
+                    </v-col>
+                    <v-col cols="12" sm="6" md="4">
+                      <v-text-field
+                        v-model="editedTag.positionX"
                         type="number"
                         step="0.1"
                         label="Position X"
@@ -42,21 +58,23 @@
 
                     <v-col cols="12" sm="6" md="4">
                       <v-text-field
-                        v-model="editedTag.y_Tag"
+                        v-model="editedTag.positionY"
                         type="number"
                         step="0.1"
                         label="Position Y"
                         required
                       ></v-text-field>
                     </v-col>
-
-                     <v-col cols="12" sm="6" md="4">
-                      <v-text-field
-                        v-model="editedTag.description"
-                        type="text"
-                        label="Description"
-                        required
-                      ></v-text-field>
+                    <v-col cols="12" sm="6" md="6">
+                   <v-combobox
+                        v-model="roomSelected"
+                        :items="rooms"
+                        item-value="id"
+                        item-text="name"
+                        :return-object="true"
+                        label="Room"
+                        clearable
+                      ></v-combobox>
                     </v-col>
                   </v-row>
                 </v-container>
@@ -88,7 +106,9 @@
     </template>
 
     <template v-slot:[`item.actions`]="{ item }">
-      <v-icon small class="mr-2" @click="openDialogEditTag(item)"> mdi-pencil </v-icon>
+      <v-icon small class="mr-2" @click="openDialogEditTag(item)">
+        mdi-pencil
+      </v-icon>
       <v-icon small @click="deleteTag(item)"> mdi-delete </v-icon>
     </template>
   </v-data-table>
@@ -105,48 +125,71 @@ export default {
       dialogDelete: false,
       search: "",
       tags: [],
+      rooms: [],
+      roomSelected: null,
       editedIndex: -1,
       loadingTags: true,
       tagSelected: null,
       editedTag: {
-        x_Tag: 0,
-        y_Tag: 0,
+        positionX: 0,
+        positionY: 0,
         description: "",
-        id: ""
+        roomId: "",
+        epc: "",
       },
       defaultTag: {
-        x_Tag: 0,
-        y_Tag: 0,
+        positionX: 0,
+        positionY: 0,
         description: "",
-        id: ""
+        roomId: "",
+        epc: "",
       },
-      tagResource:{
-        x_Tag: 0,
-        y_Tag: 0,
+      tagResource: {
+        positionX: 0,
+        positionY: 0,
         description: "",
-        origin: false
-      }
+        roomId: "",
+        epc: "",
+      },
     };
   },
 
   methods: {
-    getControlTags() {
-
+    getRooms() {
       axios
-        .get("https://localhost:7168/api/controlTag/all")
+        .get("https://localhost:7168/api/rooms/all", { timeout: 5000 })
+        .then((response) => {
+          console.log(response.data);
+          this.rooms = response.data;
+        })
+        .catch((error) => {
+          console.log(error);
+          this.loadingTags = false;
+        });
+    },
+
+    getControlTags() {
+      axios
+        .get("https://localhost:7168/api/controlTag/all", { timeout: 5000 })
         .then((response) => {
           console.log(response.data);
           this.tags = response.data;
         })
         .catch((error) => {
           console.log(error);
+          this.loadingTags = false;
         });
     },
 
     createTag() {
-      this.tagResource.x_Tag = this.editedTag.x_Tag;
-      this.tagResource.y_Tag = this.editedTag.y_Tag;
+      console.log(this.roomSelected);
+      this.tagResource.epc = this.editedTag.epc;
+      this.tagResource.positionX = this.editedTag.positionX;
+      this.tagResource.positionY = this.editedTag.positionY;
+      this.tagResource.roomId = this.roomSelected.roomId;
       this.tagResource.description = this.editedTag.description;
+
+      console.log(this.roomSelected);
       axios
         .post("https://localhost:7168/api/controlTag", this.tagResource)
         .then((response) => {
@@ -158,12 +201,17 @@ export default {
         });
     },
 
-    editTag(){
-      this.tagResource.x_Tag = this.editedTag.x_Tag;
-      this.tagResource.y_Tag = this.editedTag.y_Tag;
-      this.tagResource.description = this.editedTag.description;
+    editTag() {
+      this.tagResource.epc = this.editedTag.epc;
+      this.tagResource.positionX = this.editedTag.positionX;
+      this.tagResource.positionY = this.editedTag.positionY;
+      this.tagResource.roomId = this.editedTag.roomId;
+
       axios
-        .put(`https://localhost:7168/api/controlTag/${this.editedTag.id}`, this.tagResource)
+        .put(
+          `https://localhost:7168/api/controlTag/${this.editedTag.epc}`,
+          this.tagResource
+        )
         .then((response) => {
           console.log(response);
           this.getControlTags();
@@ -181,7 +229,7 @@ export default {
 
     deleteTagConfirm() {
       axios
-        .delete(`https://localhost:7168/api/controlTag/${this.editedTag.id}`)
+        .delete(`https://localhost:7168/api/controlTag/${this.editedTag.epc}`)
         .then((response) => {
           console.log(response);
           this.getControlTags();
@@ -194,9 +242,10 @@ export default {
 
     openDialogEditTag(tag) {
       this.editedIndex = this.tags.indexOf(tag);
-        console.log(this.editedIndex);
-        this.editedTag = Object.assign({}, tag);
-        this.dialog = true;
+      console.log(this.editedIndex);
+      this.editedTag = Object.assign({}, tag);
+      this.roomSelected = this.getObjectById(this.rooms, tag.roomId);
+      this.dialog = true;
     },
 
     closeDelete() {
@@ -208,6 +257,7 @@ export default {
     },
 
     close() {
+      this.roomSelected = null;
       this.dialog = false;
       this.$nextTick(() => {
         this.editedTag = Object.assign({}, this.defaultTag);
@@ -232,7 +282,13 @@ export default {
       }
       this.close();
     },
+
+    getObjectById(array, id) {
+      return array.find(obj => obj.id === id);
+    }
   },
+
+  
 
   computed: {
     headers() {
@@ -245,22 +301,34 @@ export default {
         //   visible: false,
         // },
         {
+          text: "EPC",
+          align: "start",
+          sortable: false,
+          value: "epc",
+        },
+        {
+          text: "Room",
+          align: "start",
+          sortable: false,
+          value: "room",
+        },
+        {
           text: "Description",
           align: "start",
           sortable: false,
           value: "description",
         },
         {
-          text: "X Position",
+          text: "Position X",
           align: "start",
           sortable: false,
-          value: "x_Tag",
+          value: "positionX",
         },
         {
-          text: "Y Position",
+          text: "Position Y",
           align: "start",
           sortable: false,
-          value: "y_Tag",
+          value: "positionY",
         },
         {
           text: "Actions",
@@ -284,6 +352,7 @@ export default {
   },
   mounted() {
     this.getControlTags();
+    this.getRooms();
   },
 };
 </script>
