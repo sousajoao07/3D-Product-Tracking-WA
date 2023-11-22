@@ -163,7 +163,8 @@ namespace _3DTrackingProducts.Api.Controllers
         [HttpDelete("{epc}")]
         public async Task<IActionResult> DeleteTag(string epc)
         {
-            if (epc.IsNullOrEmpty() || !epc.StartsWith("EPC"))
+            //if (epc.IsNullOrEmpty() || !epc.StartsWith("EPC"))
+            if(epc.IsNullOrEmpty())
             {
                 return BadRequest($"EPC field cant be empty and must start with 'EPC'");
             }

@@ -250,12 +250,12 @@ namespace _3DTrackingProducts.Api.Migrations
                         {
                             Id = new Guid("466e1dc3-3ca3-442f-a8b2-a477a935bc52"),
                             AccessFailedCount = 0,
-                            ConcurrencyStamp = "613feb3b-8ff5-40f4-9020-cfb15ef07c51",
+                            ConcurrencyStamp = "5b4ebdb3-f7fb-4ed4-bf0e-b17cea44ad15",
                             Email = "admin@email.pt",
                             EmailConfirmed = false,
                             LockoutEnabled = false,
                             NormalizedEmail = "ADMIN@EMAIL.PT",
-                            PasswordHash = "AQAAAAIAAYagAAAAEFZGpeDKzU4GkKEQKwZiWn6UdpfuZ6yF5wLLudPb+XAJT0d/f8tI3VSBgn8mwNmV/Q==",
+                            PasswordHash = "AQAAAAIAAYagAAAAEKEqEo8ENIIVrcjtUIlmZivKosz7vA9Q4Vc/iKGTWR81D7nB5aF/wAehFdlqF+5csw==",
                             PhoneNumberConfirmed = false,
                             TwoFactorEnabled = false,
                             UserName = "admin@email.pt"
@@ -276,7 +276,7 @@ namespace _3DTrackingProducts.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Categories", (string)null);
+                    b.ToTable("Categories");
                 });
 
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.ControlTag", b =>
@@ -302,7 +302,7 @@ namespace _3DTrackingProducts.Api.Migrations
 
                     b.HasIndex("RoomId");
 
-                    b.ToTable("ControlTags", (string)null);
+                    b.ToTable("ControlTags");
                 });
 
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.Log", b =>
@@ -314,6 +314,9 @@ namespace _3DTrackingProducts.Api.Migrations
                     b.Property<double>("Angle")
                         .HasColumnType("float");
 
+                    b.Property<string>("ControlTagEPC")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<string>("IPAddress")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -322,7 +325,6 @@ namespace _3DTrackingProducts.Api.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("TagEPC")
-                        .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<DateTime>("Timestamp")
@@ -330,9 +332,11 @@ namespace _3DTrackingProducts.Api.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ControlTagEPC");
+
                     b.HasIndex("TagEPC");
 
-                    b.ToTable("Logs", (string)null);
+                    b.ToTable("Logs");
                 });
 
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.PairAntenna", b =>
@@ -368,7 +372,7 @@ namespace _3DTrackingProducts.Api.Migrations
 
                     b.HasIndex("idRoom");
 
-                    b.ToTable("PairAntennas", (string)null);
+                    b.ToTable("PairAntennas");
                 });
 
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.Room", b =>
@@ -392,7 +396,7 @@ namespace _3DTrackingProducts.Api.Migrations
 
                     b.HasKey("id");
 
-                    b.ToTable("Rooms", (string)null);
+                    b.ToTable("Rooms");
                 });
 
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.Tag", b =>
@@ -413,7 +417,7 @@ namespace _3DTrackingProducts.Api.Migrations
 
                     b.HasIndex("CategoryId");
 
-                    b.ToTable("Tags", (string)null);
+                    b.ToTable("Tags");
                 });
 
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.Tag3DPosition", b =>
@@ -463,7 +467,7 @@ namespace _3DTrackingProducts.Api.Migrations
 
                     b.HasIndex("TagEPC");
 
-                    b.ToTable("Tag3DPositions", (string)null);
+                    b.ToTable("Tag3DPositions");
                 });
 
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.TagPosition", b =>
@@ -494,7 +498,7 @@ namespace _3DTrackingProducts.Api.Migrations
 
                     b.HasIndex("TagEPC");
 
-                    b.ToTable("TagPositions", (string)null);
+                    b.ToTable("TagPositions");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -561,11 +565,15 @@ namespace _3DTrackingProducts.Api.Migrations
 
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.Log", b =>
                 {
+                    b.HasOne("_3DTrackingProducts.Api.Models.ControlTag", "ControTag")
+                        .WithMany()
+                        .HasForeignKey("ControlTagEPC");
+
                     b.HasOne("_3DTrackingProducts.Api.Models.Tag", "Tag")
                         .WithMany("Logs")
-                        .HasForeignKey("TagEPC")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("TagEPC");
+
+                    b.Navigation("ControTag");
 
                     b.Navigation("Tag");
                 });

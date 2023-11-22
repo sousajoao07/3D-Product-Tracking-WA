@@ -11,7 +11,7 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
         {
         }
 
-        public async Task<List<Tag3DPosition>> GetAllTag3DPositions()
+        public async Task<IList<Tag3DPosition>> GetAllTag3DPositions()
         {
             List<Tag3DPosition> tagPositions = (List<Tag3DPosition>) await GetAll();
             if(tagPositions == null)
@@ -22,7 +22,7 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
             return tagPositions;
         }
 
-        public async Task<List<Tag3DPosition>> GetTag3DPositionsFromTagWithEPC(string epc)
+        public async Task<IList<Tag3DPosition>> GetTag3DPositionsFromTagWithEPC(string epc)
         {
             List<Tag3DPosition> tagPositions = (List<Tag3DPosition>) await Find(tp => tp.TagEPC == epc);
             if (tagPositions == null)
@@ -41,7 +41,7 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
 
         public async Task<bool> DeleteTag3DPositionsFromTagWithEPC(string epc)
         {
-            List<Tag3DPosition> tag3DPositions = await GetTag3DPositionsFromTagWithEPC(epc);
+            IList<Tag3DPosition> tag3DPositions = await GetTag3DPositionsFromTagWithEPC(epc);
             foreach (var tag3DPosition in tag3DPositions)
             {
                await Remove(tag3DPosition);
@@ -50,5 +50,24 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
             return await Save();
         }
 
+        public async Task<Tag3DPosition> GetLastTag3DPosition(string epc)
+        {
+            var positions = await Find(tp => tp.TagEPC == epc);
+
+            if (positions?.Any() == true)
+            {
+                return positions.OrderByDescending(tp => tp.DateTimeRegistered).First();
+            }
+
+            return null;
+
+        }
+
+        public async Task<IEnumerable<Tag3DPosition>> GetTag3DPositions(string epc)
+        {
+            var positions = await Find(tp => tp.TagEPC == epc);
+
+            return positions;
+        }
     }
 }

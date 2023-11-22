@@ -91,10 +91,20 @@ namespace _3DTrackingProducts.Api.Controllers
         [HttpPost("logs")]
         public async Task<IActionResult> AddLog(LogResource logResource)
         {
-            var log = _mapper.Map<LogResource, Log>(logResource);
+            //var log = _mapper.Map<LogResource, Log>(logResource);
+            Tag? tag = await _unitOfWork.Tags.GetTagWithEPC(logResource.TagEPC);
+            ControlTag? controlTag = await _unitOfWork.ControlTag.SingleOrDefault(tag => tag.EPC == logResource.TagEPC);
+            //create without mapper
+            var log = new Log
+            {
+                Angle = logResource.Angle,
+                IPAddress = logResource.IPAddress,
+                TagEPC = tag != null ? tag.EPC : null,
+                ControlTagEPC = controlTag != null ? controlTag.EPC : null,
+                RSSI = logResource.RSSI
+            };
 
-            Tag? tag = await _unitOfWork.Tags.GetTagWithEPC(log.TagEPC);
-            if(tag == null)
+            if (tag == null && controlTag == null)
             {
                 return NotFound($"Can't insert log from non registered tag: {log.TagEPC}");
             }

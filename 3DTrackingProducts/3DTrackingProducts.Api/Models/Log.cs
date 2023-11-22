@@ -17,10 +17,16 @@ namespace _3DTrackingProducts.Api.Models
 
         public DateTime Timestamp { get; set; } = DateTime.Now;
 
-        public string TagEPC { get; set; }
-      
+        public string? TagEPC { get; set; }//nullable
+
+        public string? ControlTagEPC { get; set; }//nullable
+
         [ForeignKey("TagEPC")]
         [JsonIgnore]
-        public virtual Tag ? Tag { get; set; }
+        public virtual Tag? Tag { get; set; }
+
+        [ForeignKey("ControlTagEPC")]
+        [JsonIgnore]
+        public virtual ControlTag? ControTag { get; set; }
     }
 }

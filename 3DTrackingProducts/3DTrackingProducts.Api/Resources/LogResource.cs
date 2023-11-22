@@ -12,7 +12,10 @@ namespace _3DTrackingProducts.Api.Resources
 
         public double Angle { get; set; }
 
-        public string TagEPC { get; set; }
+        public string? TagEPC { get; set; }
+
+        //public string? ControlTagEPC { get; set; }
+
     }
 }
 

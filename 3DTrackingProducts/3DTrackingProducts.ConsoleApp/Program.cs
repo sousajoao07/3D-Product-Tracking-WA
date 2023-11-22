@@ -1,4 +1,5 @@
 ﻿using _3DTrackingProducts.Api.Dtos;
+using _3DTrackingProducts.Api.Migrations;
 using _3DTrackingProducts.Api.Models;
 using _3DTrackingProducts.Api.Resources;
 using _3DTrackingProducts.Api.Utils;
@@ -11,7 +12,7 @@ namespace _3DTrackingProducts.ConsoleApp
     class Program
     {
         static HttpClient client = new HttpClient();
-        private static int miliseconds = 60000; 
+        private static int miliseconds = 5000; 
 
         static async Task<List<TagDto>> GetAllTags()
         {
@@ -58,8 +59,30 @@ namespace _3DTrackingProducts.ConsoleApp
             return null;  
         }
 
+        static async Task PostLog(string tagEPC)
+        {
+            var logResource = new LogResource
+            {
+                TagEPC = tagEPC,
+                IPAddress = "192.168.1.10",
+                RSSI = 80,
+                Angle = 0
+            };
 
-        static void Main()
+            HttpResponseMessage responseMessage = await client.PostAsJsonAsync($"/api/logs", logResource);
+
+            if (responseMessage.IsSuccessStatusCode)
+            {
+                Console.WriteLine(responseMessage.StatusCode);
+            }
+            else
+            {
+                Console.WriteLine($"ERROR POST TAG LOG - {responseMessage.Content.ReadAsStringAsync().Result}");
+            }
+        }
+
+
+        static async Task Main()
         {
             client.BaseAddress = new Uri("https://localhost:7168/");
             client.DefaultRequestHeaders.Accept.Clear();
@@ -68,7 +91,11 @@ namespace _3DTrackingProducts.ConsoleApp
 
             while (true)
             {
-                RunAsync().GetAwaiter().GetResult();
+                await PostLog("EPC1");
+                //await PostLog("EPC2");
+                //await PostLog("EPC_X");
+
+                //RunAsync().GetAwaiter().GetResult();
                 Thread.Sleep(miliseconds);
             }
         }

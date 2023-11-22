@@ -74,10 +74,6 @@ namespace _3DTrackingProducts.Api.Models
 
             var intPoint = FindCircleIntersection(circle1, circle2);
 
-            //pontos dummy 
-            //tag1-> (4,1) r->4
-            //tag2-> (10,1) r=3.5
-
             var relIntX = new double();
             var relIntY = new double();
 
@@ -92,15 +88,8 @@ namespace _3DTrackingProducts.Api.Models
                 relIntY = int2.Y;
             }
 
-            //var relIntX = int1.X > int2.X ? int1.X : int2.X;
-            //var relIntY = int1.X > int2.X ? int1.Y : int2.Y;
-            //double dx = 4.0; //Translação nos xx
-            //double dy = 3.0; //Translação nos yy
-
             double dx = x1;
             double dy = y1;
-
-            
 
             var cx0Abs = x1;
             var cy0Abs = y1;
@@ -222,7 +211,7 @@ namespace _3DTrackingProducts.Api.Models
             //var absIntY = new double();
 
             //GetAbsoluteIntersection(relIntX, relIntY, dx, dy, gamma, out absIntX, out absIntY);
-            double zCoordenate = GetZCoordenate(h, distanceHeight);
+            double zCoordenate = GetZCoordenate(distance1, distanceHeight);
 
             return new Position3DDto()
             {
@@ -233,7 +222,8 @@ namespace _3DTrackingProducts.Api.Models
                 RelTagY = relativePoint.Y,
                 Distance1 = distance1,
                 Distance2 = distance2,
-                Distance3 = distanceHeight
+                Distance3 = distanceHeight,
+                TagEPC = epc3.EPC
             };
         }
 

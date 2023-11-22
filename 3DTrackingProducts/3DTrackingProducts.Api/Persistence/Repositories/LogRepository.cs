@@ -87,6 +87,10 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
         {
             List<Log> logs = await GetLogsFromTagWithEPC(epc);
 
+            if(logs?.Count() == 0)
+            {
+                return true;
+            }
             foreach (Log log in logs)
             {
                 await Remove(log);

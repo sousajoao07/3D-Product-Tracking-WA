@@ -42,6 +42,12 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
         public async Task<bool> DeleteTagPositionsFromTagWithEPC(string epc)
         {
             List<TagPosition> tagPositions = await GetTagPositionsFromTagWithEPC(epc);
+
+            if(tagPositions?.Count() == 0)
+            {
+                return true;
+            }
+
             foreach(TagPosition tagPosition in tagPositions)
             {
                 await Remove(tagPosition);

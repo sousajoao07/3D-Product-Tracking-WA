@@ -50,7 +50,7 @@
                       <v-text-field
                         v-model="editedTag.positionX"
                         type="number"
-                        step="0.1"
+                        step="0.01"
                         label="Position X"
                         required
                       ></v-text-field>
@@ -60,7 +60,7 @@
                       <v-text-field
                         v-model="editedTag.positionY"
                         type="number"
-                        step="0.1"
+                        step="0.01"
                         label="Position Y"
                         required
                       ></v-text-field>
