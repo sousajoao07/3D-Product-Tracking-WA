@@ -22,7 +22,7 @@
   </v-container>
 </template>
 <script>
-import axios from "axios";
+import api from "../services/api";
 export default {
   data() {
     return {
@@ -114,8 +114,7 @@ export default {
     },
 
     getPosition() {
-      axios
-        .get(`https://localhost:7168/api/tag3D/position/${this.tagSelected.epc}`)
+      api.get(`/tag3D/position/${this.tagSelected.epc}`)
         .then((response) => {
           console.log(response);
           this.tagX = response.data.tagX;
@@ -130,8 +129,7 @@ export default {
     },
 
     getTags() {
-      axios
-        .get("https://localhost:7168/api/tags/all", { timeout: 5000 })
+      api.get("/tags/all", { timeout: 5000 })
         .then((response) => {
           console.log(response);
           this.tags = response.data;

@@ -129,6 +129,23 @@ export default {
         ],
       },
       {
+        name: "Warehouse",
+        childrens: [
+          {
+            name: "Scan Product",
+            icon: "mdi-barcode-scan"
+          },
+          {
+            name: "Racks",
+            icon: "mdi-bookshelf"
+          },
+          {
+            name: "TagPositions",
+            icon: "mdi-package-variant"
+          },
+        ],
+      },
+      {
         name: "Tracking Positions",
         childrens: [
           {

@@ -76,7 +76,7 @@
 </template>
 
 <script>
-import axios from "axios";
+import api from "../services/api";
 
 export default {
   name: "TagCategories",
@@ -129,8 +129,7 @@ export default {
   },
   methods: {
     getCategories() {
-      axios
-        .get("https://localhost:7168/api/categories/all", { timeout: 5000 })
+      api.get("/categories/all", { timeout: 5000 })
         .then((response) => {
           console.log(response.data);
           this.categories = response.data;
@@ -141,8 +140,7 @@ export default {
         });
     },
     createCategory() {
-      axios
-        .post("https://localhost:7168/api/categories", this.editedCategory)
+      api.post("/categories", this.editedCategory)
         .then((response) => {
           console.log(response);
           this.getCategories();
@@ -160,9 +158,8 @@ export default {
       this.dialog = true;
     },
     update() {
-      axios
-        .put(
-          "https://localhost:7168/api/categories/" + this.selectedCategory,
+      api.put(
+          "/categories/" + this.selectedCategory,
           this.editedCategory
         )
         .then((response) => {
@@ -182,9 +179,8 @@ export default {
       this.dialogDelete = true;
     },
     deleteCategoryConfirm() {
-      axios
-        .delete(
-          "https://localhost:7168/api/categories/" + this.selectedCategory
+      api.delete(
+          "/categories/" + this.selectedCategory
         )
         .then((response) => {
           console.log(response);

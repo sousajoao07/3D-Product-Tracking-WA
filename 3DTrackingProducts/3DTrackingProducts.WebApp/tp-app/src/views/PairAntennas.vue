@@ -88,7 +88,7 @@
     </v-container>
 </template>
 <script>
-import axios from 'axios';
+import api from "../services/api";
 export default {
     name: "PairAntennasVue",
 
@@ -128,8 +128,7 @@ export default {
     methods: {
         getPairAntennas() {
             console.log("called")
-            axios
-                .get("https://localhost:7168/api/rooms/" + this.id + "/antennas", { timeout: 5000 })
+            api.get("/rooms/" + this.id + "/antennas", { timeout: 5000 })
                 .then((response) => {
                     console.log(response);
                     this.pairAntennas = response.data;
@@ -150,8 +149,7 @@ export default {
         },
 
         deletePairAntennaConfirm() {
-            axios
-                .delete("https://localhost:7168/api/antennas/" + this.editedPairAntenna.id)
+            api.delete("/antennas/" + this.editedPairAntenna.id)
                 .then((response) => {
                     console.log(response);
                     this.getPairAntennas()
@@ -180,8 +178,7 @@ export default {
 
         createPairAntenna() {
             this.editedPairAntenna.idRoom = this.id;
-            axios
-                .post("https://localhost:7168/api/antennas", this.editedPairAntenna)
+            api.post("/antennas", this.editedPairAntenna)
                 .then((response) => {
                     console.log(response);
                     this.getPairAntennas();
@@ -209,8 +206,7 @@ export default {
         },
 
         update() {
-            axios
-                .put("https://localhost:7168/api/antennas/" + this.editedPairAntenna.id, this.editedPairAntenna)
+            api.put("/antennas/" + this.editedPairAntenna.id, this.editedPairAntenna)
                 .then((response) => {
                     console.log(response);
                     this.getPairAntennas();

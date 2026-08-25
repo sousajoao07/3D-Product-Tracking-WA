@@ -80,7 +80,7 @@
     </v-container>
 </template>
 <script>
-import axios from "axios";
+import api from "../services/api";
 import PairAntennas from "./PairAntennas.vue";
 
 export default {
@@ -125,8 +125,7 @@ export default {
 
     methods: {
         getRooms() {
-            axios
-                .get("https://localhost:7168/api/rooms/all", { timeout: 5000 })
+            api.get("/rooms/all", { timeout: 5000 })
                 .then((response) => {
                     console.log(response);
                     this.rooms = response.data;
@@ -151,8 +150,7 @@ export default {
             }
 
             console.log(formData)
-            axios
-                .post("https://localhost:7168/api/rooms", formData)
+            api.post("/rooms", formData)
                 .then((response) => {
                     console.log(response);
                     this.getRooms();
@@ -170,8 +168,7 @@ export default {
         },
 
         deleteRoomConfirm() {
-            axios
-                .delete("https://localhost:7168/api/rooms/" + this.editedRoom.id)
+            api.delete("/rooms/" + this.editedRoom.id)
                 .then((response) => {
                     console.log(response);
                     this.getRooms()
@@ -201,8 +198,7 @@ export default {
 
             console.log(formData)
 
-            axios
-                .put("https://localhost:7168/api/rooms/" + this.editedRoom.id, formData)
+            api.put("/rooms/" + this.editedRoom.id, formData)
                 .then((response) => {
                     console.log(response);
                     this.getRooms();

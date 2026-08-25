@@ -41,7 +41,7 @@
 </template>
 
 <script>
-import axios from "axios";
+import api from "../services/api";
 import jwtDecode from "jwt-decode";
 
 export default {
@@ -66,8 +66,7 @@ export default {
 
   methods: {
     login() {
-      axios
-        .post("https://localhost:7168/api/auth/signIn", this.user)
+      api.post("/auth/signIn", this.user)
         .then((response) => {
           console.log(response);
           this.showAlert = true;

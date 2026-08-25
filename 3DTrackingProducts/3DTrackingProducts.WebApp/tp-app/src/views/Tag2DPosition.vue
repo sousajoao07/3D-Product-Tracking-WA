@@ -28,7 +28,7 @@
   </div>
 </template>
 <script>
-import axios from "axios";
+import api from "../services/api";
 
 export default {
   data() {
@@ -118,8 +118,7 @@ export default {
     calculatePosition() {
       console.log(this.position)
       this.visible = false
-      axios
-        .get("https://localhost:7168/api/tags/" + this.epc + "/position",)
+      api.get("/tags/" + this.epc + "/position",)
         .then((response) => {
           console.log(response.data);
           this.tagPoint = Object.assign({}, response.data)
@@ -134,8 +133,7 @@ export default {
     },
 
     getTags() {
-      axios
-        .get("https://localhost:7168/api/tags/all", { timeout: 5000 })
+      api.get("/tags/all", { timeout: 5000 })
         .then((response) => {
           console.log(response);
           this.tags = response.data;

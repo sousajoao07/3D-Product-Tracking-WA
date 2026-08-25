@@ -103,7 +103,7 @@
   </v-data-table>
 </template>
 <script>
-import axios from "axios";
+import api from "../services/api";
 export default {
   name: "MyUsers",
 
@@ -133,8 +133,7 @@ export default {
 
   methods: {
     getUsers() {
-      axios
-        .get("https://localhost:7168/api/users/all", { timeout: 5000 })
+      api.get("/users/all", { timeout: 5000 })
         .then((response) => {
           console.log(response);
           this.users = response.data;
@@ -155,8 +154,7 @@ export default {
     },
 
     createUser() {
-      axios
-        .post("https://localhost:7168/api/auth/signUp", this.editedUser)
+      api.post("/auth/signUp", this.editedUser)
         .then((response) => {
           console.log(response);
           this.getUsers();
@@ -168,8 +166,7 @@ export default {
     },
 
     updateUser(id) {
-      axios
-        .put("https://localhost:7168/api/users/" + id, this.editedUser)
+      api.put("/users/" + id, this.editedUser)
         .then((response) => {
           console.log(response);
           this.getUsers();
@@ -189,8 +186,7 @@ export default {
     },
 
     deleteUserConfirm() {
-      axios
-        .delete("https://localhost:7168/api/users/" + this.selectedUserEmail)
+      api.delete("/users/" + this.selectedUserEmail)
         .then((response) => {
           console.log(response);
           this.getUsers();

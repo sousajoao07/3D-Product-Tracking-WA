@@ -114,7 +114,7 @@
   </v-data-table>
 </template>
 <script>
-import axios from "axios";
+import api from "../services/api";
 export default {
   name: "MyTag",
 
@@ -156,8 +156,7 @@ export default {
 
   methods: {
     getRooms() {
-      axios
-        .get("https://localhost:7168/api/rooms/all", { timeout: 5000 })
+      api.get("/rooms/all", { timeout: 5000 })
         .then((response) => {
           console.log(response.data);
           this.rooms = response.data;
@@ -169,8 +168,7 @@ export default {
     },
 
     getControlTags() {
-      axios
-        .get("https://localhost:7168/api/controlTag/all", { timeout: 5000 })
+      api.get("/controlTag/all", { timeout: 5000 })
         .then((response) => {
           console.log(response.data);
           this.tags = response.data;
@@ -190,8 +188,7 @@ export default {
       this.tagResource.description = this.editedTag.description;
 
       console.log(this.roomSelected);
-      axios
-        .post("https://localhost:7168/api/controlTag", this.tagResource)
+      api.post("/controlTag", this.tagResource)
         .then((response) => {
           console.log(response);
           this.getControlTags();
@@ -207,9 +204,8 @@ export default {
       this.tagResource.positionY = this.editedTag.positionY;
       this.tagResource.roomId = this.editedTag.roomId;
 
-      axios
-        .put(
-          `https://localhost:7168/api/controlTag/${this.editedTag.epc}`,
+      api.put(
+          `/controlTag/${this.editedTag.epc}`,
           this.tagResource
         )
         .then((response) => {
@@ -228,8 +224,7 @@ export default {
     },
 
     deleteTagConfirm() {
-      axios
-        .delete(`https://localhost:7168/api/controlTag/${this.editedTag.epc}`)
+      api.delete(`/controlTag/${this.editedTag.epc}`)
         .then((response) => {
           console.log(response);
           this.getControlTags();

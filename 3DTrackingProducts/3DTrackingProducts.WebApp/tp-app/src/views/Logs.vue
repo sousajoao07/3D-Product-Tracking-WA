@@ -27,7 +27,7 @@
 </template>
 
 <script>
-import axios from 'axios';
+import api from "../services/api";
 
 export default {
     name: "TagLogs",
@@ -90,8 +90,7 @@ export default {
     },
     methods: {
         getLogs() {
-            axios
-                .get("https://localhost:7168/api/logs/all", { timeout: 5000 })
+            api.get("/logs/all", { timeout: 5000 })
                 .then((response) => {
                     console.log(response.data);
                     this.logs = response.data;
@@ -106,8 +105,7 @@ export default {
             this.dialogDelete = true;
         },
         deleteLogConfirm() {
-            axios
-                .delete("https://localhost:7168/api/logs/" + this.selectedLog.id)
+            api.delete("/logs/" + this.selectedLog.id)
                 .then((response) => {
                     console.log(response);
                     this.getLogs();
@@ -118,8 +116,7 @@ export default {
                 });
         },
         deleteAllLogsFromTagConfirm() {
-            axios
-                .delete("https://localhost:7168/api/tags/" + this.selectedLog.tagEPC + "/logs")
+            api.delete("/tags/" + this.selectedLog.tagEPC + "/logs")
                 .then((response) => {
                     console.log(response);
                     this.getLogs();

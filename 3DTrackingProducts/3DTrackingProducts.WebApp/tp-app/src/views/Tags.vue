@@ -86,7 +86,7 @@
   </v-data-table>
 </template>
 <script>
-import axios from "axios";
+import api from "../services/api";
 export default {
   name: "MyTag",
 
@@ -114,8 +114,7 @@ export default {
 
   methods: {
     getTags() {
-      axios
-        .get("https://localhost:7168/api/tags/all", { timeout: 5000 })
+      api.get("/tags/all", { timeout: 5000 })
         .then((response) => {
           console.log(response);
           this.tags = response.data;
@@ -127,8 +126,7 @@ export default {
     },
 
     getCategories() {
-      axios
-        .get("https://localhost:7168/api/categories/all")
+      api.get("/categories/all")
         .then((response) => {
           console.log(response.data);
           this.categories = response.data;
@@ -149,8 +147,7 @@ export default {
 
     createTag() {
       this.editedTag.CategoryId = this.categorySelected.id;
-      axios
-        .post("https://localhost:7168/api/tags", this.editedTag)
+      api.post("/tags", this.editedTag)
         .then((response) => {
           console.log(response);
           this.getTags();
@@ -168,8 +165,7 @@ export default {
     },
 
     deleteTagConfirm() {
-      axios
-        .delete("https://localhost:7168/api/tags/" + this.editTag.epc)
+      api.delete("/tags/" + this.editTag.epc)
         .then((response) => {
           console.log(response);
           this.getTags();
