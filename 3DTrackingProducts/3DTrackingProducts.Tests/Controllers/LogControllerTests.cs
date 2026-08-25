@@ -9,6 +9,7 @@ using FakeItEasy;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using System.Linq.Expressions;
 using System.Net;
 
 namespace _3DTrackingProductsTests.Controllers
@@ -30,6 +31,12 @@ namespace _3DTrackingProductsTests.Controllers
             _unitOfWork.Tags = A.Fake<ITagRepository>();
             _unitOfWork.PairAntennas = A.Fake<IPairAntennaRepository>();
             _unitOfWork.Rooms = A.Fake<IRoomRepository>();
+            // AddLog looks up the control tag as well; without this fake it reaches a real repository.
+            // FakeItEasy would hand back a dummy ControlTag, so default it to "not found" and let
+            // the tests that need one say so.
+            _unitOfWork.ControlTag = A.Fake<IControlTagRepository>();
+            A.CallTo(() => _unitOfWork.ControlTag.SingleOrDefault(A<Expression<Func<ControlTag, bool>>>._))
+                .Returns((ControlTag?)null);
 
             _controller = new LogController(_logger, _unitOfWork, _mapper);
         }
@@ -181,8 +188,11 @@ namespace _3DTrackingProductsTests.Controllers
         }
 
         [Fact]
-        public async Task AddLog_returnsNotFound_WhenTagWithEPCDoesntExist()
+        public async Task AddLog_returnsAccepted_WhenTagWithEPCDoesntExist()
         {
+            // An unregistered EPC is expected traffic, not a failure: the antenna hears every tag
+            // that passes. The read is accepted and dropped so the reader service does not treat
+            // stray factory tags as errors.
             Log log = A.Fake<Log>();
             Tag? tag = null;
             LogResource logResource = new LogResource();
@@ -190,10 +200,11 @@ namespace _3DTrackingProductsTests.Controllers
             A.CallTo(() => _mapper.Map<LogResource, Log>(A<LogResource>._)).Returns(log);
 
             A.CallTo(() => _unitOfWork.Tags.GetTagWithEPC(A<string>._)).Returns(tag);
+            A.CallTo(() => _unitOfWork.PairAntennas.getPairAntennaByIPAddress(A<string>._)).Returns(A.Fake<PairAntenna>());
 
             var result = await _controller.AddLog(logResource);
 
-            result.Should().BeOfType<NotFoundObjectResult>();
+            result.Should().BeOfType<AcceptedResult>();
         }
 
         [Fact]

@@ -15,6 +15,9 @@ namespace _3DTrackingProducts.Api.Controllers
     [Route("api")]
     public class LogController : ControllerBase
     {
+        /// <summary>Upper bound on a single batch, so one runaway post cannot swamp the database.</summary>
+        private const int MaxBatchSize = 1000;
+
         private readonly ILogger<LogController> _logger;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMapper _mapper;
@@ -104,15 +107,18 @@ namespace _3DTrackingProducts.Api.Controllers
                 RSSI = logResource.RSSI
             };
 
-            if (tag == null && controlTag == null)
-            {
-                return NotFound($"Can't insert log from non registered tag: {log.TagEPC}");
-            }
-
             PairAntenna? pairAntenna = await _unitOfWork.PairAntennas.getPairAntennaByIPAddress(log.IPAddress);
             if(pairAntenna == null)
             {
                 return NotFound($"Can't insert log from non registered antenna IP: {log.IPAddress}");
+            }
+
+            if (tag == null && controlTag == null)
+            {
+                // An antenna hears whatever passes in front of it, so reads of EPCs this system does
+                // not track are normal rather than an error. Accepting and dropping them keeps the
+                // reader service from logging a failure for every stray tag in the factory.
+                return Accepted(new { ignored = true, reason = $"Tag {logResource.TagEPC} is not registered." });
             }
 
             if(!await _unitOfWork.Logs.AddLog(log))
@@ -121,6 +127,83 @@ namespace _3DTrackingProducts.Api.Controllers
             }
 
             return CreatedAtAction(nameof(AddLog), new {id = log.Id}, log);
+        }
+
+        /// <summary>
+        /// Stores a batch of reads in one request. The reader service streams inventory from another
+        /// machine, so posting one read at a time costs an HTTP round trip and several queries each;
+        /// here the tags, control tags and antennas are resolved once for the whole batch.
+        /// </summary>
+        [HttpPost("logs/batch")]
+        public async Task<IActionResult> AddLogs(IList<LogResource> logResources)
+        {
+            if (logResources == null || logResources.Count == 0)
+            {
+                return BadRequest("The batch must contain at least one reading.");
+            }
+
+            if (logResources.Count > MaxBatchSize)
+            {
+                return BadRequest($"A batch may contain at most {MaxBatchSize} readings, got {logResources.Count}.");
+            }
+
+            var epcs = logResources.Select(l => l.TagEPC).Where(e => !string.IsNullOrEmpty(e)).Distinct().ToList();
+            var ipAddresses = logResources.Select(l => l.IPAddress).Where(ip => !string.IsNullOrEmpty(ip)).Distinct().ToList();
+
+            var knownTags = (await _unitOfWork.Tags.Find(t => epcs.Contains(t.EPC))).Select(t => t.EPC).ToHashSet();
+            var knownControlTags = (await _unitOfWork.ControlTag.Find(ct => epcs.Contains(ct.EPC))).Select(ct => ct.EPC).ToHashSet();
+            var knownAntennaIps = (await _unitOfWork.PairAntennas.Find(pa => ipAddresses.Contains(pa.antenna01IP) || ipAddresses.Contains(pa.antenna02IP)))
+                .SelectMany(pa => new[] { pa.antenna01IP, pa.antenna02IP })
+                .ToHashSet();
+
+            var result = new LogBatchResultDto { Received = logResources.Count };
+            var unknownIps = new HashSet<string>();
+            var toInsert = new List<Log>();
+
+            foreach (var logResource in logResources)
+            {
+                if (string.IsNullOrEmpty(logResource.IPAddress) || !knownAntennaIps.Contains(logResource.IPAddress))
+                {
+                    result.RejectedUnknownAntenna++;
+                    if (!string.IsNullOrEmpty(logResource.IPAddress))
+                        unknownIps.Add(logResource.IPAddress);
+                    continue;
+                }
+
+                var isTag = logResource.TagEPC != null && knownTags.Contains(logResource.TagEPC);
+                var isControlTag = logResource.TagEPC != null && knownControlTags.Contains(logResource.TagEPC);
+
+                if (!isTag && !isControlTag)
+                {
+                    result.IgnoredUnknownTag++;
+                    continue;
+                }
+
+                toInsert.Add(new Log
+                {
+                    Angle = logResource.Angle,
+                    IPAddress = logResource.IPAddress,
+                    TagEPC = isTag ? logResource.TagEPC : null,
+                    ControlTagEPC = isControlTag ? logResource.TagEPC : null,
+                    RSSI = logResource.RSSI
+                });
+            }
+
+            result.UnknownAntennaIps = unknownIps.ToList();
+
+            if (toInsert.Count > 0)
+            {
+                await _unitOfWork.Logs.AddRange(toInsert);
+
+                if (!await _unitOfWork.Logs.Save())
+                {
+                    return StatusCode(500, "There was an error that prevented the service from inserting the batch.");
+                }
+
+                result.Accepted = toInsert.Count;
+            }
+
+            return Ok(result);
         }
 
         [HttpDelete("logs/{id}")]
