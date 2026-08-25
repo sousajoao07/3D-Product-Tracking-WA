@@ -237,8 +237,11 @@ namespace _3DTrackingProductsTests.Services
         }
 
         [Fact]
-        public async void DeleteLogsFromTagWithEPC_ReturnsFalse_WhenLogNotFoundInserted()
+        public async void DeleteLogsFromTagWithEPC_ReturnsTrue_WhenTagHasNoLogs()
         {
+            // Deleting nothing is success, not failure: TagController.DeleteTag chains this call
+            // before removing the tag, so returning false here would make deleting a tag that was
+            // never read fail with a 500.
             string epc = "EPC0000001";
             var dbContext = GetEmptyDatabaseApplicationDbContext();
             var service = new UnitOfWork(dbContext).Logs;
@@ -247,7 +250,7 @@ namespace _3DTrackingProductsTests.Services
             var result = await service.DeleteLogsFromTagWithEPC(epc);
 
             //Assert
-            result.As<bool>().Should().BeFalse();
+            result.As<bool>().Should().BeTrue();
         }
 
         [Fact]

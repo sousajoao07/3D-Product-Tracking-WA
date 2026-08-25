@@ -187,8 +187,10 @@ namespace _3DTrackingProductsTests.Services
         }
 
         [Fact]
-        public async void DeleteTagPositionsFromTagWithEPC_ReturnsFalse_WhenTagPositionWithEPCDoesntExist()
+        public async void DeleteTagPositionsFromTagWithEPC_ReturnsTrue_WhenTagHasNoPositions()
         {
+            // Deleting nothing is success, not failure - see the same contract on
+            // LogRepository.DeleteLogsFromTagWithEPC.
 
             //Arrange
             string EPC = "EPC00000020";
@@ -199,7 +201,7 @@ namespace _3DTrackingProductsTests.Services
             var result = await service.DeleteTagPositionsFromTagWithEPC(EPC);
 
             //Assert
-            result.As<bool>().Should().BeFalse();
+            result.As<bool>().Should().BeTrue();
         }
     }
 }

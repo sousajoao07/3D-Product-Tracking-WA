@@ -39,6 +39,12 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
             return await Save();
         }
 
+        /// <summary>
+        /// Deletes every recorded position of a tag. Returns whether the deletion succeeded, not
+        /// whether anything was found: a tag that was never positioned is nothing to do, so it
+        /// reports success. See <see cref="LogRepository.DeleteLogsFromTagWithEPC"/> for the same
+        /// contract and the reason behind it.
+        /// </summary>
         public async Task<bool> DeleteTagPositionsFromTagWithEPC(string epc)
         {
             List<TagPosition> tagPositions = await GetTagPositionsFromTagWithEPC(epc);
