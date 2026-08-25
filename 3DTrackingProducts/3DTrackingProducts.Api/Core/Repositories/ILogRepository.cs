@@ -22,6 +22,10 @@ namespace _3DTrackingProducts.Api.Core.Repositories
 
         Task<List<Log>> GetLogsFromIPAddressWithTagEPCInLastXMinutes(string ipaddress, string epc, int x);
 
+        Task<List<Log>> GetLogsSince(DateTime since, string? ipAddress = null);
+
+        Task<List<Log>> GetReadingWindow(int windowSeconds, int maxAgeSeconds, string? ipAddress = null);
+
         Task<bool> AddLog(Log newLog);
 
         Task<bool> DeleteLog(Guid id);
