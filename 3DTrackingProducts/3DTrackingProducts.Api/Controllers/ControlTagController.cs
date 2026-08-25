@@ -65,6 +65,26 @@ namespace _3DTrackingProducts.Api.Controllers
 			return Ok(controlTags);
 		}
 
+        [HttpGet("available")]
+        public async Task<IActionResult> GetAvailable()
+        {
+            var assignedEpcs = (await _unitOfWork.RackPositions.GetAll()).Select(rp => rp.EPC).ToHashSet();
+            var controlTags = await _unitOfWork.ControlTag.GetAll();
+
+            var available = controlTags
+                .Where(ct => !assignedEpcs.Contains(ct.EPC))
+                .Select(ct => new ControlTagDto
+                {
+                    Epc = ct.EPC,
+                    PositionX = ct.PositionX,
+                    PositionY = ct.PositionY,
+                    RoomId = ct.RoomId
+                })
+                .ToList();
+
+            return Ok(available);
+        }
+
         [HttpGet("{roomId}")]
         public async Task<IActionResult> GetTagsByRoomId(string roomId)
         {
