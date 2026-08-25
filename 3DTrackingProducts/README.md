@@ -238,15 +238,37 @@ IP *is* rejected (`404`) — that is a configuration mistake and should be loud.
 
 ## The handheld flow
 
-`Scan Product` in the web app, three steps:
+### On the floor
 
-1. **Position** — aim at the control tag on the floor; the app answers which rack and slot.
-2. **Product** — aim at the box, enter the laser distance; the app identifies the tag and shows
-   every candidate it heard, with a confidence score.
-3. **Confirm** — review and store. An *Undo* action removes the registration.
+A rack with four slots has four control tags stuck to the floor in front of it, one per slot. Each
+is registered once against that rack and a `(line, column)`, and never moves again. The tags on the
+floor *are* the digital twin: they are what makes a slot addressable without any position maths.
 
-After storing, the app returns to step 2 rather than step 1: several products usually go into the
-same slot, and re-aiming at the floor tag each time would be wasted work.
+To store a box, the operator stands at the slot and:
+
+1. **Aims at the control tag** on the floor. The system reads it and answers which rack and slot
+   that is — confirmation they are where they think they are, before anything is recorded.
+2. **Aims the antenna and laser at the box.** The laser measures the distance; the antenna hears the
+   box along with whatever else is nearby.
+3. **Records** the control tag EPC, the identified box EPC, and the distance.
+
+### Why the operator stands at the control tag
+
+The laser measures **antenna to box**, but what gets stored is meant to be **control tag to box**.
+Those are the same number only because the operator is standing at the control tag when they aim.
+If they step back to get a better angle, the recorded distance quietly stops meaning what it says.
+
+### In the app
+
+`Scan Product` walks these three steps: **Position**, **Product**, **Confirm**. Every candidate the
+antenna heard is listed alongside the match with a confidence score, so a doubtful call can be
+overridden rather than silently accepted. An *Undo* action removes the last registration.
+
+Control tags are excluded from the product match. The operator is standing on one, so it reads very
+strongly even while they aim at the box, and without that exclusion it would win every time.
+
+After storing, the app returns to the Product step rather than Position: several boxes usually go
+into the same slot, and re-aiming at the floor tag each time would be wasted work.
 
 ---
 
@@ -256,6 +278,21 @@ same slot, and re-aiming at the floor tag each time would be wasted work.
   earlier in the project; the tooling to replace them is built and tested, but the measurements
   themselves have not been re-taken with the 70 cm antenna now in use. This is the first thing to do
   before trusting distances in the field.
+- **A fast operator can contaminate the product reading.** Both scan steps look at a 5 second window
+  of reads. If less than that passes between aiming at the floor tag and aiming at the box, the
+  product step's window still contains reads taken while the antenna pointed at the floor — a
+  different orientation and a different distance to the box. Those reads shift the median RSSI, and
+  the median is exactly what gets compared against the laser to pick the tag.
+
+  The fix is to start the product window when the operator starts aiming at the box, rather than
+  counting back a fixed number of seconds. The cleanest version costs the operator nothing: step 1
+  already knows the timestamp of its last read, so step 2 can use it as the window start.
+
+  Two things decide whether this is worth building, both answerable only on the floor: how long
+  actually passes between the two aims (if always more than 5 seconds, the problem is theoretical),
+  and whether the operator really stays at the control tag while aiming — see *Why the operator
+  stands at the control tag* above, since the recorded distance depends on it.
+
 - **The laser distance is typed by hand** in the scan flow. It should come from the laser directly;
   that depends on how the hardware exposes it.
 - **The reader service still posts one read at a time.** Point it at `/api/logs/batch`.
