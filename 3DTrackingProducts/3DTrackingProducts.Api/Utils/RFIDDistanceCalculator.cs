@@ -1,0 +1,133 @@
+using System;
+
+namespace _3DTrackingProducts.Api.Utils
+{
+    /// <summary>
+    /// The calibration of the log-distance path loss model: the RSSI expected at 1 m, and how
+    /// quickly the signal falls off with distance.
+    /// </summary>
+    public readonly struct PathLossFit
+    {
+        public PathLossFit(double referenceRssi, double pathLoss)
+        {
+            ReferenceRssi = referenceRssi;
+            PathLoss = pathLoss;
+        }
+
+        /// <summary>RSSI the model expects at <see cref="RfidDistanceCalculator.ReferenceDistance"/>.</summary>
+        public double ReferenceRssi { get; }
+
+        /// <summary>Path loss exponent - how sharply the signal decays. Higher means faster decay.</summary>
+        public double PathLoss { get; }
+    }
+
+    /// <summary>
+    /// Converts RSSI readings into an estimated distance using the log-distance path loss model:
+    ///     rssi = ReferenceRssi - 10 * n * log10(d / ReferenceDistance)
+    ///
+    /// Neither constant is a textbook value - both depend on the antenna and on how much metal
+    /// surrounds it. They are fitted from <see cref="CalibrationPoints"/>, so recalibrating after a
+    /// hardware or environment change only means replacing that table with new measurements.
+    /// </summary>
+    public class RfidDistanceCalculator
+    {
+        /// <summary>
+        /// Measured average RSSI at known distances. Replace with new measurements when the
+        /// antenna or its surroundings change; POST /api/rfid/calibration/fit computes what to put
+        /// here and reports how well it fits.
+        /// </summary>
+        public static readonly (double Distance, double Rssi)[] CalibrationPoints =
+        {
+            (1.0, 198.52),   // 279 readings
+            (1.5, 190.68),   // 204 readings
+            (2.0, 180.82),   // 213 readings
+        };
+
+        public const double ReferenceDistance = 1.0;    // Reference distance in meters
+
+        /// <summary>Generic indoor exponent, used only when the calibration table cannot be fitted.</summary>
+        private const double FallbackPathLoss = 3.0;
+
+        private static readonly PathLossFit Calibration = Fit(CalibrationPoints);
+
+        public static double ReferenceRssi => Calibration.ReferenceRssi;
+
+        public static double PathLoss => Calibration.PathLoss;
+
+        public static double CalculateDistance(double rssi) => CalculateDistance(rssi, Calibration);
+
+        /// <summary>
+        /// Distance implied by an RSSI under a specific calibration. Taking the fit as an argument
+        /// lets a candidate calibration be evaluated without disturbing the one in force.
+        /// </summary>
+        public static double CalculateDistance(double rssi, PathLossFit fit)
+        {
+            if (fit.PathLoss <= 0)
+                return double.NaN;
+
+            return ReferenceDistance * Math.Pow(10, (fit.ReferenceRssi - rssi) / (10 * fit.PathLoss));
+        }
+
+        /// <summary>
+        /// Estimates distance from several readings of the same tag. The median is used instead of
+        /// the mean so that a few reflected or spurious reads do not drag the estimate.
+        /// </summary>
+        public static double CalculateDistanceFromReadings(IEnumerable<double> rssiReadings)
+        {
+            var median = Median(rssiReadings);
+            return double.IsNaN(median) ? double.NaN : CalculateDistance(median);
+        }
+
+        public static double Median(IEnumerable<double> values)
+        {
+            var ordered = values.OrderBy(v => v).ToArray();
+
+            if (ordered.Length == 0)
+                return double.NaN;
+
+            var middle = ordered.Length / 2;
+
+            return ordered.Length % 2 == 1
+                ? ordered[middle]
+                : (ordered[middle - 1] + ordered[middle]) / 2.0;
+        }
+
+        /// <summary>
+        /// Fits the model to measured (distance, rssi) pairs by ordinary least squares on
+        /// rssi = A - 10n*log10(d), which is linear in log10(d). Both the reference RSSI and the
+        /// exponent come out of the fit, so every measurement informs the result rather than one
+        /// point being taken as exact.
+        ///
+        /// Needs at least two points at different distances; anything less leaves the slope
+        /// undefined and falls back to the generic indoor exponent.
+        /// </summary>
+        public static PathLossFit Fit(IEnumerable<(double Distance, double Rssi)> points)
+        {
+            var usable = points
+                .Where(p => p.Distance > 0)
+                .Select(p => (X: Math.Log10(p.Distance / ReferenceDistance), Y: p.Rssi))
+                .ToArray();
+
+            if (usable.Length < 2)
+            {
+                var single = usable.Length == 1 ? usable[0].Y : 0;
+                return new PathLossFit(single, FallbackPathLoss);
+            }
+
+            var meanX = usable.Average(p => p.X);
+            var meanY = usable.Average(p => p.Y);
+
+            var covariance = usable.Sum(p => (p.X - meanX) * (p.Y - meanY));
+            var varianceX = usable.Sum(p => (p.X - meanX) * (p.X - meanX));
+
+            // Every measurement taken at the same distance: the slope is undefined.
+            if (varianceX == 0)
+                return new PathLossFit(meanY, FallbackPathLoss);
+
+            var slope = covariance / varianceX;          // = -10n
+            var intercept = meanY - slope * meanX;       // = RSSI at the reference distance
+
+            return new PathLossFit(intercept, -slope / 10);
+        }
+    }
+}
