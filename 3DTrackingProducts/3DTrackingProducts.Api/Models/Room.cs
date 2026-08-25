@@ -18,5 +18,9 @@ namespace _3DTrackingProducts.Api.Models
         public byte[] ? imageByte { get; set; }
 
         public ICollection<PairAntenna> antennas { get; set; } = new List<PairAntenna>();
+
+        public ICollection<Rack> Racks { get; set; } = new List<Rack>();
+
+        public ICollection<RoomTag> RoomsTags { get; set; } = new List<RoomTag>();
     }
 }

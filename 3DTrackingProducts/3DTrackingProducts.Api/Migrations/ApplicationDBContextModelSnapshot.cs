@@ -250,12 +250,12 @@ namespace _3DTrackingProducts.Api.Migrations
                         {
                             Id = new Guid("466e1dc3-3ca3-442f-a8b2-a477a935bc52"),
                             AccessFailedCount = 0,
-                            ConcurrencyStamp = "5b4ebdb3-f7fb-4ed4-bf0e-b17cea44ad15",
+                            ConcurrencyStamp = "bc1deaa6-7836-4a7c-b55d-2f17a5466cc7",
                             Email = "admin@email.pt",
                             EmailConfirmed = false,
                             LockoutEnabled = false,
                             NormalizedEmail = "ADMIN@EMAIL.PT",
-                            PasswordHash = "AQAAAAIAAYagAAAAEKEqEo8ENIIVrcjtUIlmZivKosz7vA9Q4Vc/iKGTWR81D7nB5aF/wAehFdlqF+5csw==",
+                            PasswordHash = "AQAAAAIAAYagAAAAEJOsJJ+N0UekbIEqVBcgCjwt0BMxJBvG5OWIEdlaiXA7OfveKJ6wvry5LlIP/KHRdw==",
                             PhoneNumberConfirmed = false,
                             TwoFactorEnabled = false,
                             UserName = "admin@email.pt"
@@ -336,6 +336,8 @@ namespace _3DTrackingProducts.Api.Migrations
 
                     b.HasIndex("TagEPC");
 
+                    b.HasIndex("Timestamp");
+
                     b.ToTable("Logs");
                 });
 
@@ -375,6 +377,104 @@ namespace _3DTrackingProducts.Api.Migrations
                     b.ToTable("PairAntennas");
                 });
 
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.Rack", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Columns")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Lines")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<double>("PositionX")
+                        .HasColumnType("float");
+
+                    b.Property<double>("PositionY")
+                        .HasColumnType("float");
+
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoomId");
+
+                    b.ToTable("Racks");
+                });
+
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.RackPosition", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Column")
+                        .HasColumnType("int");
+
+                    b.Property<float>("Distance")
+                        .HasColumnType("real");
+
+                    b.Property<string>("EPC")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Line")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RackId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EPC")
+                        .IsUnique();
+
+                    b.HasIndex("RackId");
+
+                    b.ToTable("RackPositions");
+                });
+
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.RackPositionTag", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("Created")
+                        .HasColumnType("datetime2");
+
+                    b.Property<float>("Distance")
+                        .HasColumnType("real");
+
+                    b.Property<int>("RackPositionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TagEpc")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RackPositionId");
+
+                    b.HasIndex("TagEpc");
+
+                    b.ToTable("RackPositionsTags");
+                });
+
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.Room", b =>
                 {
                     b.Property<Guid>("id")
@@ -397,6 +497,21 @@ namespace _3DTrackingProducts.Api.Migrations
                     b.HasKey("id");
 
                     b.ToTable("Rooms");
+                });
+
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.RoomTag", b =>
+                {
+                    b.Property<Guid>("RoomID")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("TagID")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("RoomID", "TagID");
+
+                    b.HasIndex("TagID");
+
+                    b.ToTable("RoomsTags", (string)null);
                 });
 
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.Tag", b =>
@@ -437,6 +552,9 @@ namespace _3DTrackingProducts.Api.Migrations
                     b.Property<DateTime>("DateTimeRegistered")
                         .HasColumnType("datetime2");
 
+                    b.Property<double>("DistanceDifference")
+                        .HasColumnType("float");
+
                     b.Property<double>("DistanceHigh")
                         .HasColumnType("float");
 
@@ -458,6 +576,9 @@ namespace _3DTrackingProducts.Api.Migrations
                     b.Property<string>("TagEPC")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("WithZ0")
+                        .HasColumnType("bit");
 
                     b.HasKey("Id");
 
@@ -571,7 +692,8 @@ namespace _3DTrackingProducts.Api.Migrations
 
                     b.HasOne("_3DTrackingProducts.Api.Models.Tag", "Tag")
                         .WithMany("Logs")
-                        .HasForeignKey("TagEPC");
+                        .HasForeignKey("TagEPC")
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.Navigation("ControTag");
 
@@ -583,10 +705,78 @@ namespace _3DTrackingProducts.Api.Migrations
                     b.HasOne("_3DTrackingProducts.Api.Models.Room", "Room")
                         .WithMany("antennas")
                         .HasForeignKey("idRoom")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Room");
+                });
+
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.Rack", b =>
+                {
+                    b.HasOne("_3DTrackingProducts.Api.Models.Room", "Room")
+                        .WithMany("Racks")
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Room");
+                });
+
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.RackPosition", b =>
+                {
+                    b.HasOne("_3DTrackingProducts.Api.Models.ControlTag", "ControlTag")
+                        .WithOne("RackPosition")
+                        .HasForeignKey("_3DTrackingProducts.Api.Models.RackPosition", "EPC")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("_3DTrackingProducts.Api.Models.Rack", "Rack")
+                        .WithMany("Positions")
+                        .HasForeignKey("RackId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ControlTag");
+
+                    b.Navigation("Rack");
+                });
+
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.RackPositionTag", b =>
+                {
+                    b.HasOne("_3DTrackingProducts.Api.Models.RackPosition", "RackPosition")
+                        .WithMany("RackPositionsTags")
+                        .HasForeignKey("RackPositionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("_3DTrackingProducts.Api.Models.Tag", "Tag")
+                        .WithMany("RackPositionsTags")
+                        .HasForeignKey("TagEpc")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RackPosition");
+
+                    b.Navigation("Tag");
+                });
+
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.RoomTag", b =>
+                {
+                    b.HasOne("_3DTrackingProducts.Api.Models.Room", "Room")
+                        .WithMany("RoomsTags")
+                        .HasForeignKey("RoomID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("_3DTrackingProducts.Api.Models.Tag", "Tag")
+                        .WithMany("RoomsTags")
+                        .HasForeignKey("TagID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Room");
+
+                    b.Navigation("Tag");
                 });
 
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.Tag", b =>
@@ -653,19 +843,39 @@ namespace _3DTrackingProducts.Api.Migrations
 
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.ControlTag", b =>
                 {
+                    b.Navigation("RackPosition");
+
                     b.Navigation("Tag3DPositionsLeft");
 
                     b.Navigation("Tag3DPositionsRight");
                 });
 
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.Rack", b =>
+                {
+                    b.Navigation("Positions");
+                });
+
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.RackPosition", b =>
+                {
+                    b.Navigation("RackPositionsTags");
+                });
+
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.Room", b =>
                 {
+                    b.Navigation("Racks");
+
+                    b.Navigation("RoomsTags");
+
                     b.Navigation("antennas");
                 });
 
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.Tag", b =>
                 {
                     b.Navigation("Logs");
+
+                    b.Navigation("RackPositionsTags");
+
+                    b.Navigation("RoomsTags");
 
                     b.Navigation("TagPositions");
                 });

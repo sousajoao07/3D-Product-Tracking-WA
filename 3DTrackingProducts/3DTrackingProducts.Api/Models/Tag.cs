@@ -26,5 +26,11 @@ namespace _3DTrackingProducts.Api.Models
 
         [JsonIgnore]
         public virtual ICollection<TagPosition> TagPositions  { get; set; } = new List<TagPosition>();
+
+        [JsonIgnore]
+        public virtual ICollection<RackPositionTag> RackPositionsTags { get; set; } = new List<RackPositionTag>();
+
+        [JsonIgnore]
+        public virtual ICollection<RoomTag> RoomsTags { get; set; } = new List<RoomTag>();
     }
 }

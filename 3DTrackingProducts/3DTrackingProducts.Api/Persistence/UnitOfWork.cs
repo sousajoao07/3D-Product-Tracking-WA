@@ -20,6 +20,10 @@ namespace _3DTrackingProducts.Api.Persistence
         public IRoomRepository Rooms { get; set; }
 
         public IPairAntennaRepository PairAntennas { get; set; }
+        public IRoomTagRepository RoomsTags { get; set; }
+        public IRackRepository Racks { get; set; }
+        public IRackPositionRepository RackPositions { get; set; }
+        public IRackPositionTagRepository RackPositionsTags { get; set; }
 
         public UnitOfWork(ApplicationDbContext context)
         {
@@ -33,6 +37,10 @@ namespace _3DTrackingProducts.Api.Persistence
             Tag3DPosition = new Tag3DPositionRepository(_context);
             Rooms = new RoomRepository(_context);
             PairAntennas = new PairAntennaRepository(_context);
+            RoomsTags = new RoomTagRepository(_context);
+            Racks = new RackRepository(_context);
+            RackPositions = new RackPositionRepository(_context);
+            RackPositionsTags = new RackPositionTagRepository(_context);
         }
 
         public int Complete()

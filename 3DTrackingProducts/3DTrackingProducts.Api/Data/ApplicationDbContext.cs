@@ -18,6 +18,10 @@ namespace _3DTrackingProducts.Api.Data
         public virtual DbSet<PairAntenna> PairAntennas { get; set; }
         public virtual DbSet<Tag3DPosition> Tag3DPositions { get; set; }
         public virtual DbSet<ControlTag> ControlTags { get; set; }
+        public virtual DbSet<RoomTag> RoomsTags { get; set; }
+        public virtual DbSet<Rack> Racks { get; set; }
+        public virtual DbSet<RackPosition> RackPositions { get; set; }
+        public virtual DbSet<RackPositionTag> RackPositionsTags { get; set; }
 
         public ApplicationDbContext()
         {
@@ -31,13 +35,13 @@ namespace _3DTrackingProducts.Api.Data
         {
             base.OnModelCreating(builder);
 
-            builder.Entity<Tag>().HasMany(t => t.Logs).WithOne(l => l.Tag).HasForeignKey(l => l.TagEPC);
+            builder.Entity<Tag>().HasMany(t => t.Logs).WithOne(l => l.Tag).HasForeignKey(l => l.TagEPC).OnDelete(DeleteBehavior.Cascade);
 
             builder.Entity<Category>().HasMany(c => c.Tags).WithOne(t => t.Category).HasForeignKey(t => t.CategoryId);
 
             builder.Entity<Tag>().HasMany(t => t.TagPositions).WithOne(tp => tp.Tag).HasForeignKey(t => t.TagEPC);
 
-            builder.Entity<Room>().HasMany<PairAntenna>(r => r.antennas).WithOne(a => a.Room).HasForeignKey(a => a.idRoom);
+            builder.Entity<Room>().HasMany<PairAntenna>(r => r.antennas).WithOne(a => a.Room).HasForeignKey(a => a.idRoom).OnDelete(DeleteBehavior.Restrict);
 
             builder.Entity<User>(b =>
             {
@@ -58,6 +62,49 @@ namespace _3DTrackingProducts.Api.Data
                .HasForeignKey(m => m.ControlTagEPCRight)
                .IsRequired(true)
                .OnDelete(DeleteBehavior.NoAction);
+
+            // Reading windows are queried by time, and the reader service streams logs in
+            // continuously, so this table grows fast and needs the index to stay usable.
+            builder.Entity<Log>().HasIndex(l => l.Timestamp);
+
+            builder.Entity<RoomTag>().ToTable("RoomsTags").HasKey(rt => new { rt.RoomID, rt.TagID });
+
+            builder.Entity<RoomTag>().HasOne(rt => rt.Room)
+               .WithMany(r => r.RoomsTags)
+               .HasForeignKey(rt => rt.RoomID)
+               .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<RoomTag>().HasOne(rt => rt.Tag)
+               .WithMany(t => t.RoomsTags)
+               .HasForeignKey(rt => rt.TagID)
+               .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<Rack>().HasOne(r => r.Room)
+               .WithMany(rm => rm.Racks)
+               .HasForeignKey(r => r.RoomId)
+               .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<RackPosition>().HasOne(rp => rp.Rack)
+               .WithMany(r => r.Positions)
+               .HasForeignKey(rp => rp.RackId)
+               .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<RackPosition>().HasOne(rp => rp.ControlTag)
+               .WithOne(ct => ct.RackPosition)
+               .HasForeignKey<RackPosition>(rp => rp.EPC)
+               .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<RackPosition>().HasIndex(rp => rp.EPC).IsUnique();
+
+            builder.Entity<RackPositionTag>().HasOne(rpt => rpt.RackPosition)
+               .WithMany(rp => rp.RackPositionsTags)
+               .HasForeignKey(rpt => rpt.RackPositionId)
+               .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<RackPositionTag>().HasOne(rpt => rpt.Tag)
+               .WithMany(t => t.RackPositionsTags)
+               .HasForeignKey(rpt => rpt.TagEpc)
+               .OnDelete(DeleteBehavior.Cascade);
 
 
             builder.Entity<Role>().HasData(new Role

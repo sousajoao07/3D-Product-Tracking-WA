@@ -14,6 +14,10 @@ namespace _3DTrackingProducts.Api.Core
         ICategoryRepository Category { get; }
         IControlTagRepository ControlTag { get; }
         ITag3DPositionRepository Tag3DPosition {get;}
+        IRoomTagRepository RoomsTags { get; }
+        IRackRepository Racks { get; }
+        IRackPositionRepository RackPositions { get; }
+        IRackPositionTagRepository RackPositionsTags { get; }
         int Complete();
     }
 }

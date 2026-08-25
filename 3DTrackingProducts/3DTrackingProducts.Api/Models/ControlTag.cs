@@ -33,6 +33,9 @@ namespace _3DTrackingProducts.Api.Models
 
         public virtual ICollection<Tag3DPosition> Tag3DPositionsRight{ get; set; } = new List<Tag3DPosition>();
 
+        [JsonIgnore]
+        public virtual RackPosition? RackPosition { get; set; }
+
     }
 }
 

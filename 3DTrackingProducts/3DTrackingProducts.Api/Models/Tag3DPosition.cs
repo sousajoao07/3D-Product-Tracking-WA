@@ -29,6 +29,10 @@ namespace _3DTrackingProducts.Api.Models
 
         public double DistanceHigh { get; set; }
 
+        public double DistanceDifference { get; set; }
+
+        public bool WithZ0 { get; set; }
+
         public DateTime DateTimeRegistered { get; set; } = DateTime.Now;
 
         [ForeignKey("TagEPC")]
