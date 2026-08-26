@@ -400,3 +400,6 @@ bin/
 *.sln.iml
 
 .DS_Store
+
+# Arduino: holds WiFi credentials, never commit
+3DTrackingProducts/3DTrackingProducts.Arduino/**/config.h
