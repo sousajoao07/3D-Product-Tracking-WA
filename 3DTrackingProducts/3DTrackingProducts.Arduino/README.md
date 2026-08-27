@@ -1,21 +1,52 @@
-# Arduino — laser rangefinder on ESP8266
+# Arduino — handheld scanner
 
-The handheld end of the system: an ESP8266 wired to a **JRT B605B** laser
-rangefinder, serving a web page over WiFi that fires the laser, reads the
-distance back over serial, and posts it to the API.
+An ESP8266 wired to a **JRT B605B** laser rangefinder. It serves the page the
+operator uses to store a product, and fires the laser on request.
 
-## Hardware
+## What it does
+
+The three steps of a registration, on one page:
+
+1. **Position** — aim at the control tag on the floor. The page asks the API
+   which tag is being heard most strongly and which rack slot it marks, so the
+   operator sees *"Rack 1 · Line 2 · Column 1"* before anything is recorded.
+2. **Product** — aim at the box and press **Measure**. The laser reading drops
+   into the field on its own, and the API identifies the product among the tags
+   it heard, showing every candidate with a confidence score.
+3. **Confirm** — review and store. **Undo** removes the registration.
+
+After storing it clears only the product and keeps the position: several boxes
+usually go into the same slot.
+
+## Why the page calls the API directly
+
+The sketch drives the laser and nothing else. All API calls happen from the
+browser, which works because the API allows any origin.
+
+Proxying them through the ESP8266 would mean parsing and re-emitting every
+request on a device with tens of kilobytes of RAM, and would duplicate logic
+that already exists. Keeping the flow in JavaScript makes the sketch a
+rangefinder driver: `/measure`, `/laserOn`, `/laserOff`, `/config`.
+
+## Wiring
 
 | | |
 |---|---|
 | Board | ESP8266 |
 | Laser | JRT B605B — 2.0V–3.3V, 300mA+ |
-| Serial | 19200 baud, 8N1, no handshake, on `Serial1` |
+| Serial | 19200 baud, 8N1, no handshake |
 
-The module answers a measurement as `<MM>:<T><O>.<te><h><th>m,<SQ0..SQ3>`,
-where the trailing `SQ` is a signal quality figure — **lower is more
-reliable**. Measurement mode is selectable: `D` auto/normal, `M` slow/high
-accuracy, `F` fast/low accuracy. The sketch currently uses `F`.
+The ESP8266's **UART1 is transmit-only** (GPIO2), so it cannot receive. Commands
+therefore go out on `Serial1` while the module's replies come back on `Serial`'s
+RX (GPIO3), with debug output sharing `Serial`'s TX (GPIO1). This split looks
+odd but is forced by the hardware.
+
+A reply reads `<MM>:<T><O>.<te><h><th>m,<SQ0..SQ3>` — for example
+`F: 1.234m,0079`. The trailing signal quality is **lower for more reliable**
+results. Distances under 10 m leave a space in the tens digit, so the number is
+taken from between the colon and the `m`. Measurement mode is selectable: `D`
+auto/normal, `M` slow/high accuracy, `F` fast/low accuracy. The sketch uses `F`;
+if readings prove noisy during calibration, `M` is the knob to turn.
 
 ## Configuration
 
@@ -25,42 +56,43 @@ even after being deleted.
 
 ```bash
 cp LaserAntennaReader/config.h.example LaserAntennaReader/config.h
-# then fill in your network and API address
 ```
 
-`API_HOST` must be an address the ESP8266 itself can reach. A LAN address is
-normal; a tunnel hostname works while developing.
+`API_BASE_URL` has to resolve **from the operator's phone**, not from the
+ESP8266, since the browser is what calls it. Two things catch people out here:
 
-## Status: this is the old flow
+- **The API must listen on the network interface**, not just loopback. Started
+  plainly it binds to localhost and nothing else on the LAN can reach it:
+  ```bash
+  dotnet run --urls "http://0.0.0.0:5115"
+  ```
+- **Prefer the HTTP endpoint over HTTPS.** The development certificate is
+  self-signed, and a browser will refuse `fetch()` to it without a word in the
+  page — the request simply fails. Serving the API over plain HTTP on the local
+  network avoids an afternoon of debugging nothing.
 
-The sketch still implements **trilateration** — two control tags, then left,
-right and height measurements, posted to `/api/tag2D/position` and
-`/api/tag3D/position`. That approach was abandoned for being too imprecise with
-a single directional antenna; see the [repository README](../README.md).
+## Known issue in the original sketch
 
-To match the current digital-twin flow it needs to become:
+The previous version's `postDataToWebApi` built a `DynamicJsonDocument`,
+serialized it without ever populating it, and posted `{}`. Every field it
+parsed out of the incoming request was discarded. That function is gone — the
+browser now posts to the API itself — but it is worth knowing if old
+measurements look empty in the database.
 
-1. Aim at the **control tag** on the floor → `GET /api/readings/controlTags/strongest`
-2. Aim at the **box**, measure with the laser → `POST /api/readings/match` with
-   that distance, which identifies the product among the tags heard
-3. Record → `POST /api/rackPositions/tags` with the control tag EPC, the
-   product EPC and the distance
+*(An earlier note here claimed `readDistance` reading from `Serial` was a bug.
+It was not: UART1 cannot receive, so reading from `Serial` is the only option.)*
 
-That is a smaller sketch than this one: three buttons rather than six, one
-distance rather than five, and no timestamps to correlate — the API resolves
-what the antenna is pointed at from the reader's own log stream.
+## Untested on hardware
 
-Two known problems in the current code worth fixing while rewriting:
+This rewrite has not been run on the device — there was no ESP8266 or laser
+available. The laser exchange in particular deserves a careful first run:
 
-- **`postDataToWebApi` posts an empty body.** It builds `jsonPayload` and
-  serializes it without ever populating it, so every field it carefully parses
-  out of the incoming request is dropped. The API receives `{}`.
-- **`readDistance` reads from `Serial`, not `Serial1`.** The laser is wired to
-  `Serial1`, and the write calls target it correctly, but the reads and the
-  `available()` loop use `Serial` — the USB link to the computer.
+- `readDistance` now **times out** after 4 s instead of blocking forever, so a
+  laser that never answers returns a `504` rather than hanging the web server.
+- It reads until the signal-quality digits after the comma, or a line ending,
+  rather than assuming everything waiting in the buffer belongs to one reply.
+- The input buffer is drained before each measurement, so a stale reply cannot
+  be returned as the current one.
 
-Note also that [`ScanProduct.vue`](../3DTrackingProducts.WebApp/tp-app/src/views/ScanProduct.vue)
-in the web app already implements the three-step flow above in the browser. If
-the operator's device can reach the API directly, that page may make a rewrite
-of this sketch unnecessary — the ESP8266 would only need to expose the laser
-reading.
+If the parse misbehaves, print `raw` in `readDistance` and compare against the
+format above.

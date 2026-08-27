@@ -7,14 +7,13 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
-// The network the ESP8266 joins.
+// The network the ESP8266 joins. The operator's phone must be on it too.
 #define WIFI_SSID "your-network-name"
 #define WIFI_PASSWORD "your-network-password"
 
-// Where the API is reachable from the ESP8266. A LAN address is normal here;
-// a tunnel hostname (ngrok and the like) works too while developing.
-#define API_HOST "192.168.1.10"
-#define API_PORT 7168
-#define API_SCHEME "http"
+// Where the API is reachable from the operator's browser. The page served by
+// this device calls the API directly, so this address has to resolve on the
+// phone, not on the ESP8266.
+#define API_BASE_URL "https://192.168.1.10:7168"
 
 #endif

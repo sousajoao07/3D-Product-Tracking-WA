@@ -1,578 +1,478 @@
 /**
- * ESP8266 + JRT B605B laser rangefinder.
+ * ESP8266 + JRT B605B laser rangefinder — handheld scanner.
  *
- * Serves a small web page over WiFi that drives the laser and posts measured
- * distances to the API.
+ * Serves the three-step flow the operator uses to store a product:
+ *   1. aim at the control tag on the floor  -> which rack slot is this
+ *   2. aim at the box and fire the laser    -> which product is this
+ *   3. confirm                              -> record it
  *
- * NOTE: this sketch still implements the *trilateration* flow — two control
- * tags plus left/right/height measurements, posted to /api/tag2D/position and
- * /api/tag3D/position. That approach was abandoned; see the repository README
- * for the digital-twin flow that replaced it and what this needs to become.
+ * The page calls the API straight from the browser; this device only drives
+ * the laser. The API sets CORS to allow any origin, so a page served from
+ * here can reach it, and keeping the flow in JavaScript leaves the sketch
+ * with one job instead of proxying and re-parsing every request.
  *
- * LASER MODULE: B605B from JRT
- * Power: 2.0V~3.3V, 300mA+;
+ * WIRING NOTE — the ESP8266's UART1 is transmit-only (GPIO2), so commands go
+ * out on Serial1 while the laser's replies come back on Serial's RX (GPIO3).
+ * That split is deliberate, not a mistake. Debug output shares Serial's TX.
+ *
+ * LASER MODULE: B605B from JRT — 2.0V~3.3V, 300mA+, 19200 8N1.
  */
-#define ON 'O'
-#define OFF 'C'
-#define AUTO_MODE 'D'
-#define FAST_MODE 'F'
-#define SLOW_MODE 'M'
 
-#define Er01 "Power input too low, power voltage should >= 2.0V"
-#define Er02 "Internal error, don't care"
-#define Er03 "Module temperature is too low(< -20℃)"
-#define Er04 "Module temperature is too high(> +40℃)"
-#define Er05 "Target out of range"
-#define Er06 "Measure result invalid"
-#define Er07 "Background light too strong"
-#define Er08 "Laser signal too weak"
-#define Er09 "Laser signal too strong"
-#define Er10 "Hardware fault 1"
-#define Er11 "Hardware fault 2"
-#define Er12 "Hardware fault 3"
-#define Er13 "Hardware fault 4"
-#define Er14 "Hardware fault 5"
-#define Er15 "Laser signal not stable"
-#define Er16 "Hardware fault 6"
-#define Er17 "Hardware fault 7"
+// ── Laser commands ──────────────────────────────────────────────────────────
+#define LASER_ON 'O'
+#define LASER_OFF 'C'
+#define AUTO_MODE 'D'   // normal accuracy
+#define FAST_MODE 'F'   // low accuracy, quickest
+#define SLOW_MODE 'M'   // high accuracy, slowest
 
-#define CMD_DELAY 2000
+// A measurement that has not answered within this long has failed.
+#define MEASURE_TIMEOUT_MS 4000
 
-// Import required libraries
+// How long the module needs to settle after a command.
+#define CMD_SETTLE_MS 500
+
 #include <ESP8266WiFi.h>
-#include <ESP8266HTTPClient.h>
 #include <ESP8266WebServer.h>
-#include <ArduinoJson.h>
-#include <Arduino_JSON.h>
-#include <ArduinoJson.hpp>
 
-// WiFi credentials and API address. Copy config.h.example to config.h and fill
-// it in; config.h is gitignored so the password never reaches the repository.
+// WiFi credentials and the API address. Copy config.h.example to config.h;
+// config.h is gitignored so the password never reaches the repository.
 #include "config.h"
 
-String jsonBuffer;
-
-const char* ssid = WIFI_SSID;
-const char* password = WIFI_PASSWORD;
-
 ESP8266WebServer server(80);
-
-const char* host = API_HOST;
-const int port = API_PORT;
-
-String dist;
-String inputString;
 
 const char index_html[] PROGMEM = R"rawliteral(
 <!DOCTYPE HTML><html>
 <head>
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8">
+  <title>Scan Product</title>
   <link rel="icon" href="data:,">
   <style>
-    html {
-      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-    }
-
-    hr{
-      width:20%;
-    }
-
-    .header{
-      background: #5CE1E6;
-      height: 100%;
-      padding: 20px;
-      color: #195B6A;
-      display: flex;
-      flex-direction: row;
-      justify-content: space-between;
-    }
-
-    .main{
-      display:flex;
-      flex-direction: column;
-      align-items:center;
-      justify-content:center;
-    }
-
-    .btn-on{
-      height: 50px;
-      width: 50px;
-      border-radius: 50%;
-      background-color: green;
-      cursor: pointer;
-    }
-
-    .btn-off{
-      height: 50px;
-      width: 50px;
-      border-radius: 50%;
-      background-color: red;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .btn-2d{
-      height: 50px;
-      width: 50px;
-      border-radius: 50%;
-      background-color: orange;
-      color: white;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .hover:hover{
-      transform: scale(1.1);
-    }
-
-    .esp-btn {
-      background-color: #195B6A;
-      border: none;
-      color: white;
-      padding: 16px 40px;
-      font-size: 2vh;
-      margin: 2px;
-      border-radius: 8px;
-      cursor: pointer;
-      width: 20%;
-      text-align: center;
-      display: flex;
-      justify-content: center;
-    }
-
-      .esp-btn:hover{
-        color: #5CE1E6;
-        align-items: baseline;
-        transform: scale(1.1);
-      }
+    :root { --ink:#195B6A; --accent:#5CE1E6; --line:#d8dee0; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,sans-serif; color:#222; }
+    header { background:var(--accent); color:var(--ink); padding:14px 16px;
+             display:flex; justify-content:space-between; align-items:center; }
+    header b { font-size:1.05rem; }
+    header span { font-size:.75rem; opacity:.8; }
+    main { padding:12px; max-width:640px; margin:0 auto; }
+    .step { border:1px solid var(--line); border-radius:10px; margin-bottom:12px; overflow:hidden; }
+    .step > h2 { margin:0; padding:12px 14px; font-size:.95rem; background:#f4f7f8;
+                 border-bottom:1px solid var(--line); display:flex; gap:8px; align-items:center; }
+    .num { background:var(--ink); color:#fff; width:22px; height:22px; border-radius:50%;
+           display:inline-flex; align-items:center; justify-content:center; font-size:.8rem; flex:none; }
+    .step.done > h2 .num { background:#2e7d32; }
+    .body { padding:14px; }
+    .hint { margin:0 0 12px; font-size:.85rem; color:#5a6a6f; }
+    button { width:100%; padding:16px; font-size:1rem; border:0; border-radius:8px;
+             background:var(--ink); color:#fff; cursor:pointer; }
+    button:disabled { background:#9fb0b5; cursor:not-allowed; }
+    button.ghost { background:#eceff0; color:var(--ink); padding:11px; font-size:.9rem; }
+    button.go { background:#2e7d32; }
+    .row { display:flex; gap:8px; align-items:flex-end; }
+    .row > * { flex:1; }
+    .row > button { flex:0 0 42%; }
+    label { display:block; font-size:.75rem; color:#5a6a6f; margin-bottom:4px; }
+    input { width:100%; padding:14px; font-size:1.05rem; border:1px solid var(--line); border-radius:8px; }
+    .card { border:1px solid var(--line); border-radius:8px; padding:12px; margin-top:12px; }
+    .card .big { font-size:1.2rem; font-weight:600; }
+    .card .sub { color:#5a6a6f; font-size:.85rem; margin-top:2px; }
+    .epc { font-family:ui-monospace,monospace; font-size:.72rem; color:#5a6a6f; word-break:break-all; }
+    .msg { padding:10px 12px; border-radius:8px; font-size:.85rem; margin-top:12px; }
+    .err { background:#fdecec; color:#a33; }
+    .warn { background:#fff5e0; color:#8a5a00; }
+    .ok { background:#e8f5e9; color:#2e7d32; }
+    ul { list-style:none; padding:0; margin:12px 0 0; }
+    li { border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:6px; cursor:pointer; }
+    li.sel { border-color:var(--ink); background:#f0fbfc; }
+    li .tag { float:right; font-size:.7rem; background:var(--ink); color:#fff; padding:1px 7px; border-radius:9px; }
+    table { width:100%; border-collapse:collapse; font-size:.9rem; }
+    td { padding:6px 0; border-bottom:1px solid #eef2f3; }
+    td:first-child { color:#5a6a6f; width:38%; }
+    .hidden { display:none; }
   </style>
 </head>
 <body>
-  <div class="header">
-<div>ESP8266 Web Server</div>
-<div>Instituto Politecnico de Leiria</div>
-</div>
-<div class="main">
-<div style="display: flex; flex-direction: row; gap: 40px; box-sizing: border-box; padding: 10px;">
-  <div class="btn-on hover" onclick="turnOnLaser()"></div>
-  <div class="btn-off hover" onclick="turnOffLaser()"></div>
-  <div class="btn-2d hover" style="text-align:center" onclick="toggle3D()"> 2D </div>
+<header>
+  <b>Scan Product</b>
+  <span id="api"></span>
+</header>
+<main>
 
-</div>
+  <section class="step" id="s1">
+    <h2><i class="num">1</i> Position</h2>
+    <div class="body">
+      <p class="hint">Stand at the slot and aim the antenna at the control tag on the floor.</p>
+      <button id="btnCtl" onclick="readControlTag()">Read control tag</button>
+      <div id="ctlMsg"></div>
+      <div id="ctlCard" class="card hidden">
+        <div class="big" id="ctlRack"></div>
+        <div class="sub" id="ctlSlot"></div>
+        <div class="epc" id="ctlEpc"></div>
+      </div>
+    </div>
+  </section>
 
-  <p id="tag1">Control Tag 1 Distance: ?</p>
-  <p id="ts1">Timestamp: ?</p>
-  <div class="esp-btn" onclick="firstControlTag()"> Control Tag 1 </div>
+  <section class="step" id="s2">
+    <h2><i class="num">2</i> Product</h2>
+    <div class="body">
+      <p class="hint">Keep standing at the control tag, aim at the box, then measure.</p>
+      <div class="row">
+        <div>
+          <label>Laser distance (m)</label>
+          <input id="dist" type="number" step="0.001" min="0" placeholder="0.000">
+        </div>
+        <button class="ghost" id="btnLaser" onclick="measure()">Measure</button>
+      </div>
+      <button id="btnId" class="go" style="margin-top:10px" onclick="identify()">Identify product</button>
+      <div id="idMsg"></div>
+      <ul id="cands"></ul>
+    </div>
+  </section>
 
-  <p id="tag2">Control Tag 2: ?</p>
-  <p id="ts2">Timestamp: ?</p>
-  <div class="esp-btn" onclick="secondControlTag()"> Control tag 2 </div>
+  <section class="step" id="s3">
+    <h2><i class="num">3</i> Confirm</h2>
+    <div class="body">
+      <table id="summary"></table>
+      <button id="btnSave" class="go" style="margin-top:12px" onclick="store()">Store product</button>
+      <button class="ghost" style="margin-top:8px" onclick="resetAll()">Start over</button>
+      <div id="saveMsg"></div>
+      <button id="btnUndo" class="ghost hidden" style="margin-top:8px" onclick="undo()">Undo last</button>
+    </div>
+  </section>
 
-  <p id="firstValue">First Measure: ?</p>
-  <p id="date1">Timestamp: ?</p>
-  <div class="esp-btn" onclick="firstMeasure()"> 1st Measure </div>
-
-  <p id="secondValue">Second Measure: ?</p>
-  <p id="date2">Timestamp: ?</p>
-  <div class="esp-btn" onclick="secondMeasure()"> 2nd Measure </div>
-
-  <p id="heightValue"></p>
-  <p id="date3">Timestamp: ?</p>
-  <div id="height1" class="esp-btn" onclick="heightMeasure()"> Height Measure </div>
-  <div class="esp-btn" onclick="postMeasureData()"> Post to Api</div>
-  </div>
+</main>
 <script>
-  var distControlTag1;
-  var distControlTag2;
-  var tsControlTag1;
-  var tsControlTag2;
+var API = "";
+var position = null;      // the rack slot resolved from the control tag
+var candidates = [];      // every tag heard, best match first
+var picked = -1;          // which candidate the operator settled on
+var lastId = null;        // registration id, so a mis-scan can be undone
 
-  var distL;
-  var distR;
-  var distH;
-  var timeStampL;
-  var timeStampR;
-  var timeStampH
+// Below this the winner barely beat the runner-up: ask rather than tell.
+var LOW_CONFIDENCE = 0.3;
 
-  var _3dMeasure = true;
+function el(id) { return document.getElementById(id); }
 
-  function toggle3D() {
-    const heightValue = document.getElementById("heightValue");
-    const date3 = document.getElementById("date3");
-    const height1 = document.getElementById("height1");
-
-    if (heightValue.style.display === "none" || heightValue.style.display === "") {
-        heightValue.style.display = "block";
-        date3.style.display = "block";
-        height1.style.display = "block";
-        _3dMeasure = true;
-    } else {
-        heightValue.style.display = "none";
-        date3.style.display = "none";
-        height1.style.display = "none";
-        _3dMeasure = false;
-    }
+function msg(where, text, kind) {
+  el(where).innerHTML = text ? '<div class="msg ' + kind + '">' + text + '</div>' : '';
 }
 
-  function turnOnLaser(){
-    var xhr = new XMLHttpRequest();
-    xhr.open("GET", "/laserOn", true);
-    xhr.send();
+function busy(id, on, label) {
+  el(id).disabled = on;
+  el(id).textContent = on ? 'Working...' : label;
+}
+
+// The API may answer with a plain-text reason; fall back to a generic line.
+function reason(response, body, fallback) {
+  return (typeof body === 'string' && body) ? body : fallback;
+}
+
+async function call(path, options) {
+  var res = await fetch(API + path, options);
+  var text = await res.text();
+  var data = null;
+  try { data = JSON.parse(text); } catch (e) { data = text; }
+  if (!res.ok) throw { body: data, status: res.status };
+  return data;
+}
+
+async function readControlTag() {
+  busy('btnCtl', true);
+  msg('ctlMsg', '', '');
+  el('ctlCard').classList.add('hidden');
+  position = null;
+
+  try {
+    var reading = await call('/api/readings/controlTags/strongest?windowSeconds=5');
+    position = await call('/api/rackPositions/controlTags/' + encodeURIComponent(reading.epc));
+
+    el('ctlRack').textContent = position.rack.name;
+    el('ctlSlot').textContent = 'Line ' + position.line + ' · Column ' + position.column
+                              + ' · ' + position.rack.room;
+    el('ctlEpc').textContent = position.epc;
+    el('ctlCard').classList.remove('hidden');
+    el('s1').classList.add('done');
+  } catch (e) {
+    msg('ctlMsg', reason(e, e.body, 'No control tag detected. Aim at the floor tag and try again.'), 'err');
+  } finally {
+    busy('btnCtl', false, 'Read control tag');
   }
+}
 
-  function turnOffLaser(){
-    var xhr = new XMLHttpRequest();
-    xhr.open("GET", "/laserOff", true);
-    xhr.send();
+// Fires the laser through this device and drops the reading into the field,
+// so the distance is measured rather than typed.
+async function measure() {
+  busy('btnLaser', true);
+  try {
+    var res = await fetch('/measure');
+    var text = (await res.text()).trim();
+    if (!res.ok) throw text;
+    el('dist').value = text;
+  } catch (e) {
+    msg('idMsg', typeof e === 'string' && e ? e : 'The laser did not answer.', 'err');
+  } finally {
+    busy('btnLaser', false, 'Measure');
   }
+}
 
-  function firstControlTag(){
-    var xhr = new XMLHttpRequest();
-        xhr.onreadystatechange = function() {
-          if (this.readyState == 4 && this.status == 200) {
-            distControlTag1 = this.responseText;
-            console.log(distControlTag1);
-            document.getElementById('tag1').innerHTML = 'Control Tag 1: ' + distControlTag1 + ' m';
-            tsControlTag1 = formatDateNow();
-            document.getElementById('ts1').innerHTML = tsControlTag1;
-          }
-        };
-        xhr.open("GET", "/measure", true);
-        xhr.send();
-  }
+async function identify() {
+  var distance = parseFloat(el('dist').value);
+  if (!(distance > 0)) { msg('idMsg', 'Measure the distance first.', 'err'); return; }
+  if (!position) { msg('idMsg', 'Read the control tag first.', 'err'); return; }
 
-  function secondControlTag(){
-    var xhr = new XMLHttpRequest();
-        xhr.onreadystatechange = function() {
-          if (this.readyState == 4 && this.status == 200) {
-            distControlTag2 = this.responseText;
-            console.log(distControlTag2);
-            document.getElementById('tag2').innerHTML = 'Control Tag 2: ' + distControlTag2 + ' m';
-            tsControlTag2 = formatDateNow();
-            document.getElementById('ts2').innerHTML = tsControlTag2;
-          }
-        };
-        xhr.open("GET", "/measure", true);
-        xhr.send();
-  }
+  busy('btnId', true);
+  msg('idMsg', '', '');
+  el('cands').innerHTML = '';
+  candidates = [];
+  picked = -1;
 
-  function firstMeasure() {
-    var xhr = new XMLHttpRequest();
-    xhr.onreadystatechange = function() {
-      if (this.readyState == 4 && this.status == 200) {
-        distL = this.responseText;
-        console.log(distL);
-        document.getElementById('firstValue').innerHTML = 'First Value: ' + distL + ' m';
-        timeStampL = formatDateNow();
-        document.getElementById('date1').innerHTML = timeStampL;
-      }
-    };
-    xhr.open("GET", "/measure", true);
-    xhr.send();
-  }
+  try {
+    var result = await call('/api/readings/match', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ laserDistance: distance, windowSeconds: 5 })
+    });
 
-  function secondMeasure() {
-     var xhr = new XMLHttpRequest();
-    xhr.onreadystatechange = function() {
-      if (this.readyState == 4 && this.status == 200) {
-        distR = this.responseText;
-        console.log(distR);
-        document.getElementById('secondValue').innerHTML = 'Second Value: '+ distR + ' m';
-        timeStampR = formatDateNow();
-        document.getElementById('date2').innerHTML = timeStampR;
-      }
-    };
-    xhr.open("GET", "/measure", true);
-    xhr.send();
-  }
-
-  function heightMeasure(){
-    var xhr = new XMLHttpRequest();
-    xhr.onreadystatechange = function() {
-      if (this.readyState == 4 && this.status == 200) {
-        distH = this.responseText;
-        console.log(distH);
-        document.getElementById('heightValue').innerHTML = 'Height Value:' + distH + ' m';
-        timeStampH = formatDateNow();
-        document.getElementById('date3').innerHTML = timeStampH;
-      }
-    };
-    xhr.open("GET", "/measure", true);
-    xhr.send();
-  }
-
-  function postMeasureData(){
-    const xhr = new XMLHttpRequest();
-    let data = {};
-    if(_3dMeasure){
-      data = {
-        tsControlTag1: tsControlTag1,
-        distanceCTag1: distControlTag1,
-
-        tsControlTag2: tsControlTag2,
-        distanceCTag2: distControlTag2,
-
-        tsLeft: timeStampL,
-        distanceLeft: distL,
-
-        tsRight: timeStampR,
-        distanceRight: distR,
-
-        tsHeight: timeStampH,
-        distanceHeight: distH,
-      };
-    }else{
-       data = {
-        tsControlTag1: tsControlTag1,
-        distanceCTag1: distControlTag1,
-
-        tsControlTag2: tsControlTag2,
-        distanceCTag2: distControlTag2,
-
-        tsLeft: timeStampL,
-        distanceLeft: distL,
-
-        tsRight: timeStampR,
-        distanceRight: distR,
-      };
+    candidates = result.candidates || [];
+    if (!candidates.length) {
+      msg('idMsg', 'No tags heard. Aim at the box and try again.', 'err');
+      return;
     }
 
-    xhr.onreadystatechange = function () {
-      if (xhr.readyState === XMLHttpRequest.DONE) {
-        if (xhr.status === 200) {
-          const responseData = JSON.parse(xhr.responseText);
-          console.log(responseData);
-          // Process responseData here after successful POST
-        } else {
-          // Handle errors in case the POST request fails
-          console.log("Erro");
-        }
-      }
-    };
+    picked = 0;
+    render(result);
 
-    if(_3dMeasure){
-      xhr.open('POST', "/api/3d", true);
+    if (!result.match) {
+      msg('idMsg', 'Nothing sits at that distance. Check the reading, or pick a candidate.', 'warn');
+    } else if (result.confidence < LOW_CONFIDENCE) {
+      msg('idMsg', 'Close call between candidates — aim again, or pick one below.', 'warn');
     }
-    else{
-      xhr.open('POST', "/api/2d", true);
-    }
-
-    xhr.setRequestHeader('Content-Type', 'application/json');
-    xhr.send(JSON.stringify(data));
+    el('s2').classList.add('done');
+  } catch (e) {
+    msg('idMsg', reason(e, e.body, 'Could not identify the product.'), 'err');
+  } finally {
+    busy('btnId', false, 'Identify product');
   }
+}
 
-  function formatDateNow() {
-    const now = Date.now();
-    const dateObj = new Date(now);
+function render(result) {
+  var html = '';
+  for (var i = 0; i < candidates.length; i++) {
+    var c = candidates[i];
+    var best = (i === 0 && result.match)
+             ? '<span class="tag">' + Math.round(result.confidence * 100) + '%</span>' : '';
+    html += '<li class="' + (i === picked ? 'sel' : '') + '" onclick="pick(' + i + ')">'
+          + best
+          + '<div class="epc">' + c.epc + '</div>'
+          + '<div class="sub">' + c.estimatedDistance.toFixed(2) + ' m · RSSI '
+          + c.medianRssi + ' · ' + c.readCount + ' reads</div></li>';
+  }
+  el('cands').innerHTML = html;
+  summarise();
+}
 
-    const year = dateObj.getFullYear();
-    const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-    const day = String(dateObj.getDate()).padStart(2, '0');
-    const hour = String(dateObj.getHours()).padStart(2, '0');
-    const minute = String(dateObj.getMinutes()).padStart(2, '0');
-    const second = String(dateObj.getSeconds()).padStart(2, '0');
-    const millisecond = String(dateObj.getMilliseconds()).padStart(3, '0');
+function pick(i) { picked = i; render({ match: null, confidence: 0 }); }
 
-    const formattedDate = `${year}-${month}-${day}T${hour}:${minute}:${second}.${millisecond}Z`;
-    return formattedDate;
-    }
+function summarise() {
+  if (picked < 0 || !position) { el('summary').innerHTML = ''; return; }
+  el('summary').innerHTML =
+      '<tr><td>Rack</td><td>' + position.rack.name + '</td></tr>'
+    + '<tr><td>Slot</td><td>Line ' + position.line + ' · Column ' + position.column + '</td></tr>'
+    + '<tr><td>Product</td><td class="epc">' + candidates[picked].epc + '</td></tr>'
+    + '<tr><td>Distance</td><td>' + parseFloat(el('dist').value).toFixed(2) + ' m</td></tr>';
+}
+
+async function store() {
+  if (picked < 0 || !position) { msg('saveMsg', 'Nothing to store yet.', 'err'); return; }
+
+  busy('btnSave', true);
+  msg('saveMsg', '', '');
+
+  try {
+    var created = await call('/api/rackPositions/tags', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        controlTagEpc: position.epc,
+        tagEpc: candidates[picked].epc,
+        distance: parseFloat(el('dist').value)
+      })
+    });
+
+    lastId = created.id;
+    el('btnUndo').classList.remove('hidden');
+    msg('saveMsg', 'Stored at ' + position.rack.name + ' L' + position.line + ' C' + position.column, 'ok');
+    nextProduct();
+  } catch (e) {
+    msg('saveMsg', reason(e, e.body, 'Could not store the product.'), 'err');
+  } finally {
+    busy('btnSave', false, 'Store product');
+  }
+}
+
+async function undo() {
+  if (lastId === null) return;
+  var id = lastId;
+  lastId = null;
+  el('btnUndo').classList.add('hidden');
+
+  try {
+    await call('/api/rackPositions/tags/' + id, { method: 'DELETE' });
+    msg('saveMsg', 'Registration undone.', 'ok');
+  } catch (e) {
+    msg('saveMsg', reason(e, e.body, 'Could not undo.'), 'err');
+  }
+}
+
+// Several boxes usually go into the same slot, so the position is kept and
+// only the product is cleared.
+function nextProduct() {
+  el('dist').value = '';
+  el('cands').innerHTML = '';
+  el('summary').innerHTML = '';
+  candidates = [];
+  picked = -1;
+  el('s2').classList.remove('done');
+  msg('idMsg', '', '');
+}
+
+function resetAll() {
+  position = null;
+  el('ctlCard').classList.add('hidden');
+  el('s1').classList.remove('done');
+  msg('ctlMsg', '', '');
+  msg('saveMsg', '', '');
+  nextProduct();
+}
+
+// The API address is configured on the device, not baked into this page.
+fetch('/config')
+  .then(function (r) { return r.json(); })
+  .then(function (c) {
+    API = c.apiBaseUrl;
+    el('api').textContent = API.replace(/^https?:\/\//, '');
+  });
 </script>
 </body>
 </html>
 )rawliteral";
 
+// ── Laser ───────────────────────────────────────────────────────────────────
+
+/**
+ * Fires one measurement and returns the distance in meters, or an empty string
+ * if the module did not answer in time.
+ *
+ * The module replies as  <MM>:<T><O>.<te><h><th>m,<SQ0><SQ1><SQ2><SQ3>
+ * for example  "F: 1.234m,0079", where the trailing signal quality is lower
+ * for more reliable results. Distances under 10 m put a space in the tens
+ * digit, so the number is taken from between the colon and the 'm'.
+ */
+String readDistance() {
+  // Drop anything left over from a previous reading.
+  while (Serial.available()) {
+    Serial.read();
+  }
+
+  Serial1.write(FAST_MODE);
+
+  String raw = "";
+  unsigned long deadline = millis() + MEASURE_TIMEOUT_MS;
+
+  // The reply ends at the signal quality digits that follow the comma.
+  while (millis() < deadline) {
+    while (Serial.available()) {
+      char c = Serial.read();
+
+      if (c == '\r' || c == '\n') {
+        if (raw.length() > 0) return parseDistance(raw);
+        continue;
+      }
+
+      raw += c;
+
+      int comma = raw.indexOf(',');
+      if (comma >= 0 && raw.length() - comma > 4) return parseDistance(raw);
+    }
+    yield();
+  }
+
+  return raw.length() > 0 ? parseDistance(raw) : String("");
+}
+
+/** Pulls the numeric distance out of a module reply. */
+String parseDistance(const String& raw) {
+  int start = raw.indexOf(':');
+  int end = raw.indexOf('m');
+
+  if (start < 0 || end < 0 || end <= start) return String("");
+
+  String value = raw.substring(start + 1, end);
+  value.trim();
+
+  return value;
+}
+
+// ── Routes ──────────────────────────────────────────────────────────────────
 
 void handleRoot() {
-  server.send(200, "text/html", index_html);
+  server.send_P(200, "text/html", index_html);
 }
 
-void handleLaserOn(){
-  Serial1.write(ON);  // Truns ON the laser
-  server.send(200, "text/plain", "Laser On");
-}
-
-void handleLaserOff(){
-  Serial1.write(OFF);  // Truns ON the laser
-  server.send(200, "text/plain", "Laser Off");
+void handleConfig() {
+  server.send(200, "application/json", String("{\"apiBaseUrl\":\"") + API_BASE_URL + "\"}");
 }
 
 void handleMeasure() {
   String distance = readDistance();
-  distance = strtok(const_cast<char*>(distance.c_str()), ",");
-  distance = strtok(const_cast<char*>(distance.c_str()), "m");
+
+  if (distance.length() == 0) {
+    server.send(504, "text/plain", "The laser did not answer. Check aim and power.");
+    return;
+  }
+
   server.send(200, "text/plain", distance);
 }
 
-void handlePostApi(bool _3dMeasure) {
-  if (server.hasArg("plain")) {
-    // Parse JSON payload
-    DynamicJsonDocument doc(1024);
-    DeserializationError error = deserializeJson(doc, server.arg("plain"));
+void handleLaserOn() {
+  Serial1.write(LASER_ON);
+  server.send(200, "text/plain", "on");
+}
 
-    if (error) {
-      server.send(400, "application/json", "{\"error\":\"Invalid JSON\"}");
-    } else {
-      // Access JSON data
-      const char* tsControlTag1 = doc["tsControlTag1"];
-      const char* distanceCTag1 = doc["distanceCTag1"];
-      const char* tsControlTag2 = doc["tsControlTag2"];
-      const char* distanceCTag2 = doc["distanceCTag2"];
-      const char* tsLeft = doc["tsLeft"];
-      const char* distanceLeft = doc["distanceLeft"];
-      const char* tsRight = doc["tsRight"];
-      const char* distanceRight = doc["distanceRight"];
-
-      String response = "";
-      if(_3dMeasure){
-        const char* tsHeight = doc["tsHeight"];
-        const char* distanceHeight = doc["distanceHeight"];
-
-        response = postDataToWebApi(tsControlTag1, distanceCTag1, tsControlTag2, distanceCTag2, tsLeft, distanceLeft, tsRight, distanceRight, tsHeight, distanceHeight);
-      }
-      else{
-        response = postDataToWebApi(tsControlTag1, distanceCTag1, tsControlTag2, distanceCTag2, tsLeft, distanceLeft, tsRight, distanceRight, "", "");
-      }
-
-      // Send response
-      server.send(200, "application/json", response);
-    }
-  } else {
-    server.send(400, "application/json", "{\"error\":\"Missing payload\"}");
-  }
+void handleLaserOff() {
+  Serial1.write(LASER_OFF);
+  server.send(200, "text/plain", "off");
 }
 
 void setup() {
-  Serial.begin(19200);  // Serial <-> Computer
+  // UART0: debug out on TX, laser replies in on RX.
+  Serial.begin(19200);
   delay(10);
 
-  Serial1.begin(19200, SERIAL_8N1);  // Serial <-> Laser Module: <speed->19200; databits->8; parity->None; stopbits->1;  Handshake->None>
+  // UART1: transmit only, carries commands to the laser.
+  Serial1.begin(19200, SERIAL_8N1);
   delay(10);
 
-  // Connect to Wi-Fi
-  WiFi.begin(ssid, password);
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   while (WiFi.status() != WL_CONNECTED) {
     delay(1000);
     Serial.println("Connecting to WiFi..");
   }
-
-  // Print ESP Local IP Address
   Serial.println(WiFi.localIP());
 
-  // Route for root / web page
+  Serial1.write(LASER_ON);
+  delay(CMD_SETTLE_MS);
+
   server.on("/", handleRoot);
-
-  // Route for measures
+  server.on("/config", handleConfig);
   server.on("/measure", handleMeasure);
-
-  // Routes to post distances
-  server.on("/api/2d", []() { handlePostApi(false); });
-  server.on("/api/3d", []() { handlePostApi(true); });
-
-  //Routes to turn on or off laser
   server.on("/laserOn", handleLaserOn);
   server.on("/laserOff", handleLaserOff);
-
   server.begin();
 }
 
-
 void loop() {
   server.handleClient();
-}
-
-String readDistance() {
-  inputString.reserve(200);
-  inputString = "";
-
-  while (Serial.available() <= 0)  // Serial buffer is empty... Lets write!
-  {
-    Serial1.write(ON);  // Truns ON the laser
-    delay(CMD_DELAY);
-    delay(500);
-    Serial.flush();
-    Serial.print(Serial1.read());  // DEBUG -> Laser returns "-1" if error. Else "Brownout detector was triggered" (or ESP Guru Meditation Error ?)
-  }
-
-
-  Serial1.write(FAST_MODE);  // D for AUTO Measurements, NORMAL accuracy; M for SLOW measurements, HIGH accuracy; F for FAST measurements, LOW accuracy;
-  delay(500);
-  Serial.flush();
-  Serial.print(Serial.read());  // DEBUG -> Laser returns "-1" if error.
-
-  while (Serial.available())  // Concatenates the received strings till the buffer is empty.
-  {
-    char inChar = Serial.read();
-    inputString += inChar;
-  }
-
-  /* THE RECEIVED STRING IS FORMATED AS:
-     *  <MM>:<T><O>.<te><h><th>m,<SQ0><SQ1><SQ2><SQ3>
-     *  MM: MEASUREMENT MODE
-     *  T: TENS
-     *  O: ONES
-     *  te: TENTHS
-     *  h: HUNDREDTHS
-     *  th: THOUSANDTHS
-     *  SQ: SIGNAL QUALITY
-     *
-     *  -> Smaller SQ value stands for more reliable distance result
-     *  -> If the distance is no more than 10.000 m, the tens digit will be replace by a space character
-     */
-  Serial.print(inputString);
-  delay(CMD_DELAY);
-
-  //Serial1.write(OFF);  //Close Laser reader
-    //Close Laser reader
-  //delay(CMD_DELAY);
-  //    delay(500);
-  //    Serial1.flush();
-  //    Serial.print(Serial1.read());   // DEBUG -> Laser returns "-1" if error.
-
-  int pos = inputString.lastIndexOf(' ');
-  String lastSubstring = inputString.substring(pos + 1);
-  Serial1.write(ON);
-  return lastSubstring;
-}
-
-String postDataToWebApi(String tsControlTag1, String distanceCTag1, String tsControlTag2, String distanceCTag2, String tsLeft, String distanceLeft, String tsRight, String distanceRight, String tsHeight, String distanceHeight) {
-  Serial.println("Posting JSON data to server...");
-
-  // Make an HTTP request
-  WiFiClient client;
-  HTTPClient http;
-
-  // Construct the full URL
-  String url = String(API_SCHEME) + "://" + String(host) + ":" + String(port)
-             + (tsHeight != "" ? "/api/tag3D/position" : "/api/tag2D/position");
-
-  http.begin(client, url);
-  http.addHeader("Content-Type", "application/json");
-
-  // Create a DynamicJsonDocument for building the JSON payload
-  DynamicJsonDocument jsonPayload(256);  // Adjust the size as needed
-
-
-  // Serialize the JSON payload to a string
-  String jsonPayloadStr;
-  serializeJson(jsonPayload, jsonPayloadStr);
-
-  Serial.println(jsonPayloadStr);
-  int httpResponseCode = http.POST(jsonPayloadStr);
-
-  if (httpResponseCode > 0) {
-    String response = http.getString();
-    Serial.println("HTTP Response Code: " + String(httpResponseCode));
-    Serial.println("Response: " + response);
-  } else {
-    Serial.println("Error: HTTP request failed");
-    Serial.println(http.getString());
-  }
-
-  http.end();
-  delay(5000);  // Wait 5 seconds before making the next request
-  return jsonPayloadStr;
 }
