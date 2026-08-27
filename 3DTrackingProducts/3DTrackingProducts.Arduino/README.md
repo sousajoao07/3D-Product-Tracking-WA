@@ -59,17 +59,42 @@ cp LaserAntennaReader/config.h.example LaserAntennaReader/config.h
 ```
 
 `API_BASE_URL` has to resolve **from the operator's phone**, not from the
-ESP8266, since the browser is what calls it. Two things catch people out here:
+ESP8266, since the browser is what calls it.
 
-- **The API must listen on the network interface**, not just loopback. Started
-  plainly it binds to localhost and nothing else on the LAN can reach it:
-  ```bash
-  dotnet run --urls "http://0.0.0.0:5115"
-  ```
-- **Prefer the HTTP endpoint over HTTPS.** The development certificate is
-  self-signed, and a browser will refuse `fetch()` to it without a word in the
-  page — the request simply fails. Serving the API over plain HTTP on the local
-  network avoids an afternoon of debugging nothing.
+## Putting the API on the local network
+
+The default launch profile binds to `localhost`, so nothing else on the network
+can reach it. There is a `LAN` profile for field testing that binds to every
+interface over plain HTTP:
+
+```bash
+cd 3DTrackingProducts.Api
+dotnet run --launch-profile LAN        # http://0.0.0.0:5115
+```
+
+Then point `API_BASE_URL` at this machine's address on the network:
+
+```bash
+ipconfig getifaddr en0                 # e.g. 192.168.68.106
+```
+
+Two things catch people out:
+
+- **Plain HTTP, not HTTPS.** The development certificate is self-signed and a
+  browser will refuse `fetch()` to it without a word in the page — the request
+  simply fails. That is why the `LAN` profile serves HTTP only.
+- **The address changes.** It comes from DHCP, so re-check it before a session
+  rather than trusting what is in `config.h` from last time. A static lease on
+  the router is worth setting up if this becomes routine.
+
+On macOS also check the firewall is not blocking inbound connections:
+
+```bash
+/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate
+```
+
+Phone and ESP8266 must both be on the same network as the API — the same one
+named in `WIFI_SSID`.
 
 ## Known issue in the original sketch
 
