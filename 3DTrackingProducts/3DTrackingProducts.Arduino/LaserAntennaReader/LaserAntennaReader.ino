@@ -361,57 +361,107 @@ fetch('/config')
 // ── Laser ───────────────────────────────────────────────────────────────────
 
 /**
- * Fires one measurement and returns the distance in meters, or an empty string
- * if the module did not answer in time.
+ * Collects whatever the module sends back after being told to measure.
  *
- * The module replies as  <MM>:<T><O>.<te><h><th>m,<SQ0><SQ1><SQ2><SQ3>
- * for example  "F: 1.234m,0079", where the trailing signal quality is lower
- * for more reliable results. Distances under 10 m put a space in the tens
- * digit, so the number is taken from between the colon and the 'm'.
+ * The module has to be woken with ON before each measurement: it does not stay
+ * listening indefinitely, which is why the original sketch sat in a loop
+ * resending ON until bytes appeared. Sending it once at boot is not enough.
  */
-String readDistance() {
+String captureReply(unsigned long timeoutMs) {
   // Drop anything left over from a previous reading.
   while (Serial.available()) {
     Serial.read();
   }
 
+  Serial1.write(LASER_ON);
+  delay(CMD_SETTLE_MS);
+
   Serial1.write(FAST_MODE);
 
   String raw = "";
-  unsigned long deadline = millis() + MEASURE_TIMEOUT_MS;
+  unsigned long deadline = millis() + timeoutMs;
 
-  // The reply ends at the signal quality digits that follow the comma.
   while (millis() < deadline) {
     while (Serial.available()) {
       char c = Serial.read();
 
       if (c == '\r' || c == '\n') {
-        if (raw.length() > 0) return parseDistance(raw);
+        if (raw.length() > 0) return raw;
         continue;
       }
 
       raw += c;
 
+      // The reply ends at the signal quality digits that follow the comma.
       int comma = raw.indexOf(',');
-      if (comma >= 0 && raw.length() - comma > 4) return parseDistance(raw);
+      if (comma >= 0 && raw.length() - comma > 4) return raw;
+
+      if (raw.length() > 120) return raw;  // runaway guard
     }
     yield();
   }
 
-  return raw.length() > 0 ? parseDistance(raw) : String("");
+  return raw;
 }
 
-/** Pulls the numeric distance out of a module reply. */
+/**
+ * Fires one measurement and returns the distance in meters, or an empty string
+ * if the module did not answer in time.
+ */
+String readDistance() {
+  return parseDistance(captureReply(MEASURE_TIMEOUT_MS));
+}
+
+/**
+ * Pulls the numeric distance out of a module reply.
+ *
+ * The documented format is  <MM>:<T><O>.<te><h><th>m,<SQ0><SQ1><SQ2><SQ3>
+ * for example  "F: 1.234m,0079". Distances under 10 m leave a space in the
+ * tens digit, so the number sits between the colon and the 'm'.
+ *
+ * Modules and firmware revisions vary, so if that shape does not match, the
+ * first number anywhere in the reply is used rather than reporting a failure
+ * for what may be a perfectly good reading in a slightly different wrapper.
+ */
 String parseDistance(const String& raw) {
   int start = raw.indexOf(':');
   int end = raw.indexOf('m');
 
-  if (start < 0 || end < 0 || end <= start) return String("");
+  if (start >= 0 && end > start) {
+    String value = raw.substring(start + 1, end);
+    value.trim();
+    if (value.length() > 0) return value;
+  }
 
-  String value = raw.substring(start + 1, end);
-  value.trim();
+  // Fallback: first digit run, decimal point included.
+  int i = 0;
+  while (i < (int)raw.length() && !isDigit(raw[i])) i++;
 
-  return value;
+  int from = i;
+  bool seenDot = false;
+  while (i < (int)raw.length() && (isDigit(raw[i]) || (raw[i] == '.' && !seenDot))) {
+    if (raw[i] == '.') seenDot = true;
+    i++;
+  }
+
+  return (i > from) ? raw.substring(from, i) : String("");
+}
+
+/** Renders bytes so non-printable characters are visible in the diagnostic. */
+String describeBytes(const String& raw) {
+  String out = "";
+  for (unsigned int i = 0; i < raw.length(); i++) {
+    char c = raw[i];
+    if (c >= 32 && c < 127) {
+      out += c;
+    } else {
+      out += "\\x";
+      const char* hex = "0123456789ABCDEF";
+      out += hex[(c >> 4) & 0x0F];
+      out += hex[c & 0x0F];
+    }
+  }
+  return out;
 }
 
 // ── Routes ──────────────────────────────────────────────────────────────────
@@ -433,6 +483,34 @@ void handleMeasure() {
   }
 
   server.send(200, "text/plain", distance);
+}
+
+/**
+ * Diagnostic: shows exactly what the module sent back, and what was parsed out
+ * of it. This separates the three things that all surface as "no answer":
+ *
+ *   bytes empty          -> nothing is arriving: wiring, power, or the laser's
+ *                           TX is not on GPIO3. Check the module is lit.
+ *   bytes look like junk -> something arrives but the baud rate is wrong.
+ *   bytes look right,
+ *   distance empty       -> the reply format differs from the expected one and
+ *                           the parser needs adjusting to match.
+ */
+void handleRaw() {
+  unsigned long timeout = MEASURE_TIMEOUT_MS;
+  if (server.hasArg("ms")) {
+    timeout = (unsigned long)server.arg("ms").toInt();
+    if (timeout < 200 || timeout > 20000) timeout = MEASURE_TIMEOUT_MS;
+  }
+
+  String raw = captureReply(timeout);
+
+  String body = String("{\"bytes\":\"") + describeBytes(raw) + "\","
+              + "\"length\":" + raw.length() + ","
+              + "\"distance\":\"" + parseDistance(raw) + "\","
+              + "\"timeoutMs\":" + timeout + "}";
+
+  server.send(200, "application/json", body);
 }
 
 void handleLaserOn() {
@@ -468,6 +546,7 @@ void setup() {
   server.on("/", handleRoot);
   server.on("/config", handleConfig);
   server.on("/measure", handleMeasure);
+  server.on("/raw", handleRaw);  // diagnostic, see handleRaw
   server.on("/laserOn", handleLaserOn);
   server.on("/laserOff", handleLaserOff);
   server.begin();
