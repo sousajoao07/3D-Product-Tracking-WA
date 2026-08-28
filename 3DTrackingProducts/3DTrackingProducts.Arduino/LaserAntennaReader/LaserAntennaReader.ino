@@ -67,7 +67,7 @@ const char index_html[] PROGMEM = R"rawliteral(
     * { box-sizing: border-box; }
     body { margin:0; font-family:-apple-system,BlinkMacSystemFont,sans-serif; color:#222; }
     header { background:var(--accent); color:var(--ink); padding:14px 16px;
-             display:flex; justify-content:space-between; align-items:center; }
+             display:flex; justify-content:space-between; align-items:center; gap:16px; }
     header b { font-size:1.05rem; }
     header span { font-size:.75rem; opacity:.8; }
     main { padding:12px; max-width:640px; margin:0 auto; }
@@ -105,7 +105,10 @@ const char index_html[] PROGMEM = R"rawliteral(
     td { padding:6px 0; border-bottom:1px solid #eef2f3; }
     td:first-child { color:#5a6a6f; width:38%; }
     .hidden { display:none; }
+    /* width:auto undoes the full-width rule above, which would otherwise
+       stretch this button across the header and shove it against the title. */
     .laser { display:flex; align-items:center; gap:7px; cursor:pointer;
+             width:auto; flex:none; white-space:nowrap;
              background:rgba(255,255,255,.45); border:0; border-radius:16px;
              padding:6px 11px; font-size:.78rem; color:var(--ink); }
     .dot { width:10px; height:10px; border-radius:50%; background:#9aa; flex:none; }
