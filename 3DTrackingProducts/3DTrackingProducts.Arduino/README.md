@@ -26,7 +26,26 @@ browser, which works because the API allows any origin.
 Proxying them through the ESP8266 would mean parsing and re-emitting every
 request on a device with tens of kilobytes of RAM, and would duplicate logic
 that already exists. Keeping the flow in JavaScript makes the sketch a
-rangefinder driver: `/measure`, `/laserOn`, `/laserOff`, `/config`.
+rangefinder driver:
+
+| Route | |
+|---|---|
+| `GET /measure` | Fire the laser, return the distance in meters. `504` if it does not answer |
+| `GET /laser?on=1\|0` | Keep the aiming dot lit, or not. No argument reports the current state |
+| `GET /raw` | Diagnostic — the bytes the module sent and what was parsed from them |
+| `GET /config` | The API address this device is configured with |
+
+## The aiming dot
+
+The laser is the only aiming aid there is. With a wide-lobed antenna, the dot
+is what tells the operator they are on the tag rather than merely near it, so
+**it stays lit by default** and the header carries a toggle to turn it off when
+the device is idle.
+
+The choice sticks: it decides whether the laser is switched off again after a
+measurement. Note that the module is always woken and lit *for* the reading
+regardless — that is required to get an answer at all — so the toggle governs
+what happens between readings, not during them.
 
 ## Wiring
 
@@ -107,17 +126,41 @@ measurements look empty in the database.
 *(An earlier note here claimed `readDistance` reading from `Serial` was a bug.
 It was not: UART1 cannot receive, so reading from `Serial` is the only option.)*
 
+## When the laser does not answer
+
+`/measure` returns `504 The laser did not answer` when nothing usable came
+back. Three quite different faults produce that same message, so go to `/raw`
+first — it reports the bytes received and what was parsed out of them:
+
+| `/raw` shows | Cause |
+|---|---|
+| `length: 0`, empty `bytes` | Nothing is arriving. Power, wiring, or the module's TX is not on GPIO3 |
+| `bytes` full of `\xNN` | Bytes arrive but the baud rate is wrong |
+| Sensible `bytes`, empty `distance` | The reply shape differs from the expected one; adjust `parseDistance` |
+
+Two hardware causes worth ruling out before suspecting the code:
+
+- **Current.** The module needs 300 mA+. Powered from the ESP8266's own 3.3 V
+  pin it may simply not have enough, especially with WiFi drawing peaks — a
+  classic cause of a module that never replies.
+- **GPIO3 contention.** If USB is connected for power, the USB-serial adapter
+  also drives GPIO3, fighting the laser's TX on the same line. Try running from
+  an external supply with USB unplugged.
+
+The module has to be **woken with ON before every measurement**; sending it
+once at boot is not enough. The original sketch's loop resending ON until bytes
+appeared was doing exactly this, and the first rewrite dropped it by mistake.
+
 ## Untested on hardware
 
-This rewrite has not been run on the device — there was no ESP8266 or laser
-available. The laser exchange in particular deserves a careful first run:
+Written without an ESP8266 or laser to hand, so the serial exchange deserves a
+careful first run. Behaviour that differs from the original:
 
-- `readDistance` now **times out** after 4 s instead of blocking forever, so a
-  laser that never answers returns a `504` rather than hanging the web server.
+- `readDistance` **times out** after 4 s instead of blocking forever, so a
+  silent laser returns a `504` rather than hanging the web server.
 - It reads until the signal-quality digits after the comma, or a line ending,
   rather than assuming everything waiting in the buffer belongs to one reply.
 - The input buffer is drained before each measurement, so a stale reply cannot
-  be returned as the current one.
-
-If the parse misbehaves, print `raw` in `readDistance` and compare against the
-format above.
+  be served as the current one.
+- `parseDistance` falls back to the first number in the reply when the
+  documented `:` … `m` shape does not match.

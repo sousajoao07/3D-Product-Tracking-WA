@@ -40,6 +40,16 @@
 
 ESP8266WebServer server(80);
 
+/**
+ * Whether the laser stays lit between measurements.
+ *
+ * The dot is the only aiming aid there is — with a wide-lobed antenna it is
+ * what tells the operator they are actually on the tag rather than near it —
+ * so leaving it on is the useful default. Turning it off saves the module and
+ * avoids a laser burning while the device sits on a bench.
+ */
+bool keepLaserOn = true;
+
 const char index_html[] PROGMEM = R"rawliteral(
 <!DOCTYPE HTML><html>
 <head>
@@ -90,12 +100,22 @@ const char index_html[] PROGMEM = R"rawliteral(
     td { padding:6px 0; border-bottom:1px solid #eef2f3; }
     td:first-child { color:#5a6a6f; width:38%; }
     .hidden { display:none; }
+    .laser { display:flex; align-items:center; gap:7px; cursor:pointer;
+             background:rgba(255,255,255,.45); border:0; border-radius:16px;
+             padding:6px 11px; font-size:.78rem; color:var(--ink); }
+    .dot { width:10px; height:10px; border-radius:50%; background:#9aa; flex:none; }
+    .laser.on .dot { background:#e53935; box-shadow:0 0 6px #e53935; }
   </style>
 </head>
 <body>
 <header>
-  <b>Scan Product</b>
-  <span id="api"></span>
+  <div>
+    <b>Scan Product</b>
+    <div><span id="api" style="font-size:.7rem; opacity:.75"></span></div>
+  </div>
+  <button class="laser on" id="laserBtn" onclick="toggleLaser()">
+    <i class="dot"></i><span id="laserTxt">Aim on</span>
+  </button>
 </header>
 <main>
 
@@ -346,6 +366,27 @@ function resetAll() {
   nextProduct();
 }
 
+// The laser dot is the only aiming aid, so it stays lit by default; the
+// operator can turn it off to spare the module when the device is idle.
+var laserOn = true;
+
+function paintLaser() {
+  el('laserBtn').className = 'laser' + (laserOn ? ' on' : '');
+  el('laserTxt').textContent = laserOn ? 'Aim on' : 'Aim off';
+}
+
+async function toggleLaser() {
+  var wanted = !laserOn;
+  try {
+    var res = await fetch('/laser?on=' + (wanted ? '1' : '0'));
+    var state = await res.json();
+    laserOn = state.keepOn;
+  } catch (e) {
+    laserOn = wanted;  // the device may still have applied it
+  }
+  paintLaser();
+}
+
 // The API address is configured on the device, not baked into this page.
 fetch('/config')
   .then(function (r) { return r.json(); })
@@ -353,6 +394,11 @@ fetch('/config')
     API = c.apiBaseUrl;
     el('api').textContent = API.replace(/^https?:\/\//, '');
   });
+
+// Ask the device which state it is actually in, rather than assuming.
+fetch('/laser')
+  .then(function (r) { return r.json(); })
+  .then(function (s) { laserOn = s.keepOn; paintLaser(); });
 </script>
 </body>
 </html>
@@ -404,12 +450,21 @@ String captureReply(unsigned long timeoutMs) {
   return raw;
 }
 
+/** Restores the aiming state the operator chose, after a measurement. */
+void restoreLaserState() {
+  if (!keepLaserOn) {
+    Serial1.write(LASER_OFF);
+  }
+}
+
 /**
  * Fires one measurement and returns the distance in meters, or an empty string
  * if the module did not answer in time.
  */
 String readDistance() {
-  return parseDistance(captureReply(MEASURE_TIMEOUT_MS));
+  String distance = parseDistance(captureReply(MEASURE_TIMEOUT_MS));
+  restoreLaserState();
+  return distance;
 }
 
 /**
@@ -513,14 +568,19 @@ void handleRaw() {
   server.send(200, "application/json", body);
 }
 
-void handleLaserOn() {
-  Serial1.write(LASER_ON);
-  server.send(200, "text/plain", "on");
-}
+/**
+ * Sets whether the laser stays lit for aiming. The choice sticks, so it also
+ * decides what happens after each measurement.
+ */
+void handleLaser() {
+  if (server.hasArg("on")) {
+    String value = server.arg("on");
+    keepLaserOn = (value == "1" || value == "true");
+  }
 
-void handleLaserOff() {
-  Serial1.write(LASER_OFF);
-  server.send(200, "text/plain", "off");
+  Serial1.write(keepLaserOn ? LASER_ON : LASER_OFF);
+
+  server.send(200, "application/json", String("{\"keepOn\":") + (keepLaserOn ? "true" : "false") + "}");
 }
 
 void setup() {
@@ -546,9 +606,8 @@ void setup() {
   server.on("/", handleRoot);
   server.on("/config", handleConfig);
   server.on("/measure", handleMeasure);
-  server.on("/raw", handleRaw);  // diagnostic, see handleRaw
-  server.on("/laserOn", handleLaserOn);
-  server.on("/laserOff", handleLaserOff);
+  server.on("/raw", handleRaw);      // diagnostic, see handleRaw
+  server.on("/laser", handleLaser);  // GET /laser?on=1|0 ; no argument reports state
   server.begin();
 }
 
