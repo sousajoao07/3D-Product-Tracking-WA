@@ -32,7 +32,7 @@ rangefinder driver:
 |---|---|
 | `GET /measure` | Fire the laser, return the distance in meters. `504` if it does not answer |
 | `GET /laser?on=1\|0` | Keep the aiming dot lit, or not. No argument reports the current state |
-| `GET /raw` | Diagnostic — the bytes the module sent and what was parsed from them |
+| `GET /raw` | Diagnostic — the whole exchange with the module. `?ms=` lengthens the timeout, `?mode=D\|M\|F` picks a measurement mode |
 | `GET /config` | The API address this device is configured with |
 
 ## The aiming dot
@@ -128,15 +128,31 @@ It was not: UART1 cannot receive, so reading from `Serial` is the only option.)*
 
 ## When the laser does not answer
 
-`/measure` returns `504 The laser did not answer` when nothing usable came
-back. Three quite different faults produce that same message, so go to `/raw`
-first — it reports the bytes received and what was parsed out of them:
+The module is **woken with ON before every measurement**, and the wake is a
+handshake rather than a delay: ON is resent until the module actually speaks.
+It takes an unpredictable moment to come up, and a measure command sent while
+it is still booting is swallowed without an error — the reading simply never
+arrives. The original sketch's loop was doing exactly this. A first rewrite
+replaced it with a fixed 500 ms wait, which is why readings stopped working.
+
+Whatever the module says while waking is read and discarded before the measure
+command goes out, so a greeting cannot be mistaken for a distance.
+
+`/measure` now says which half failed — never answered, versus awake but did
+not measure — and reports the module's own `Er01..Er17` codes in words
+(*"target out of range"*, *"power input too low"*). Those matter twice over:
+without decoding them, the fallback parser reads the digits of `Er05` as a five
+centimetre distance. For anything else, `/raw` shows the entire exchange:
 
 | `/raw` shows | Cause |
 |---|---|
-| `length: 0`, empty `bytes` | Nothing is arriving. Power, wiring, or the module's TX is not on GPIO3 |
+| `woke: false`, empty `bytes` | Nothing is arriving. Power, wiring, or the module's TX is not on GPIO3 |
+| `woke: true`, empty `bytes` | Alive, but it ignored the measure command. Try `/raw?ms=15000`, and `?mode=M` |
 | `bytes` full of `\xNN` | Bytes arrive but the baud rate is wrong |
-| Sensible `bytes`, empty `distance` | The reply shape differs from the expected one; adjust `parseDistance` |
+| Sensible `bytes`, no `distance`, no `error` | The reply shape differs from the expected one; adjust `parseDistance` |
+
+`wakeMs` is worth a glance: a wake that takes seconds points at a module
+browning out and restarting rather than one that is merely slow.
 
 Two hardware causes worth ruling out before suspecting the code:
 
@@ -147,20 +163,21 @@ Two hardware causes worth ruling out before suspecting the code:
   also drives GPIO3, fighting the laser's TX on the same line. Try running from
   an external supply with USB unplugged.
 
-The module has to be **woken with ON before every measurement**; sending it
-once at boot is not enough. The original sketch's loop resending ON until bytes
-appeared was doing exactly this, and the first rewrite dropped it by mistake.
+## Differences from the original sketch
 
-## Untested on hardware
+The serial exchange is the part that had to change, so it is worth knowing how
+it now differs from the version that worked under the trilateration flow:
 
-Written without an ESP8266 or laser to hand, so the serial exchange deserves a
-careful first run. Behaviour that differs from the original:
-
-- `readDistance` **times out** after 4 s instead of blocking forever, so a
-  silent laser returns a `504` rather than hanging the web server.
+- `readDistance` **times out** instead of blocking forever, so a silent laser
+  returns a `504` rather than hanging the web server. The budget is 8 s per
+  phase, deliberately generous.
 - It reads until the signal-quality digits after the comma, or a line ending,
   rather than assuming everything waiting in the buffer belongs to one reply.
 - The input buffer is drained before each measurement, so a stale reply cannot
   be served as the current one.
-- `parseDistance` falls back to the first number in the reply when the
-  documented `:` … `m` shape does not match.
+- `parseDistance` uses the **last** colon in the reply and falls back to the
+  first number in it, so neither a leftover greeting nor a slightly different
+  wrapper loses a good reading.
+
+The sketch compiles for `esp8266:esp8266:nodemcuv2`; the serial exchange still
+deserves a careful first run.

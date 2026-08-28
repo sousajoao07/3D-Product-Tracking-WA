@@ -25,11 +25,16 @@
 #define FAST_MODE 'F'   // low accuracy, quickest
 #define SLOW_MODE 'M'   // high accuracy, slowest
 
-// A measurement that has not answered within this long has failed.
-#define MEASURE_TIMEOUT_MS 4000
+// A measurement that has not answered within this long has failed. Generous
+// on purpose: the module can take seconds to come up, and the original sketch
+// waited forever rather than give up on a laser that would have answered.
+#define MEASURE_TIMEOUT_MS 8000
 
 // How long the module needs to settle after a command.
 #define CMD_SETTLE_MS 500
+
+// How long to wait for the module to acknowledge ON before sending ON again.
+#define WAKE_RETRY_MS 600
 
 #include <ESP8266WiFi.h>
 #include <ESP8266WebServer.h>
@@ -407,25 +412,21 @@ fetch('/laser')
 // ── Laser ───────────────────────────────────────────────────────────────────
 
 /**
- * Collects whatever the module sends back after being told to measure.
+ * The last exchange with the module.
  *
- * The module has to be woken with ON before each measurement: it does not stay
- * listening indefinitely, which is why the original sketch sat in a loop
- * resending ON until bytes appeared. Sending it once at boot is not enough.
+ * Kept in globals, and the wake reported apart from the reply, because "no
+ * distance" has three quite different causes and only the split tells them
+ * apart. Globals rather than a returned struct: the Arduino builder generates
+ * prototypes above the sketch, where a custom type is not yet declared.
  */
-String captureReply(unsigned long timeoutMs) {
-  // Drop anything left over from a previous reading.
-  while (Serial.available()) {
-    Serial.read();
-  }
+bool lastWoke = false;
+unsigned long lastWakeMs = 0;
+String lastWakeBytes = "";
+String lastReply = "";
 
-  Serial1.write(LASER_ON);
-  delay(CMD_SETTLE_MS);
-
-  Serial1.write(FAST_MODE);
-
+/** Reads bytes until the reply looks complete, or the deadline passes. */
+String collectReply(unsigned long deadline) {
   String raw = "";
-  unsigned long deadline = millis() + timeoutMs;
 
   while (millis() < deadline) {
     while (Serial.available()) {
@@ -450,6 +451,60 @@ String captureReply(unsigned long timeoutMs) {
   return raw;
 }
 
+/**
+ * Wakes the module and asks it to measure, leaving both halves in the globals
+ * above.
+ *
+ * The wake is a handshake, not a delay. The B605B takes an unpredictable
+ * moment to come up, and a measure command sent while it is still booting is
+ * swallowed with no error at all — so ON is resent until the module speaks.
+ * That is what the original sketch's loop was really doing; replacing it with
+ * a fixed 500 ms wait is what stopped the readings working.
+ *
+ * If it never speaks the measurement is attempted anyway: some firmware stays
+ * silent until asked, and one wasted command costs less than a false verdict.
+ */
+void runMeasurement(unsigned long timeoutMs, char mode) {
+  lastWoke = false;
+  lastWakeMs = 0;
+  lastWakeBytes = "";
+  lastReply = "";
+
+  // Drop anything left over from a previous reading.
+  while (Serial.available()) {
+    Serial.read();
+  }
+
+  unsigned long start = millis();
+  unsigned long deadline = start + timeoutMs;
+
+  while (millis() < deadline && !lastWoke) {
+    Serial1.write(LASER_ON);
+
+    unsigned long retryAt = millis() + WAKE_RETRY_MS;
+    while (millis() < retryAt && millis() < deadline) {
+      if (Serial.available()) {
+        lastWoke = true;
+        break;
+      }
+      delay(10);
+    }
+  }
+  lastWakeMs = millis() - start;
+
+  // Let the acknowledgement finish arriving, then take it out of the buffer:
+  // it is a greeting, not a distance, and leaving it there corrupts the parse.
+  if (lastWoke) {
+    delay(CMD_SETTLE_MS);
+    while (Serial.available() && lastWakeBytes.length() < 80) {
+      lastWakeBytes += (char)Serial.read();
+    }
+  }
+
+  Serial1.write(mode);
+  lastReply = collectReply(millis() + timeoutMs);
+}
+
 /** Restores the aiming state the operator chose, after a measurement. */
 void restoreLaserState() {
   if (!keepLaserOn) {
@@ -459,10 +514,17 @@ void restoreLaserState() {
 
 /**
  * Fires one measurement and returns the distance in meters, or an empty string
- * if the module did not answer in time.
+ * if nothing usable came back.
  */
 String readDistance() {
-  String distance = parseDistance(captureReply(MEASURE_TIMEOUT_MS));
+  runMeasurement(MEASURE_TIMEOUT_MS, FAST_MODE);
+
+  String distance = parseDistance(lastReply);
+  if (distance.length() == 0) {
+    // Some firmware answers the wake with the reading itself.
+    distance = parseDistance(lastWakeBytes);
+  }
+
   restoreLaserState();
   return distance;
 }
@@ -472,20 +534,22 @@ String readDistance() {
  *
  * The documented format is  <MM>:<T><O>.<te><h><th>m,<SQ0><SQ1><SQ2><SQ3>
  * for example  "F: 1.234m,0079". Distances under 10 m leave a space in the
- * tens digit, so the number sits between the colon and the 'm'.
+ * tens digit, so the number sits between the colon and the 'm'. The *last*
+ * colon is used, so a greeting still sitting in front of the reply cannot
+ * shift the match.
  *
  * Modules and firmware revisions vary, so if that shape does not match, the
  * first number anywhere in the reply is used rather than reporting a failure
  * for what may be a perfectly good reading in a slightly different wrapper.
  */
 String parseDistance(const String& raw) {
-  int start = raw.indexOf(':');
-  int end = raw.indexOf('m');
+  int start = raw.lastIndexOf(':');
+  int end = (start >= 0) ? raw.indexOf('m', start) : -1;
 
   if (start >= 0 && end > start) {
     String value = raw.substring(start + 1, end);
     value.trim();
-    if (value.length() > 0) return value;
+    if (value.length() > 0 && isDigit(value[0])) return value;
   }
 
   // Fallback: first digit run, decimal point included.
@@ -500,6 +564,33 @@ String parseDistance(const String& raw) {
   }
 
   return (i > from) ? raw.substring(from, i) : String("");
+}
+
+/**
+ * The module reports faults as Er01..Er17 where the distance would be.
+ *
+ * Decoding them turns "the laser did not answer" into something the operator
+ * can act on: "target out of range" is a question of aim, "power input too
+ * low" is the supply. Without this the fallback parser would also read the
+ * digits of "Er05" as a five centimetre distance.
+ */
+const char* laserError(const String& raw) {
+  int at = raw.indexOf("Er");
+  if (at < 0 || at + 4 > (int)raw.length()) return NULL;
+
+  switch (raw.substring(at + 2, at + 4).toInt()) {
+    case 1:  return "power input too low, the module needs 2.0V and 300mA+";
+    case 2:  return "internal error";
+    case 3:  return "module too cold (below -20C)";
+    case 4:  return "module too hot (above +40C)";
+    case 5:  return "target out of range";
+    case 6:  return "measurement invalid";
+    case 7:  return "background light too strong";
+    case 8:  return "laser signal too weak, try a more reflective surface";
+    case 9:  return "laser signal too strong";
+    case 15: return "laser signal not stable";
+    default: return "hardware fault";
+  }
 }
 
 /** Renders bytes so non-printable characters are visible in the diagnostic. */
@@ -531,9 +622,18 @@ void handleConfig() {
 
 void handleMeasure() {
   String distance = readDistance();
+  const char* fault = laserError(lastReply.length() > 0 ? lastReply : lastWakeBytes);
+
+  if (fault != NULL) {
+    server.send(504, "text/plain", String("The laser reported: ") + fault);
+    return;
+  }
 
   if (distance.length() == 0) {
-    server.send(504, "text/plain", "The laser did not answer. Check aim and power.");
+    server.send(504, "text/plain",
+                lastWoke
+                    ? "The laser is awake but did not measure. Check the aim, then /raw"
+                    : "The laser never answered. Check power and wiring, then /raw");
     return;
   }
 
@@ -541,15 +641,18 @@ void handleMeasure() {
 }
 
 /**
- * Diagnostic: shows exactly what the module sent back, and what was parsed out
- * of it. This separates the three things that all surface as "no answer":
+ * Diagnostic: the whole exchange, so a failure can be placed without guessing.
  *
- *   bytes empty          -> nothing is arriving: wiring, power, or the laser's
- *                           TX is not on GPIO3. Check the module is lit.
- *   bytes look like junk -> something arrives but the baud rate is wrong.
- *   bytes look right,
- *   distance empty       -> the reply format differs from the expected one and
- *                           the parser needs adjusting to match.
+ *   woke false, bytes empty  -> nothing arrives at all: power, wiring, or the
+ *                               module's TX is not on GPIO3.
+ *   woke true, bytes empty   -> it is alive but ignored the measure command.
+ *   bytes full of \xNN       -> bytes arrive but the baud rate is wrong.
+ *   bytes sensible, no
+ *   distance and no error    -> the reply shape differs from the expected one
+ *                               and parseDistance needs adjusting to match.
+ *
+ * Accepts ?ms= to lengthen the timeout and ?mode=D|M|F to try a slower, more
+ * accurate measurement mode than the F the page uses.
  */
 void handleRaw() {
   unsigned long timeout = MEASURE_TIMEOUT_MS;
@@ -558,11 +661,25 @@ void handleRaw() {
     if (timeout < 200 || timeout > 20000) timeout = MEASURE_TIMEOUT_MS;
   }
 
-  String raw = captureReply(timeout);
+  char mode = FAST_MODE;
+  if (server.hasArg("mode")) {
+    char wanted = server.arg("mode").charAt(0);
+    if (wanted == AUTO_MODE || wanted == SLOW_MODE || wanted == FAST_MODE) mode = wanted;
+  }
 
-  String body = String("{\"bytes\":\"") + describeBytes(raw) + "\","
-              + "\"length\":" + raw.length() + ","
-              + "\"distance\":\"" + parseDistance(raw) + "\","
+  runMeasurement(timeout, mode);
+  restoreLaserState();
+
+  const char* fault = laserError(lastReply.length() > 0 ? lastReply : lastWakeBytes);
+
+  String body = String("{\"woke\":") + (lastWoke ? "true" : "false") + ","
+              + "\"wakeMs\":" + lastWakeMs + ","
+              + "\"wakeBytes\":\"" + describeBytes(lastWakeBytes) + "\","
+              + "\"bytes\":\"" + describeBytes(lastReply) + "\","
+              + "\"length\":" + lastReply.length() + ","
+              + "\"distance\":\"" + parseDistance(lastReply) + "\","
+              + "\"error\":" + (fault != NULL ? String("\"") + fault + "\"" : String("null")) + ","
+              + "\"mode\":\"" + mode + "\","
               + "\"timeoutMs\":" + timeout + "}";
 
   server.send(200, "application/json", body);
