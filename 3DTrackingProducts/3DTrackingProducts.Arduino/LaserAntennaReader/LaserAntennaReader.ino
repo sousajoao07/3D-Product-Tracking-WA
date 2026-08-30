@@ -767,6 +767,20 @@ void setup() {
   delay(10);
 
   WiFi.mode(WIFI_STA);
+
+#ifdef STATIC_IP
+  // A fixed address, so the operator's bookmark survives between sessions.
+  // Parsed from strings rather than taken as four IPAddress literals: it keeps
+  // config.h readable, and a typo degrades to DHCP instead of failing to build.
+  IPAddress address, gateway, subnet, dns;
+  if (address.fromString(STATIC_IP) && gateway.fromString(GATEWAY)
+      && subnet.fromString(SUBNET) && dns.fromString(DNS_SERVER)) {
+    WiFi.config(address, gateway, subnet, dns);
+  } else {
+    Serial.println("config.h has a malformed static address — using DHCP");
+  }
+#endif
+
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   while (WiFi.status() != WL_CONNECTED) {
     delay(1000);

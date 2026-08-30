@@ -16,4 +16,15 @@
 // phone, not on the ESP8266.
 #define API_BASE_URL "https://192.168.1.10:7168"
 
+// Optional: a fixed address on this network, so the device answers on the same
+// URL every session instead of whatever DHCP happens to hand it. All four must
+// be defined together; leave them commented out to keep using DHCP.
+//
+// Pick an address OUTSIDE the router's DHCP pool, or reserve it on the router,
+// so nothing else is ever given the same one.
+// #define STATIC_IP  "192.168.1.50"
+// #define GATEWAY    "192.168.1.1"
+// #define SUBNET     "255.255.255.0"
+// #define DNS_SERVER "192.168.1.1"
+
 #endif

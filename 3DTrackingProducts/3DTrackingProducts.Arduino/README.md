@@ -108,6 +108,24 @@ cp LaserAntennaReader/config.h.example LaserAntennaReader/config.h
 `API_BASE_URL` has to resolve **from the operator's phone**, not from the
 ESP8266, since the browser is what calls it.
 
+### A fixed address for the device
+
+By default the router hands out an address by DHCP, so the URL the operator
+bookmarks changes between sessions. Defining `STATIC_IP`, `GATEWAY`, `SUBNET`
+and `DNS_SERVER` together in `config.h` pins it instead. A malformed value
+falls back to DHCP rather than failing to build, so a typo costs a session
+rather than a debugging afternoon.
+
+Pick an address **outside the router's DHCP pool**, or reserve it there — an
+address inside the pool can be handed to something else while the device is off,
+and then two machines claim it.
+
+The alternative is a **DHCP reservation on the router**, keyed to the device's
+MAC. It leaves no address in the sketch, which matters if the device ever joins
+a different network: a hardcoded `192.168.68.x` is wrong everywhere else, while
+a reservation simply does not apply and DHCP takes over. If the ESP8266 lives on
+one network, pin it in `config.h`; if it moves, reserve it on the router.
+
 ## Putting the API on the local network
 
 The default launch profile binds to `localhost`, so nothing else on the network
