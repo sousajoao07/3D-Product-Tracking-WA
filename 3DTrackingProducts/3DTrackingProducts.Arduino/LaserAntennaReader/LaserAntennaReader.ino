@@ -689,6 +689,55 @@ void handleRaw() {
 }
 
 /**
+ * Probe: sends one ASCII character to the module and reports what came back.
+ *
+ * The B605B's command set is not published. The vendor's own sketch uses O, C,
+ * D, M and F; users of the module report S as well; and the official manual for
+ * the sibling series documents eighteen commands with nothing for a buzzer. So
+ * a candidate cannot be looked up — it has to be tried on the hardware and
+ * *heard*, which is what this is for. Load /send?c=S, listen, move on.
+ *
+ * Printable characters only, and that limit is the safety. The module's
+ * persistent settings — its address and its measurement offset — live behind
+ * multi-byte frames beginning 0xAA, which a lone printable letter cannot form.
+ * A probe therefore cannot leave a silent distance offset behind and poison a
+ * calibration run, which is the one failure here that would be expensive.
+ */
+void handleSend() {
+  String arg = server.arg("c");
+  if (arg.length() != 1) {
+    server.send(400, "text/plain", "Pass exactly one character, e.g. /send?c=S");
+    return;
+  }
+
+  char command = arg.charAt(0);
+  if (command < 32 || command > 126) {
+    server.send(400, "text/plain", "Printable ASCII only — see the note on handleSend");
+    return;
+  }
+
+  unsigned long timeout = 1500;
+  if (server.hasArg("ms")) {
+    timeout = (unsigned long)server.arg("ms").toInt();
+    if (timeout < 200 || timeout > 20000) timeout = 1500;
+  }
+
+  while (Serial.available()) {
+    Serial.read();
+  }
+
+  Serial1.write(command);
+  String reply = collectReply(millis() + timeout);
+
+  String body = String("{\"sent\":\"") + command + "\","
+              + "\"bytes\":\"" + describeBytes(reply) + "\","
+              + "\"length\":" + reply.length() + ","
+              + "\"timeoutMs\":" + timeout + "}";
+
+  server.send(200, "application/json", body);
+}
+
+/**
  * Sets whether the laser stays lit for aiming. The choice sticks, so it also
  * decides what happens after each measurement.
  */
@@ -727,6 +776,7 @@ void setup() {
   server.on("/config", handleConfig);
   server.on("/measure", handleMeasure);
   server.on("/raw", handleRaw);      // diagnostic, see handleRaw
+  server.on("/send", handleSend);    // probe, see handleSend
   server.on("/laser", handleLaser);  // GET /laser?on=1|0 ; no argument reports state
   server.begin();
 }

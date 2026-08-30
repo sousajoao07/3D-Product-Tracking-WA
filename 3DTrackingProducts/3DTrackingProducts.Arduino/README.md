@@ -33,6 +33,7 @@ rangefinder driver:
 | `GET /measure` | Fire the laser, return the distance in meters. `504` if it does not answer |
 | `GET /laser?on=1\|0` | Keep the aiming dot lit, or not. No argument reports the current state |
 | `GET /raw` | Diagnostic — the whole exchange with the module. `?ms=` lengthens the timeout, `?mode=D\|M\|F` picks a measurement mode |
+| `GET /send` | Probe — sends one ASCII character to the module and reports the reply. `?c=S`, optional `?ms=` |
 | `GET /config` | The API address this device is configured with |
 
 ## The aiming dot
@@ -46,6 +47,29 @@ The choice sticks: it decides whether the laser is switched off again after a
 measurement. Note that the module is always woken and lit *for* the reading
 regardless — that is required to get an answer at all — so the toggle governs
 what happens between readings, not during them.
+
+## The beeper
+
+The module beeps on each measurement and there is no known way to stop it from
+the sketch. The vendor's own code uses `O`, `C`, `D`, `M` and `F`; users of the
+B605B report `S` as well; and the official manual for the sibling series
+documents eighteen binary commands — versions, serial number, input voltage,
+address, offset, laser on/off, one-shot and continuous measurement in three
+modes, stop, error — with nothing for a buzzer.
+
+`/send?c=<char>` exists to settle that empirically: it transmits one character
+and reports the reply, so a candidate can be tried and *heard*. If one silences
+the beeper, it becomes a header toggle beside the aiming one.
+
+The probe accepts printable characters only, and that limit is the point. The
+module's persistent settings — address and measurement **offset** — live behind
+multi-byte frames starting `0xAA`, which a lone printable letter cannot form. A
+stray probe therefore cannot leave a permanent distance offset behind and
+quietly corrupt a calibration run.
+
+Failing that, the buzzer is a component on the module's own board: tape or hot
+glue muffles it, desoldering removes it. JRT give `jane.l@jrt-measure.com` for
+protocol questions.
 
 ## Wiring
 
