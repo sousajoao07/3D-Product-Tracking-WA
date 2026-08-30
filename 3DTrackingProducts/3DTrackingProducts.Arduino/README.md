@@ -43,10 +43,14 @@ is what tells the operator they are on the tag rather than merely near it, so
 **it stays lit by default** and the header carries a toggle to turn it off when
 the device is idle.
 
-The choice sticks: it decides whether the laser is switched off again after a
-measurement. Note that the module is always woken and lit *for* the reading
-regardless — that is required to get an answer at all — so the toggle governs
-what happens between readings, not during them.
+The choice sticks, and is **re-asserted after every measurement**: the module
+drops the beam once it has measured, so the sketch has to switch it back on
+rather than simply leave it alone. Without that the dot goes dark after the
+first reading and the operator aims the next one blind.
+
+The module is always woken and lit *for* the reading regardless — that is
+required to get an answer at all — so the toggle governs what happens between
+readings, not during them.
 
 ## The beeper
 

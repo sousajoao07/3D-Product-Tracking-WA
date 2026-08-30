@@ -508,11 +508,16 @@ void runMeasurement(unsigned long timeoutMs, char mode) {
   lastReply = collectReply(millis() + timeoutMs);
 }
 
-/** Restores the aiming state the operator chose, after a measurement. */
+/**
+ * Puts the beam back into the state the operator chose, after a measurement.
+ *
+ * The state is re-asserted rather than merely left alone: the module drops the
+ * beam once it has measured, so doing nothing here would silently turn the
+ * aiming dot off after the first reading and the operator would be aiming
+ * blind for the next one.
+ */
 void restoreLaserState() {
-  if (!keepLaserOn) {
-    Serial1.write(LASER_OFF);
-  }
+  Serial1.write(keepLaserOn ? LASER_ON : LASER_OFF);
 }
 
 /**
