@@ -3,7 +3,9 @@
         <v-row>
             <v-col cols="20" md="4">
                 <form ref="form" @submit.prevent="getPosition()">
-                    <v-combobox v-model="tagSelected" :items="tags" item-value="epc" item-text="epc"
+                    <!-- EPCs differ only in their last few characters, so the description is
+                         what actually tells two products apart in this list. -->
+                    <v-combobox v-model="tagSelected" :items="tagOptions" item-value="epc" item-text="label"
                         :return-object="true" label="Tag" clearable></v-combobox>
                     <v-btn type="submit" class="mt-4" color="primary">Submit</v-btn>
                 </form>
@@ -28,6 +30,9 @@
                                 <v-chip color="info" small>{{ columns }}x{{ lines }} Matrix</v-chip>
                                 <v-chip color="success" small class="ml-2">
                                     {{ occupiedPositions }}/{{ rackPositions.length }} Occupied
+                                </v-chip>
+                                <v-chip v-if="shownTagLabel" color="primary" small class="ml-2">
+                                    <v-icon left x-small>mdi-tag</v-icon>{{ shownTagLabel }}
                                 </v-chip>
                             </div>
 
@@ -86,24 +91,84 @@
                 </v-card>
             </v-col>
         </v-row>
+
+        <!-- Registrations are appended, never replaced, so this is every place the tag has ever been
+             recorded - clicking an entry redraws the grid/plan above for that point in time. -->
+        <v-row v-if="history.length">
+            <v-col cols="12">
+                <v-card>
+                    <v-card-title>
+                        <v-icon left>mdi-history</v-icon>
+                        Position history
+                    </v-card-title>
+                    <v-card-text>
+                        <v-list dense>
+                            <v-list-item-group v-model="selectedHistoryIndex" color="primary">
+                                <v-list-item v-for="(entry, index) in history" :key="entry.id"
+                                    @click="showHistoryEntry(index)">
+                                    <v-list-item-content>
+                                        <v-list-item-title>
+                                            {{ entry.rackName }} · Line {{ entry.line }} · Column {{ entry.column }}
+                                            <v-chip v-if="index === 0" x-small color="primary" class="ml-1">current</v-chip>
+                                        </v-list-item-title>
+                                        <v-list-item-subtitle>
+                                            {{ formatDate(entry.created) }} · {{ entry.distance }} m from the control tag
+                                        </v-list-item-subtitle>
+                                    </v-list-item-content>
+                                    <v-list-item-action>
+                                        <v-btn icon color="error" @click.stop="confirmDeleteEntry(entry)">
+                                            <v-icon small>mdi-delete</v-icon>
+                                        </v-btn>
+                                    </v-list-item-action>
+                                </v-list-item>
+                            </v-list-item-group>
+                        </v-list>
+                    </v-card-text>
+                </v-card>
+            </v-col>
+        </v-row>
+
+        <v-dialog v-model="dialogDeleteEntry" max-width="420px">
+            <v-card>
+                <v-card-title class="text-h6">Delete this history entry?</v-card-title>
+                <v-card-text v-if="entryToDelete">
+                    Removes the record of this product at
+                    <strong>{{ entryToDelete.rackName }} · Line {{ entryToDelete.line }} · Column {{ entryToDelete.column }}</strong>
+                    on {{ formatDate(entryToDelete.created) }}. The rest of its history is kept.
+                </v-card-text>
+                <v-card-actions>
+                    <v-spacer></v-spacer>
+                    <v-btn text @click="dialogDeleteEntry = false; entryToDelete = null">Cancel</v-btn>
+                    <v-btn color="error" text @click="deleteEntry">Delete</v-btn>
+                </v-card-actions>
+            </v-card>
+        </v-dialog>
     </v-container>
 </template>
 
 <script>
 import api from "../services/api";
 export default {
+    name: "TagPositionsView",
     data() {
         return {
             showRackLayout: false,
             rackName: "",
             tags: [],
             tagSelected: null,
+            // The tag the layout below belongs to. Kept apart from tagSelected so changing the
+            // dropdown does not relabel a rack that is still showing the previous product.
+            shownTag: null,
             position: null,
             columns: 0,
             lines: 0,
             tagCol: 0,
             tagLine: 0,
             rackPositions: [],
+            history: [],
+            selectedHistoryIndex: 0,
+            dialogDeleteEntry: false,
+            entryToDelete: null,
             chartOptions: {
                 title: {
                     text: ""
@@ -123,6 +188,12 @@ export default {
         }
     },
     computed: {
+        tagOptions() {
+            return this.tags.map((tag) => ({ ...tag, label: this.labelFor(tag) }));
+        },
+        shownTagLabel() {
+            return this.shownTag ? this.labelFor(this.shownTag) : "";
+        },
         occupiedPositions() {
             return this.rackPositions.filter(pos => pos.occupied).length
         },
@@ -166,21 +237,20 @@ export default {
             this.rackPositions = positions
         },
 
-        togglePosition(row, col) {
-            console.log(row, col);
+        // Marks the slot the product was found in. This used to label the cell with
+        // `Item #<random>` left over from the mock-up, which told the operator nothing.
+        markOccupied(row, col) {
             const position = this.rackPositions.find(p => p.row === row && p.col === col)
-            console.log(this.rackPositions);
-            if (position) {
-                if (position.occupied) {
-                    position.occupied = false
-                    position.item = null
-                    this.showSnackbar(`Position ${position.label} cleared`, 'warning')
-                } else {
-                    position.occupied = true
-                    position.item = `Item #${Math.floor(Math.random() * 100)}`
-                    this.showSnackbar(`Position ${position.label} occupied`, 'success')
-                }
-            }
+            if (!position) return
+
+            position.occupied = true
+            // The cell is small, so the description wins when there is one; the EPC is the fallback.
+            position.item = (this.shownTag && this.shownTag.description) || this.shownTag?.epc || ""
+        },
+
+        labelFor(tag) {
+            if (!tag) return "";
+            return tag.description ? `${tag.epc} — ${tag.description}` : tag.epc;
         },
 
         getPositionClass(position) {
@@ -220,33 +290,96 @@ export default {
         },
 
         getPosition() {
+            this.history = [];
+            this.selectedHistoryIndex = 0;
+            this.shownTag = this.tagSelected;
+
             api.get("/rackPositions/tags/" + this.tagSelected.epc + "/position", { timeout: 5000 })
                 .then((response) => {
-                    this.position = response.data;
-                    // set matrix size from API
-                    this.columns = this.position.rackColumns;
-                    this.lines = this.position.rackLines;
-                    this.rackName = this.position.rackName;
-                    this.tagCol = this.position.column;
-                    this.tagLine = this.position.line;
-
-                    // generate positions
-                    this.generateRackPositions(this.columns, this.lines);
-                    this.togglePosition(this.tagLine, this.tagCol);
-                    this.redrawChart(
-                        this.position.rackPosX, 
-                        this.position.rackPosY, 
-                        this.position.roomWidth, 
-                        this.position.roomLength, 
-                        this.position.roomName,
-                        this.rackName
-                    );
-                    this.showRackLayout = true;
+                    this.applyPosition(response.data);
+                    this.getHistory();
                 })
                 .catch((error) => {
                     console.log(error);
-                    this.loadingTags = false;
+                    // 404 here means the tag has no registrations at all (or the last one was just
+                    // deleted) - clear the view rather than leaving the previous tag's layout up.
+                    this.clearPosition();
                 });
+        },
+
+        clearPosition() {
+            this.position = null;
+            this.shownTag = null;
+            this.history = [];
+            this.rackPositions = [];
+            this.showRackLayout = false;
+            this.rackName = "";
+        },
+
+        // The rest of the history list (older entries) is fetched separately so "where is it now"
+        // still answers instantly even if the tag has a long history.
+        getHistory() {
+            api.get("/rackPositions/tags/" + this.tagSelected.epc + "/history", { timeout: 5000 })
+                .then((response) => {
+                    this.history = response.data;
+                    this.selectedHistoryIndex = 0;
+                })
+                .catch((error) => {
+                    console.log(error);
+                    this.history = [];
+                });
+        },
+
+        // Redraws the grid and the floor-plan chart for one position entry - shared by "current
+        // position" and by picking an older entry from the history list below.
+        applyPosition(entry) {
+            this.position = entry;
+            this.columns = entry.rackColumns;
+            this.lines = entry.rackLines;
+            this.rackName = entry.rackName;
+            this.tagCol = entry.column;
+            this.tagLine = entry.line;
+
+            this.generateRackPositions(this.columns, this.lines);
+            this.markOccupied(this.tagLine, this.tagCol);
+            this.redrawChart(
+                entry.rackPosX,
+                entry.rackPosY,
+                entry.roomWidth,
+                entry.roomLength,
+                entry.roomName,
+                this.rackName
+            );
+            this.showRackLayout = true;
+        },
+
+        showHistoryEntry(index) {
+            const entry = this.history[index];
+            if (entry) this.applyPosition(entry);
+        },
+
+        confirmDeleteEntry(entry) {
+            this.entryToDelete = entry;
+            this.dialogDeleteEntry = true;
+        },
+
+        deleteEntry() {
+            api.delete("/rackPositions/tags/" + this.entryToDelete.id)
+                .then(() => {
+                    this.dialogDeleteEntry = false;
+                    this.entryToDelete = null;
+                    // Re-read from the API rather than splicing locally: deleting the newest entry
+                    // changes what "current position" is, and the layout above has to follow.
+                    this.getPosition();
+                })
+                .catch((error) => {
+                    console.log(error);
+                    this.dialogDeleteEntry = false;
+                });
+        },
+
+        formatDate(value) {
+            return new Date(value).toLocaleString();
         }
 
     },

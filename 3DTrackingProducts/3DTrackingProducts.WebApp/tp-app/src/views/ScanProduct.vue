@@ -49,24 +49,42 @@
       <!-- ── Step 2: which product is being stored there ───────────────────── -->
       <v-stepper-step :complete="step > 2" step="2" :editable="!!position">
         Product
-        <small v-if="chosenTag">{{ chosenTag.epc }}</small>
+        <small v-if="chosenTag">{{ labelWithEpc(chosenTag) }}</small>
       </v-stepper-step>
 
       <v-stepper-content step="2">
         <p class="text-body-2 grey--text text--darken-1">
-          Aim at the product and enter the distance the laser measured.
+          Aim at the product, then
+          <template v-if="laserConfigured">measure — or enter the distance by hand.</template>
+          <template v-else>enter the distance the laser measured.</template>
         </p>
 
-        <v-text-field
-          v-model="laserDistance"
-          type="number"
-          step="0.01"
-          min="0"
-          label="Laser distance (m)"
-          outlined
-          hide-details="auto"
-          class="mb-3"
-        ></v-text-field>
+        <div class="d-flex align-start mb-3" style="gap: 8px">
+          <v-text-field
+            v-model="laserDistance"
+            type="number"
+            step="0.01"
+            min="0"
+            label="Laser distance (m)"
+            outlined
+            hide-details="auto"
+          ></v-text-field>
+          <v-btn
+            v-if="laserConfigured"
+            large
+            color="secondary"
+            class="mt-1"
+            :loading="measuring"
+            @click="measure"
+          >
+            <v-icon left>mdi-crosshairs</v-icon>
+            Measure
+          </v-btn>
+        </div>
+
+        <v-alert v-if="measureError" type="error" dense text class="mb-3">
+          {{ measureError }}
+        </v-alert>
 
         <v-btn
           block
@@ -95,14 +113,19 @@
             <v-list-item-group v-model="chosenIndex" color="primary" mandatory>
               <v-list-item v-for="(candidate, index) in candidates" :key="candidate.epc">
                 <v-list-item-content>
+                  <!-- The product name leads: EPCs here differ only in their last characters,
+                       which is unreadable at arm's length on a handheld. -->
                   <v-list-item-title>
-                    {{ candidate.epc }}
+                    {{ label(candidate) }}
                     <v-chip v-if="index === 0 && match" x-small color="primary" class="ml-1">best</v-chip>
                   </v-list-item-title>
                   <v-list-item-subtitle>
                     {{ candidate.estimatedDistance.toFixed(2) }} m ·
                     RSSI {{ candidate.medianRssi }} ·
                     {{ candidate.readCount }} reads
+                  </v-list-item-subtitle>
+                  <v-list-item-subtitle v-if="candidate.description" class="text-caption">
+                    {{ candidate.epc }}
                   </v-list-item-subtitle>
                 </v-list-item-content>
                 <v-list-item-action v-if="index === 0 && match">
@@ -127,7 +150,13 @@
             <tr><td class="grey--text">Rack</td><td>{{ position.rack.name }}</td></tr>
             <tr><td class="grey--text">Slot</td><td>Line {{ position.line }} · Column {{ position.column }}</td></tr>
             <tr><td class="grey--text">Control tag</td><td class="text-caption">{{ position.epc }}</td></tr>
-            <tr><td class="grey--text">Product</td><td class="text-caption">{{ chosenTag.epc }}</td></tr>
+            <tr>
+              <td class="grey--text">Product</td>
+              <td>
+                {{ label(chosenTag) }}
+                <div v-if="chosenTag.description" class="text-caption grey--text">{{ chosenTag.epc }}</div>
+              </td>
+            </tr>
             <tr><td class="grey--text">Distance</td><td>{{ Number(laserDistance).toFixed(2) }} m</td></tr>
           </tbody>
         </v-simple-table>
@@ -151,10 +180,19 @@
           <v-text-field
             v-model="baseUrlDraft"
             label="API base URL"
-            placeholder="https://192.168.1.10:7168"
+            placeholder="http://192.168.1.10:5115"
             hint="The address of the API as reachable from this device."
             persistent-hint
             outlined
+          ></v-text-field>
+          <v-text-field
+            v-model="laserUrlDraft"
+            label="Laser device URL (optional)"
+            placeholder="http://192.168.1.11"
+            hint="The Arduino rangefinder, for the Measure button. Leave blank to type distances by hand."
+            persistent-hint
+            outlined
+            class="mt-4"
           ></v-text-field>
         </v-card-text>
         <v-card-actions>
@@ -176,7 +214,12 @@
 </template>
 
 <script>
-import api, { getApiBaseUrl, setApiBaseUrl } from "../services/api";
+import api, {
+  getApiBaseUrl,
+  setApiBaseUrl,
+  getLaserBaseUrl,
+  setLaserBaseUrl,
+} from "../services/api";
 
 // Below this the winner barely beat the runner-up, so the operator is asked rather than told.
 const LOW_CONFIDENCE = 0.3;
@@ -191,6 +234,9 @@ export default {
       position: null,
       controlTagError: "",
       loadingControlTag: false,
+      // Timestamp of the step 1 control-tag read. The product match starts its window here so
+      // reads taken while the antenna still pointed at the floor do not skew it.
+      controlTagLastSeen: null,
 
       laserDistance: "",
       match: null,
@@ -199,6 +245,10 @@ export default {
       chosenIndex: 0,
       matchError: "",
       loadingMatch: false,
+
+      laserUrl: getLaserBaseUrl(),
+      measuring: false,
+      measureError: "",
 
       saving: false,
       saveError: "",
@@ -209,6 +259,7 @@ export default {
 
       showSettings: false,
       baseUrlDraft: getApiBaseUrl(),
+      laserUrlDraft: getLaserBaseUrl(),
 
       snackbar: false,
       snackbarText: "",
@@ -231,6 +282,10 @@ export default {
       return !!this.match && this.confidence < LOW_CONFIDENCE;
     },
 
+    laserConfigured() {
+      return !!this.laserUrl;
+    },
+
     readerAlert() {
       if (this.readerLastSeen === null) {
         return { type: "info", message: "Checking reader…" };
@@ -243,10 +298,25 @@ export default {
   },
 
   methods: {
+    // How a tag is written out for the operator: the registered description, falling back to the
+    // EPC for a tag that has none, so a row is never blank.
+    label(tag) {
+      if (!tag) return "";
+      return tag.description || tag.epc;
+    },
+
+    // Both identifiers on one line, for the places with no room to stack them. The EPC alone
+    // when the tag has no description, so it is never written out twice.
+    labelWithEpc(tag) {
+      if (!tag) return "";
+      return tag.description ? `${tag.description} — ${tag.epc}` : tag.epc;
+    },
+
     async readControlTag() {
       this.loadingControlTag = true;
       this.controlTagError = "";
       this.position = null;
+      this.controlTagLastSeen = null;
 
       try {
         const reading = await api.get("/readings/controlTags/strongest", {
@@ -255,6 +325,7 @@ export default {
 
         const position = await api.get(`/rackPositions/controlTags/${reading.data.epc}`);
         this.position = position.data;
+        this.controlTagLastSeen = reading.data.lastSeen;
         this.step = 2;
       } catch (error) {
         this.controlTagError = this.describe(
@@ -263,6 +334,31 @@ export default {
         );
       } finally {
         this.loadingControlTag = false;
+      }
+    },
+
+    // Pulls the distance straight off the Arduino rangefinder so it is measured, not typed.
+    // The device is a separate host on the LAN; its address is set in the settings dialog.
+    async measure() {
+      this.measuring = true;
+      this.measureError = "";
+
+      try {
+        const response = await fetch(`${this.laserUrl}/measure`);
+        const text = (await response.text()).trim();
+
+        if (!response.ok) {
+          throw new Error(text || `Laser device returned ${response.status}.`);
+        }
+
+        this.laserDistance = text;
+      } catch (error) {
+        this.measureError =
+          error && error.message
+            ? error.message
+            : "Could not reach the laser device — check its address in settings.";
+      } finally {
+        this.measuring = false;
       }
     },
 
@@ -276,6 +372,8 @@ export default {
         const { data } = await api.post("/readings/match", {
           laserDistance: Number(this.laserDistance),
           windowSeconds: 5,
+          // Only reads taken after step 1 finished — see controlTagLastSeen.
+          since: this.controlTagLastSeen || undefined,
         });
 
         this.match = data.match;
@@ -318,6 +416,8 @@ export default {
     },
 
     // The operator usually stores several products into the same slot, so the position is kept.
+    // The step 1 timestamp is dropped though: from here on the antenna only ever points at boxes,
+    // so there is no floor contamination for the plain window to exclude.
     resetForNextProduct() {
       this.laserDistance = "";
       this.match = null;
@@ -325,6 +425,8 @@ export default {
       this.confidence = 0;
       this.chosenIndex = 0;
       this.matchError = "";
+      this.measureError = "";
+      this.controlTagLastSeen = null;
       this.step = 2;
     },
 
@@ -360,7 +462,10 @@ export default {
 
     saveBaseUrl() {
       setApiBaseUrl(this.baseUrlDraft);
+      setLaserBaseUrl(this.laserUrlDraft);
       this.baseUrlDraft = getApiBaseUrl();
+      this.laserUrlDraft = getLaserBaseUrl();
+      this.laserUrl = getLaserBaseUrl();
       this.showSettings = false;
       this.notify(`Server set to ${this.baseUrlDraft}`, "success");
       this.pollReader();
