@@ -83,6 +83,14 @@
                 </template>
                 <span>Manage Positions</span>
             </v-tooltip>
+            <v-tooltip bottom color="info">
+                <template v-slot:activator="{ on, attrs }">
+                    <v-icon @click="viewRackLayout(item.id)" class="mr-2" color="info" small v-bind="attrs" v-on="on">
+                        mdi-view-grid-outline
+                    </v-icon>
+                </template>
+                <span>View layout</span>
+            </v-tooltip>
         </template>
     </v-data-table>
 </template>
@@ -93,7 +101,7 @@
 import api from "../services/api";
 
 export default {
-    name: "RacksManager",
+    name: "RacksManagerView",
     data() {
         return {
             search: "",
@@ -262,7 +270,11 @@ export default {
         },
 
         positions(rackId) {
-            this.$router.push({ name: 'RackPositions', params: { rackId } });
+            this.$router.push({ name: 'Rack Positions', params: { rackId } });
+        },
+
+        viewRackLayout(rackId) {
+            this.$router.push({ name: 'Rack Layout', params: { rackId } });
         }
 
     },

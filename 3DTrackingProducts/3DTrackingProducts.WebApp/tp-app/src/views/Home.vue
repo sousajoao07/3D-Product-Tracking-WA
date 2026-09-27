@@ -140,21 +140,12 @@ export default {
             icon: "mdi-bookshelf"
           },
           {
-            name: "TagPositions",
+            name: "Room Layout",
+            icon: "mdi-floor-plan"
+          },
+          {
+            name: "Tag Positions",
             icon: "mdi-package-variant"
-          },
-        ],
-      },
-      {
-        name: "Tracking Positions",
-        childrens: [
-          {
-            name: "2DPosition",
-            icon: "mdi-radar"
-          },
-          {
-            name: "3DPosition",
-            icon: "mdi-radar"
           },
         ],
       },

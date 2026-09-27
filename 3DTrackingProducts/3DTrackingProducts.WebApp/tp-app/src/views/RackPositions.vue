@@ -43,9 +43,12 @@
             Rack Name: {{ position.rack.name }}
           </v-card-subtitle>
           <v-card-text>
-            Line: {{ position.line }}
-            Column: {{ position.column }}
-            Distance: {{ position.distance }}
+            <strong>Line:</strong> {{ position.line }}
+            <strong>Column:</strong> {{ position.column }}
+            <strong>Distance:</strong> {{ position.distance }}
+          </v-card-text>
+          <v-card-text>
+            <strong>Tag EPC:</strong> {{ position.epc || 'N/A' }}
           </v-card-text>
           <!-- <v-card-text>
             <strong>Tags:</strong>
@@ -61,16 +64,35 @@
             </v-chip>
           </v-card-text> -->
           <v-card-actions>
-            <v-btn block dark color="black" @click="editPosition(position)">
-              <v-icon dark left>   
+            <v-btn dark color="black" @click="editPosition(position)">
+              <v-icon dark left>
                 mdi-cog
               </v-icon>
               Manage Position
+            </v-btn>
+            <v-spacer></v-spacer>
+            <v-btn icon color="error" @click="deletePosition(position)">
+              <v-icon>mdi-delete</v-icon>
             </v-btn>
           </v-card-actions>
         </v-card>
       </v-col>
     </v-row>
+
+    <v-dialog v-model="dialogDelete" max-width="400px">
+      <v-card>
+        <v-card-title class="text-h6">Delete this position?</v-card-title>
+        <v-card-text v-if="positionToDelete && positionToDelete.epc">
+          This frees the slot from control tag <strong>{{ positionToDelete.epc }}</strong>.
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer></v-spacer>
+          <v-btn text @click="dialogDelete = false; positionToDelete = null">Cancel</v-btn>
+          <v-btn color="error" text @click="deletePositionConfirm">Delete</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
     <v-snackbar v-model="snackbar" top right color="error" timeout="5000" elevation="6">
       {{ errorMessage }}
       <template v-slot:action="{ attrs }">
@@ -87,12 +109,14 @@ import { defineComponent } from 'vue'
 import api from "../services/api"
 
 export default defineComponent({
-  name: 'RackPositions',
+  name: 'RackPositionsView',
   data() {
     return {
       snackbar: false,
       errorMessage: "",
       dialog: false,
+      dialogDelete: false,
+      positionToDelete: null,
       valid: true,
       rackId: "",
       tagSelected: null,
@@ -114,16 +138,21 @@ export default defineComponent({
 
   methods: {
     async addPosition() {
+      if (!this.tagSelected?.epc) {
+        this.showError("Pick a control tag for this position.");
+        return;
+      }
+
       this.position.rackId = this.rackId;
-      this.position.epc = this.tagSelected?.epc;
+      this.position.epc = this.tagSelected.epc;
       api.post("/rackPositions", this.position)
         .then(() => {
-          this.loadPositions();
+          this.refresh();
           this.closeDialog();
         })
         .catch((error) => {
           console.error(error);
-          this.showError("Error creating position");
+          this.showError(this.describe(error, "Error creating position"));
 
         })
     },
@@ -137,12 +166,12 @@ export default defineComponent({
       }
       api.put(`/rackPositions/${positionId}`, updatedPosition)
         .then(() => {
-          this.loadPositions();
+          this.refresh();
           this.closeDialog();
         })
         .catch((error) => {
           console.error(error);
-          this.showError("Error creating position");
+          this.showError(this.describe(error, "Error updating position"));
 
         })
     },
@@ -169,12 +198,45 @@ export default defineComponent({
           console.log(error);
         });
     },
-    
+
+    // "available" means "not bound to any position yet", so the list goes stale as soon as a
+    // position is created or deleted - a control tag freed by a delete has to come back in the
+    // dropdown without a page reload.
+    refresh() {
+      this.loadPositions();
+      this.getControlTags();
+    },
+
+    describe(error, fallback) {
+      const data = error && error.response && error.response.data;
+      return typeof data === "string" && data ? data : fallback;
+    },
+
     editPosition(position) {
           this.editedIndex = this.positions.indexOf(position)
           this.position = structuredClone(position);
           this.dialog = true;
       },
+
+    deletePosition(position) {
+      this.positionToDelete = position;
+      this.dialogDelete = true;
+    },
+
+    deletePositionConfirm() {
+      const positionId = this.positionToDelete?.id;
+      api.delete(`/rackPositions/${positionId}`)
+        .then(() => {
+          this.dialogDelete = false;
+          this.positionToDelete = null;
+          this.refresh();
+        })
+        .catch((error) => {
+          console.error(error);
+          this.dialogDelete = false;
+          this.showError(this.describe(error, "Error deleting position"));
+        });
+    },
 
     save() {
       this.editedIndex === -1 ? this.addPosition() : this.updatePosition();

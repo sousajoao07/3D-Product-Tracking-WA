@@ -25,6 +25,28 @@ export function setApiBaseUrl(baseUrl) {
   return getApiBaseUrl();
 }
 
+// The laser rangefinder is a second device on the same network (the ESP8266 sketch in
+// 3DTrackingProducts.Arduino). Its address is stored separately so the scan page can pull a
+// measurement from GET <laser>/measure instead of the operator typing the distance. Empty until
+// set — the page falls back to manual entry.
+const LASER_STORAGE_KEY = "laserBaseUrl";
+
+export function getLaserBaseUrl() {
+  return localStorage.getItem(LASER_STORAGE_KEY) || "";
+}
+
+export function setLaserBaseUrl(baseUrl) {
+  const trimmed = (baseUrl || "").trim().replace(/\/+$/, "");
+
+  if (trimmed) {
+    localStorage.setItem(LASER_STORAGE_KEY, trimmed);
+  } else {
+    localStorage.removeItem(LASER_STORAGE_KEY);
+  }
+
+  return getLaserBaseUrl();
+}
+
 const api = axios.create({
   baseURL: `${getApiBaseUrl()}/api`,
   timeout: 8000,

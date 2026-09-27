@@ -3,15 +3,15 @@ import LoginView from '../views/Login.vue'
 import DashboardView from '../views/Dashboard.vue'
 import UsersView from '../views/Users.vue'
 import TagsView from '../views/Tags.vue'
-import _2DPositionView from '../views/Tag2DPosition.vue'
-import _3DPositionView from '../views/Tag3DPosition.vue'
 import CategoriesView from '../views/Categories.vue'
 import LogsView from '../views/Logs.vue'
 import RoomsView from '../views/Rooms.vue'
 import ControlTagsView from '../views/ControlTags.vue'
-import RacksView from '../views/Racks.vue'
+import RacksManagerView from '../views/RacksManager.vue'
 import RackPositionsView from '../views/RackPositions.vue'
-import TagPositions from '../views/TagPositions.vue'
+import RackLayoutView from '../views/RackLayout.vue'
+import RoomLayoutView from '../views/RoomLayout.vue'
+import TagPositionsView from '../views/TagPositions.vue'
 import ScanProductView from '../views/ScanProduct.vue'
 
 const routes = [
@@ -38,32 +38,32 @@ const routes = [
         {
           path: '/Racks',
           name: 'Racks',
-          component: RacksView
+          component: RacksManagerView
         },
          {
           path: '/Racks/:rackId/Positions',
-          name: 'RackPositions',
+          name: 'Rack Positions',
           component: RackPositionsView
         },
         {
+          path: '/Racks/:rackId/Layout',
+          name: 'Rack Layout',
+          component: RackLayoutView
+        },
+        {
+          path: '/RoomLayout',
+          name: 'Room Layout',
+          component: RoomLayoutView
+        },
+        { 
           path: '/Scan',
           name: 'Scan Product',
           component: ScanProductView
         },
         {
           path: '/TagPositions',
-          name: 'TagPositions',
-          component: TagPositions
-        },
-        {
-          path: '/2DPosition',
-          name: '2DPosition',
-          component: _2DPositionView
-        },
-        {
-          path: '/3DPosition',
-          name: '3DPosition',
-          component: _3DPositionView
+          name: 'Tag Positions',
+          component: TagPositionsView
         },
         {
           path: '/Categories',
