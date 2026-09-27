@@ -194,6 +194,38 @@ Two more values are tuned by experience rather than derived, in
 
 ---
 
+## Analysing a field session
+
+After a data-collection session, every reader read is in `Logs` and every completed scan is a row
+in `RackPositionsTags` (with the laser distance and a timestamp). That is enough to redo the whole
+identification analysis offline — no second trip to the floor. `3DTrackingProducts.Analysis` does it,
+calling the same `TagReadingAnalyzer` and `RfidDistanceCalculator` the API runs, so the numbers
+match the live system.
+
+```bash
+# 1. before the session, note which box goes in which slot
+dotnet run --project 3DTrackingProducts.Analysis -- --make-truth-template
+#    fill the expectedTagEpc column of field-analysis/truth-template.csv
+
+# 2. after the session
+dotnet run --project 3DTrackingProducts.Analysis -- --truth field-analysis/truth-template.csv
+```
+
+It writes, to `field-analysis/`:
+
+| File | What |
+|---|---|
+| `summary.md` | RSSI-only vs. laser-fused accuracy, how often the laser fixed (or broke) an RSSI-only pick, confidence spread |
+| `scans.csv` | one row per scan: ground truth, both picks, whether each was right, confidence, distance error, plus the same for the `since`-anchored window |
+| `candidates.csv` | one row per candidate: median RSSI, read count, estimated vs. laser distance, rank |
+| `param-sweep.csv` | fused accuracy and match rate across a grid of `--tolerance` × `--min-reads` |
+| `calibration.csv` | the calibration in force, predicted vs. measured distance per point, fit verdict |
+
+Without `--truth` it falls back to the EPC the operator stored, which only shows operator overrides,
+not whether the system was right — so record the ground truth.
+
+---
+
 ## API reference
 
 ### Readings — what is the antenna pointed at
