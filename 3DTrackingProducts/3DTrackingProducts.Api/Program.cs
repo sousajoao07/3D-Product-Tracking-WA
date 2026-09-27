@@ -13,6 +13,7 @@ using _3DTrackingProducts.Api.Core;
 using _3DTrackingProducts.Api.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using AutoMapper;
+using _3DTrackingProducts.Api.Hubs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,7 +22,14 @@ builder.Services.AddCors(options =>
     options.AddPolicy(name: "MyPolicy",
                       policy =>
                       {
-                          policy.AllowAnyHeader().AllowAnyMethod().AllowAnyOrigin();
+                          // SignalR's browser transports send credentials, and the spec forbids
+                          // pairing that with AllowAnyOrigin - the hub handshake fails CORS. Echoing
+                          // the caller's origin keeps the previous "any origin" behaviour while
+                          // remaining a valid credentialed policy.
+                          policy.AllowAnyHeader()
+                                .AllowAnyMethod()
+                                .SetIsOriginAllowed(_ => true)
+                                .AllowCredentials();
                       });
 });
 
@@ -29,11 +37,17 @@ builder.Services.AddCors(options =>
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
 var jwtSettings = builder.Configuration.GetSection("Jwt").Get<JwtSettings>();
 
+builder.Services.AddSignalR();
+
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
-        // Vuetify number fields post numeric values as strings
-        options.JsonSerializerOptions.NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString;
+        // Vuetify number fields post numeric values as strings, and the RSSI calibration fit can
+        // legitimately produce NaN/Infinity (e.g. a degenerate fit from non-monotonic measurements) -
+        // without this it throws mid-response instead of reporting the bad fit as data.
+        options.JsonSerializerOptions.NumberHandling =
+            System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString
+            | System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals;
     });
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
@@ -101,6 +115,7 @@ app.UseAuth();
 app.UseEndpoints(endpoints =>
 {
     endpoints.MapControllers();
+    endpoints.MapHub<LogHub>("/loghub");
 });
 
 app.MapControllers();

@@ -1,6 +1,6 @@
 <template>
     <v-data-table :headers="headers" :items="logs" :items-per-page="5" class="elevation-1"
-        :loading="loadingLogs === true ? true : false">
+        :loading="loadingLogs === true ? true : false" sort-by="timestamp" :sort-desc="true">
         <template v-slot:top>
             <v-toolbar flat>
                 <v-toolbar-title>{{ $route.name }}</v-toolbar-title>
@@ -28,6 +28,7 @@
 
 <script>
 import api from "../services/api";
+import { onLogsChanged } from "../services/socket";
 
 export default {
     name: "TagLogs",
@@ -40,6 +41,10 @@ export default {
             search: "",
             logs: [],
             loadingLogs: true,
+            // Removes the hub handler on destroy; null while unsubscribed or if the hub is down.
+            stopLiveUpdates: null,
+            refreshQueued: false,
+            destroyed: false,
             selectedLog: {
                 id: "",
                 tagEPC: "",
@@ -89,6 +94,33 @@ export default {
         },
     },
     methods: {
+        /// A reader posts batches several times a second, and GET /logs/all returns the whole
+        /// table - so notifications are collapsed into at most one refetch every two seconds
+        /// instead of one per batch.
+        queueRefresh() {
+            if (this.refreshQueued) return;
+
+            this.refreshQueued = true;
+            setTimeout(() => {
+                this.refreshQueued = false;
+                if (!this.destroyed) this.getLogs();
+            }, 2000);
+        },
+
+        subscribeToLiveUpdates() {
+            onLogsChanged(() => this.queueRefresh())
+                .then((stop) => {
+                    // The view may already have been left while the connection was starting.
+                    if (this.destroyed) stop();
+                    else this.stopLiveUpdates = stop;
+                })
+                .catch((error) => {
+                    // Live updates are optional: without the hub the table still loads, it just
+                    // needs a manual reload to show new reads.
+                    console.log("Live log updates unavailable:", error);
+                });
+        },
+
         getLogs() {
             api.get("/logs/all", { timeout: 5000 })
                 .then((response) => {
@@ -139,6 +171,11 @@ export default {
     },
     mounted() {
         this.getLogs();
+        this.subscribeToLiveUpdates();
+    },
+    beforeDestroy() {
+        this.destroyed = true;
+        if (this.stopLiveUpdates) this.stopLiveUpdates();
     },
 };
 </script>

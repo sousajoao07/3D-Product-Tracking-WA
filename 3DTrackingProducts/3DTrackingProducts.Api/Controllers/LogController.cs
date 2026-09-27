@@ -5,8 +5,10 @@ using _3DTrackingProducts.Api.Dtos;
 using _3DTrackingProducts.Api.Models;
 using _3DTrackingProducts.Api.Persistence.Repositories;
 using _3DTrackingProducts.Api.Resources;
+using _3DTrackingProducts.Api.Hubs;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
 namespace _3DTrackingProducts.Api.Controllers
@@ -21,12 +23,41 @@ namespace _3DTrackingProducts.Api.Controllers
         private readonly ILogger<LogController> _logger;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMapper _mapper;
+        private readonly IHubContext<LogHub>? _logHub;
 
-        public LogController(ILogger<LogController> logger, IUnitOfWork unitOfWork, IMapper mapper)
+        public LogController(
+            ILogger<LogController> logger,
+            IUnitOfWork unitOfWork,
+            IMapper mapper,
+            IHubContext<LogHub>? logHub = null)
         {
             _logger = logger;
             _unitOfWork = unitOfWork;
             _mapper = mapper;
+            _logHub = logHub;
+        }
+
+        /// <summary>
+        /// Tells connected browsers that reads landed, so the Logs view refreshes itself.
+        ///
+        /// Best effort by design: the reads are already committed by the time this runs, and the
+        /// reader on the factory floor can do nothing useful with a notification failure - so a
+        /// broken hub must never turn a successful post into an error.
+        /// </summary>
+        private async Task NotifyLogsChanged(int inserted)
+        {
+            if (_logHub == null)
+                return;
+
+            try
+            {
+                await _logHub.Clients.All.SendAsync(LogHub.LogsChanged, inserted);
+            }
+            catch (Exception exception)
+            {
+                _logger.LogWarning(exception,
+                    "Stored {Count} read(s) but could not notify connected clients.", inserted);
+            }
         }
 
 
@@ -101,23 +132,24 @@ namespace _3DTrackingProducts.Api.Controllers
             var log = new Log
             {
                 Angle = logResource.Angle,
-                IPAddress = logResource.IPAddress,
+                IPAddress = logResource.IPAddress ?? string.Empty,
                 TagEPC = tag != null ? tag.EPC : null,
                 ControlTagEPC = controlTag != null ? controlTag.EPC : null,
                 RSSI = logResource.RSSI
             };
-
-            PairAntenna? pairAntenna = await _unitOfWork.PairAntennas.getPairAntennaByIPAddress(log.IPAddress);
-            if(pairAntenna == null)
-            {
-                return NotFound($"Can't insert log from non registered antenna IP: {log.IPAddress}");
-            }
 
             if (tag == null && controlTag == null)
             {
                 // An antenna hears whatever passes in front of it, so reads of EPCs this system does
                 // not track are normal rather than an error. Accepting and dropping them keeps the
                 // reader service from logging a failure for every stray tag in the factory.
+                //
+                // They are never persisted, so this line is the only place their EPC is visible at
+                // all - it is how an unlabelled physical tag gets identified before it is registered:
+                // isolate it near the antenna and read the EPC off this console.
+                _logger.LogInformation("Unregistered EPC heard: {Epc} (RSSI {Rssi}) from {IpAddress}",
+                    logResource.TagEPC, logResource.RSSI, logResource.IPAddress);
+
                 return Accepted(new { ignored = true, reason = $"Tag {logResource.TagEPC} is not registered." });
             }
 
@@ -126,13 +158,15 @@ namespace _3DTrackingProducts.Api.Controllers
                 return StatusCode(500, $"There was an error that prevented the service from inserting log: {log}");
             }
 
+            await NotifyLogsChanged(1);
+
             return CreatedAtAction(nameof(AddLog), new {id = log.Id}, log);
         }
 
         /// <summary>
         /// Stores a batch of reads in one request. The reader service streams inventory from another
         /// machine, so posting one read at a time costs an HTTP round trip and several queries each;
-        /// here the tags, control tags and antennas are resolved once for the whole batch.
+        /// here the tags and control tags are resolved once for the whole batch.
         /// </summary>
         [HttpPost("logs/batch")]
         public async Task<IActionResult> AddLogs(IList<LogResource> logResources)
@@ -148,48 +182,46 @@ namespace _3DTrackingProducts.Api.Controllers
             }
 
             var epcs = logResources.Select(l => l.TagEPC).Where(e => !string.IsNullOrEmpty(e)).Distinct().ToList();
-            var ipAddresses = logResources.Select(l => l.IPAddress).Where(ip => !string.IsNullOrEmpty(ip)).Distinct().ToList();
 
             var knownTags = (await _unitOfWork.Tags.Find(t => epcs.Contains(t.EPC))).Select(t => t.EPC).ToHashSet();
             var knownControlTags = (await _unitOfWork.ControlTag.Find(ct => epcs.Contains(ct.EPC))).Select(ct => ct.EPC).ToHashSet();
-            var knownAntennaIps = (await _unitOfWork.PairAntennas.Find(pa => ipAddresses.Contains(pa.antenna01IP) || ipAddresses.Contains(pa.antenna02IP)))
-                .SelectMany(pa => new[] { pa.antenna01IP, pa.antenna02IP })
-                .ToHashSet();
 
             var result = new LogBatchResultDto { Received = logResources.Count };
-            var unknownIps = new HashSet<string>();
             var toInsert = new List<Log>();
+            var unregistered = new List<LogResource>();
 
             foreach (var logResource in logResources)
             {
-                if (string.IsNullOrEmpty(logResource.IPAddress) || !knownAntennaIps.Contains(logResource.IPAddress))
-                {
-                    result.RejectedUnknownAntenna++;
-                    if (!string.IsNullOrEmpty(logResource.IPAddress))
-                        unknownIps.Add(logResource.IPAddress);
-                    continue;
-                }
-
                 var isTag = logResource.TagEPC != null && knownTags.Contains(logResource.TagEPC);
                 var isControlTag = logResource.TagEPC != null && knownControlTags.Contains(logResource.TagEPC);
 
                 if (!isTag && !isControlTag)
                 {
                     result.IgnoredUnknownTag++;
+                    unregistered.Add(logResource);
                     continue;
                 }
 
                 toInsert.Add(new Log
                 {
                     Angle = logResource.Angle,
-                    IPAddress = logResource.IPAddress,
+                    IPAddress = logResource.IPAddress ?? string.Empty,
                     TagEPC = isTag ? logResource.TagEPC : null,
                     ControlTagEPC = isControlTag ? logResource.TagEPC : null,
                     RSSI = logResource.RSSI
                 });
             }
 
-            result.UnknownAntennaIps = unknownIps.ToList();
+            if (unregistered.Count > 0)
+            {
+                // Same reasoning as AddLog: these reads are never persisted, so a summary here is the
+                // only way to read off the EPC of a tag that has not been registered yet. Grouped per
+                // batch rather than one line per read, since a reader posts many reads per second.
+                var summary = string.Join(", ", unregistered
+                    .GroupBy(l => l.TagEPC)
+                    .Select(g => $"{g.Key} (RSSI {g.Min(l => l.RSSI)}-{g.Max(l => l.RSSI)}, {g.Count()} reads)"));
+                _logger.LogInformation("Unregistered EPCs heard: {Summary}", summary);
+            }
 
             if (toInsert.Count > 0)
             {
@@ -201,6 +233,8 @@ namespace _3DTrackingProducts.Api.Controllers
                 }
 
                 result.Accepted = toInsert.Count;
+
+                await NotifyLogsChanged(toInsert.Count);
             }
 
             return Ok(result);
