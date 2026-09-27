@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 using _3DTrackingProducts.Api.Data;
 using _3DTrackingProducts.Api.Dtos;
@@ -31,6 +31,17 @@ public static class FieldAnalysis
             .Select(rp => new SlotInfo(rp.Id, rp.EPC, rp.RackId, rp.Line, rp.Column))
             .ToList();
         var rackNames = db.Racks.AsNoTracking().ToDictionary(r => r.Id, r => r.Name);
+        var rackRooms = db.Racks.AsNoTracking().ToDictionary(r => r.Id, r => r.RoomId);
+        var roomNames = db.Rooms.AsNoTracking().ToDictionary(r => r.id, r => r.Name);
+
+        // Each scan is re-run with the calibration its room was using at the moment of the scan -
+        // what the API used when the scan page passed the room along. Rooms keep every calibration
+        // they have had, each with the period it was in force.
+        var roomCalibrations = db.RoomCalibrations
+            .AsNoTracking()
+            .Include(c => c.Points)
+            .OrderBy(c => c.AppliedAt)
+            .ToList();
 
         if (opts.MakeTruthTemplate)
         {
@@ -78,8 +89,13 @@ public static class FieldAnalysis
             var since = LastControlTagRead(logs, reg.Created, opts.MaxAgeSeconds);
             var sinceWindow = Window(logs, reg.Created, opts.WindowSeconds, opts.MaxAgeSeconds, since);
 
-            var fixedProducts = TagReadingAnalyzer.Aggregate(fixedWindow).Where(r => !r.IsControlTag).ToList();
-            var sinceProducts = TagReadingAnalyzer.Aggregate(sinceWindow).Where(r => !r.IsControlTag).ToList();
+            var roomCalibration = slot is not null && rackRooms.TryGetValue(slot.RackId, out var roomId)
+                ? InForceAt(roomCalibrations, roomId, reg.Created)
+                : null;
+            var calibration = RfidDistanceCalculator.For(roomCalibration);
+
+            var fixedProducts = TagReadingAnalyzer.Aggregate(fixedWindow, calibration).Where(r => !r.IsControlTag).ToList();
+            var sinceProducts = TagReadingAnalyzer.Aggregate(sinceWindow, calibration).Where(r => !r.IsControlTag).ToList();
 
             var rssiOnly = TagReadingAnalyzer.RankByStrength(fixedProducts, opts.MinReads).FirstOrDefault();
             var fused = TagReadingAnalyzer.MatchByLaserDistance(fixedProducts, reg.Distance, opts.Tolerance, opts.MinReads);
@@ -107,7 +123,8 @@ public static class FieldAnalysis
                 SinceConfidence: sinceFused.Match is null ? double.NaN : sinceFused.Confidence,
                 SinceDistanceErrorM: sinceFused.Match is null ? double.NaN : sinceFused.DistanceError,
                 Candidates: fixedProducts,
-                SinceCandidates: sinceProducts));
+                SinceCandidates: sinceProducts,
+                Calibration: roomCalibration is null ? "built-in" : CalibrationName(roomCalibration, roomNames)));
         }
 
         WriteScansCsv(Path.Combine(opts.OutDir, "scans.csv"), scans);
@@ -115,7 +132,7 @@ public static class FieldAnalysis
         WriteCandidatesCsv(Path.Combine(opts.OutDir, "candidates-since.csv"), scans, opts, s => s.SinceCandidates);
         WriteParamSweepCsv(Path.Combine(opts.OutDir, "param-sweep.csv"), scans, s => s.Candidates);
         WriteParamSweepCsv(Path.Combine(opts.OutDir, "param-sweep-since.csv"), scans, s => s.SinceCandidates);
-        WriteCalibrationCsv(Path.Combine(opts.OutDir, "calibration.csv"));
+        WriteCalibrationCsv(Path.Combine(opts.OutDir, "calibration.csv"), roomCalibrations, roomNames);
         var summary = BuildSummary(scans, opts, truth.Count > 0);
         File.WriteAllText(Path.Combine(opts.OutDir, "summary.md"), summary);
 
@@ -165,7 +182,7 @@ public static class FieldAnalysis
             "rssiOnlyEpc", "rssiOnlyCorrect",
             "fusedEpc", "fusedCorrect", "fusedMatched", "fusedConfidence", "fusedDistanceErrorM",
             "sinceConfidence", "sinceDistanceErrorM",
-            "sinceFusedEpc", "sinceFusedCorrect"));
+            "sinceFusedEpc", "sinceFusedCorrect", "calibration"));
 
         foreach (var s in scans)
         {
@@ -180,7 +197,8 @@ public static class FieldAnalysis
                 Csv(s.FusedEpc), Bool(EpcEq(s.FusedEpc, s.GroundTruthEpc)), Bool(s.FusedEpc != null),
                 Num(s.FusedConfidence), Num(s.FusedDistanceErrorM),
                 Num(s.SinceConfidence), Num(s.SinceDistanceErrorM),
-                Csv(s.SinceFusedEpc), Bool(EpcEq(s.SinceFusedEpc, s.GroundTruthEpc))));
+                Csv(s.SinceFusedEpc), Bool(EpcEq(s.SinceFusedEpc, s.GroundTruthEpc)),
+                Csv(s.Calibration)));
         }
 
         File.WriteAllText(path, sb.ToString());
@@ -252,32 +270,63 @@ public static class FieldAnalysis
         File.WriteAllText(path, sb.ToString());
     }
 
-    private static void WriteCalibrationCsv(string path)
+    /// <summary>
+    /// Every calibration the session could have used: the built-in table, then each room's own,
+    /// past ones included. One row per measured point, tagged with the calibration it belongs to;
+    /// the fitted constants, verdict and in-force period of each are in the comment lines at the top.
+    /// </summary>
+    private static void WriteCalibrationCsv(
+        string path,
+        IEnumerable<RoomCalibration> roomCalibrations,
+        IReadOnlyDictionary<Guid, string> roomNames)
     {
-        var points = RfidDistanceCalculator.CalibrationPoints
-            .Select(p => (p.Distance, p.Rssi))
-            .ToList();
-        var fit = RfidDistanceCalculator.Fit(points);
-
-        var sb = new StringBuilder();
-        sb.AppendLine($"# referenceRssi,{Num(fit.ReferenceRssi)}");
-        sb.AppendLine($"# pathLossExponent,{Num(fit.PathLoss)}");
-        sb.AppendLine("measuredDistanceM,measuredRssi,predictedDistanceM,absErrorM,relError");
-
-        double worstRel = 0;
-        foreach (var (distance, rssi) in points.OrderBy(p => p.Distance))
+        var calibrations = new List<(string Name, string Period, List<(double Distance, double Rssi)> Points)>
         {
-            var predicted = RfidDistanceCalculator.CalculateDistance(rssi, fit);
-            var abs = Math.Abs(predicted - distance);
-            var rel = distance == 0 ? 0 : abs / distance;
-            worstRel = Math.Max(worstRel, rel);
-            sb.AppendLine(string.Join(",", Num(distance), Num(rssi), Num(predicted), Num(abs), Num(rel)));
+            ("built-in", "", RfidDistanceCalculator.CalibrationPoints.Select(p => (p.Distance, p.Rssi)).ToList())
+        };
+
+        calibrations.AddRange(roomCalibrations
+            .Where(c => c.Points.Count > 0)
+            .Select(c => (
+                Name: CalibrationName(c, roomNames),
+                Period: $",appliedAt,{c.AppliedAt:s},deactivatedAt,{(c.DeactivatedAt is null ? "active" : c.DeactivatedAt.Value.ToString("s"))}",
+                Points: c.Points.Select(p => (p.Distance, p.Rssi)).ToList())));
+
+        var header = new StringBuilder();
+        var rows = new StringBuilder();
+        rows.AppendLine("calibration,measuredDistanceM,measuredRssi,predictedDistanceM,absErrorM,relError");
+
+        foreach (var (name, period, points) in calibrations)
+        {
+            var fit = RfidDistanceCalculator.Fit(points);
+
+            double worstRel = 0;
+            foreach (var (distance, rssi) in points.OrderBy(p => p.Distance))
+            {
+                var predicted = RfidDistanceCalculator.CalculateDistance(rssi, fit);
+                var abs = Math.Abs(predicted - distance);
+                var rel = distance == 0 ? 0 : abs / distance;
+                worstRel = Math.Max(worstRel, rel);
+                rows.AppendLine(string.Join(",", Csv(name), Num(distance), Num(rssi), Num(predicted), Num(abs), Num(rel)));
+            }
+
+            header.AppendLine($"# {name},referenceRssi,{Num(fit.ReferenceRssi)},pathLossExponent,{Num(fit.PathLoss)},"
+                            + $"worstRelError,{Num(worstRel)},verdict,{Verdict(worstRel)}{period}");
         }
 
-        sb.AppendLine($"# worstRelError,{Num(worstRel)}");
-        sb.AppendLine($"# verdict,{Verdict(worstRel)}");
-        File.WriteAllText(path, sb.ToString());
+        File.WriteAllText(path, header.ToString() + rows);
     }
+
+    /// <summary>The room's calibration in force at <paramref name="when"/>, or null if it was on the built-in one.</summary>
+    private static RoomCalibration? InForceAt(IEnumerable<RoomCalibration> calibrations, Guid roomId, DateTime when) =>
+        calibrations
+            .Where(c => c.RoomId == roomId && c.Points.Count > 0)
+            .Where(c => c.AppliedAt <= when && (c.DeactivatedAt is null || c.DeactivatedAt > when))
+            .OrderByDescending(c => c.AppliedAt)
+            .FirstOrDefault();
+
+    private static string CalibrationName(RoomCalibration calibration, IReadOnlyDictionary<Guid, string> roomNames) =>
+        $"room:{roomNames.GetValueOrDefault(calibration.RoomId, calibration.RoomId.ToString())}#{calibration.Id}";
 
     private static string Verdict(double worstRel) => worstRel switch
     {
@@ -393,5 +442,5 @@ public static class FieldAnalysis
         float LaserDistanceM, int FixedWindowReads, int SinceWindowReads, int CandidateCount,
         string? RssiOnlyEpc, string? FusedEpc, double FusedConfidence, double FusedDistanceErrorM,
         string? SinceFusedEpc, double SinceConfidence, double SinceDistanceErrorM,
-        List<TagReadingDto> Candidates, List<TagReadingDto> SinceCandidates);
+        List<TagReadingDto> Candidates, List<TagReadingDto> SinceCandidates, string Calibration);
 }

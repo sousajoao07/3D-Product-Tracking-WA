@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace _3DTrackingProducts.Api.Resources
 {
@@ -30,5 +30,12 @@ namespace _3DTrackingProducts.Api.Resources
     public class CalibrationFitResource
     {
         public IList<CalibrationPointResource> Points { get; set; } = new List<CalibrationPointResource>();
+    }
+
+    /// <summary>The measurements to make a room's calibration, and what they were measured under.</summary>
+    public class RoomCalibrationResource : CalibrationFitResource
+    {
+        /// <summary>Optional: TX power, posture, range - whatever explains these numbers later.</summary>
+        public string? Notes { get; set; }
     }
 }

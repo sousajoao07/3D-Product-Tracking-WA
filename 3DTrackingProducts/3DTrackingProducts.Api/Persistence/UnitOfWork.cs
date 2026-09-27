@@ -24,6 +24,7 @@ namespace _3DTrackingProducts.Api.Persistence
         public IRackRepository Racks { get; set; }
         public IRackPositionRepository RackPositions { get; set; }
         public IRackPositionTagRepository RackPositionsTags { get; set; }
+        public IRoomCalibrationRepository RoomCalibrations { get; set; }
 
         public UnitOfWork(ApplicationDbContext context)
         {
@@ -41,6 +42,7 @@ namespace _3DTrackingProducts.Api.Persistence
             Racks = new RackRepository(_context);
             RackPositions = new RackPositionRepository(_context);
             RackPositionsTags = new RackPositionTagRepository(_context);
+            RoomCalibrations = new RoomCalibrationRepository(_context);
         }
 
         public int Complete()

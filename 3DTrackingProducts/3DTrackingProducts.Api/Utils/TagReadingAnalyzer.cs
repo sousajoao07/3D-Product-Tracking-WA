@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using _3DTrackingProducts.Api.Dtos;
 using _3DTrackingProducts.Api.Models;
 
@@ -23,10 +23,14 @@ namespace _3DTrackingProducts.Api.Utils
         public const double DefaultToleranceMeters = 0.75;
 
         /// <summary>
-        /// Collapses the logs of a reading window into one entry per EPC.
+        /// Collapses the logs of a reading window into one entry per EPC. Distances are estimated
+        /// with <paramref name="calibration"/> - the calibration of the room being scanned - or with
+        /// the built-in one when none is given.
         /// </summary>
-        public static List<TagReadingDto> Aggregate(IEnumerable<Log> logs)
+        public static List<TagReadingDto> Aggregate(IEnumerable<Log> logs, PathLossFit? calibration = null)
         {
+            var fit = calibration ?? RfidDistanceCalculator.DefaultCalibration;
+
             return logs
                 .Select(log => new { Epc = log.TagEPC ?? log.ControlTagEPC, IsControlTag = log.TagEPC == null, Log = log })
                 .Where(x => !string.IsNullOrEmpty(x.Epc))
@@ -44,7 +48,7 @@ namespace _3DTrackingProducts.Api.Utils
                         MedianRssi = medianRssi,
                         MaxRssi = rssis.Max(),
                         LastSeen = group.Max(x => x.Log.Timestamp),
-                        EstimatedDistance = RfidDistanceCalculator.CalculateDistance(medianRssi)
+                        EstimatedDistance = RfidDistanceCalculator.CalculateDistance(medianRssi, fit)
                     };
                 })
                 .ToList();

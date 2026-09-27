@@ -250,12 +250,12 @@ namespace _3DTrackingProducts.Api.Migrations
                         {
                             Id = new Guid("466e1dc3-3ca3-442f-a8b2-a477a935bc52"),
                             AccessFailedCount = 0,
-                            ConcurrencyStamp = "03ba9c24-5481-406d-bf1d-0cb6a4e83029",
+                            ConcurrencyStamp = "619dff3e-0e16-4a9f-8b67-ffcff93e98e6",
                             Email = "admin@email.pt",
                             EmailConfirmed = false,
                             LockoutEnabled = false,
                             NormalizedEmail = "ADMIN@EMAIL.PT",
-                            PasswordHash = "AQAAAAIAAYagAAAAEHc75Tb+nGCJG67PlxZ5C/fZDU+OeBzMffkkQN6vXn5pIlVZRElWyqW63Dra0zHDgQ==",
+                            PasswordHash = "AQAAAAIAAYagAAAAENT4PPB4gGDDYASw4XCOTFX3vXFquVaa7hEUBhenpUZ9SrY9XBgBZWXkWgdGrZjbAQ==",
                             PhoneNumberConfirmed = false,
                             TwoFactorEnabled = false,
                             UserName = "admin@email.pt"
@@ -491,6 +491,59 @@ namespace _3DTrackingProducts.Api.Migrations
                     b.HasKey("id");
 
                     b.ToTable("Rooms");
+                });
+
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.RoomCalibration", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AppliedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeactivatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoomId")
+                        .IsUnique()
+                        .HasFilter("[DeactivatedAt] IS NULL");
+
+                    b.ToTable("RoomCalibrations");
+                });
+
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.RoomCalibrationPoint", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<double>("Distance")
+                        .HasColumnType("float");
+
+                    b.Property<int>("RoomCalibrationId")
+                        .HasColumnType("int");
+
+                    b.Property<double>("Rssi")
+                        .HasColumnType("float");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoomCalibrationId");
+
+                    b.ToTable("RoomCalibrationPoints");
                 });
 
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.RoomTag", b =>
@@ -757,6 +810,28 @@ namespace _3DTrackingProducts.Api.Migrations
                     b.Navigation("Tag");
                 });
 
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.RoomCalibration", b =>
+                {
+                    b.HasOne("_3DTrackingProducts.Api.Models.Room", "Room")
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Room");
+                });
+
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.RoomCalibrationPoint", b =>
+                {
+                    b.HasOne("_3DTrackingProducts.Api.Models.RoomCalibration", "RoomCalibration")
+                        .WithMany("Points")
+                        .HasForeignKey("RoomCalibrationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RoomCalibration");
+                });
+
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.RoomTag", b =>
                 {
                     b.HasOne("_3DTrackingProducts.Api.Models.Room", "Room")
@@ -864,6 +939,11 @@ namespace _3DTrackingProducts.Api.Migrations
                     b.Navigation("RoomsTags");
 
                     b.Navigation("antennas");
+                });
+
+            modelBuilder.Entity("_3DTrackingProducts.Api.Models.RoomCalibration", b =>
+                {
+                    b.Navigation("Points");
                 });
 
             modelBuilder.Entity("_3DTrackingProducts.Api.Models.Tag", b =>

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace _3DTrackingProducts.Api.Resources
 {
@@ -28,6 +28,13 @@ namespace _3DTrackingProducts.Api.Resources
 
         /// <summary>Reads below this count are treated as noise.</summary>
         public int? MinimumReadCount { get; set; }
+
+        /// <summary>
+        /// The room being scanned, so candidate distances use that room's calibration. The scan flow
+        /// knows it from the rack of the control tag read in step 1. Without it the built-in
+        /// calibration is used.
+        /// </summary>
+        public Guid? RoomId { get; set; }
 
         /// <summary>Restrict to a single reader by IP, when more than one is running.</summary>
         public string? IpAddress { get; set; }

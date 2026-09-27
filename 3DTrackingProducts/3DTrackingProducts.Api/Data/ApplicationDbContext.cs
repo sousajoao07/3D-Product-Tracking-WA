@@ -22,6 +22,8 @@ namespace _3DTrackingProducts.Api.Data
         public virtual DbSet<Rack> Racks { get; set; }
         public virtual DbSet<RackPosition> RackPositions { get; set; }
         public virtual DbSet<RackPositionTag> RackPositionsTags { get; set; }
+        public virtual DbSet<RoomCalibration> RoomCalibrations { get; set; }
+        public virtual DbSet<RoomCalibrationPoint> RoomCalibrationPoints { get; set; }
 
         public ApplicationDbContext()
         {
@@ -104,6 +106,22 @@ namespace _3DTrackingProducts.Api.Data
             builder.Entity<RackPositionTag>().HasOne(rpt => rpt.Tag)
                .WithMany(t => t.RackPositionsTags)
                .HasForeignKey(rpt => rpt.TagEpc)
+               .OnDelete(DeleteBehavior.Cascade);
+
+
+            // Every calibration a room has had is kept; at most one of them is active at a time.
+            builder.Entity<RoomCalibration>().HasIndex(c => c.RoomId)
+               .IsUnique()
+               .HasFilter("[DeactivatedAt] IS NULL");
+
+            builder.Entity<RoomCalibration>().HasOne(c => c.Room)
+               .WithMany()
+               .HasForeignKey(c => c.RoomId)
+               .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<RoomCalibrationPoint>().HasOne(p => p.RoomCalibration)
+               .WithMany(c => c.Points)
+               .HasForeignKey(p => p.RoomCalibrationId)
                .OnDelete(DeleteBehavior.Cascade);
 
 

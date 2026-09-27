@@ -13,6 +13,9 @@ There are **two flows**:
 - **Query** — ask where a product ended up (`src/views/TagPositions.vue`). No
   control tag, no laser; a database lookup.
 
+And one setup task, done on the floor like a scan: **calibrating** a room
+(`src/views/Calibration.vue`, see Flow C).
+
 All routes below are relative to `<API base>/api`. The base URL is configurable
 at runtime from the Scan Product page (gear icon) and stored per device, because
 the handheld runs on the factory floor where `localhost` is never right
@@ -89,7 +92,9 @@ reads landing, nothing below can work, so it is stated up front.
    the Arduino and drops the reading into the field; if no laser device URL is
    set (gear icon) the distance is typed by hand instead.
 2. Browser → `POST /readings/match` with
-   `{ laserDistance, windowSeconds: 5, since }`, where `since` is the `lastSeen`
+   `{ laserDistance, windowSeconds: 5, since, roomId }`, where `roomId` is the
+   room of the slot found in step 1 (its calibration converts RSSI to distance)
+   and `since` is the `lastSeen`
    of the control tag read in step 1. The window then starts when the operator
    stopped aiming at the floor, so reads taken while the antenna pointed down do
    not skew the median RSSI. It is still bounded by `maxAgeSeconds`, and for the
@@ -147,6 +152,38 @@ reads landing, nothing below can work, so it is stated up front.
 
 Final answer to the user: *"Rack 1, line 2, column 1 — walk to x = 2.5 m,
 y = 1.2 m in the Office room"*.
+
+---
+
+## Flow C — calibrate a room
+
+**Warehouse → Calibration** (`src/views/Calibration.vue`). How RSSI falls off
+with distance depends on the room, so each room can have its own calibration;
+rooms without one use the built-in table in `RfidDistanceCalculator`.
+
+1. Pick the room. The card at the top shows what it uses today
+   (`GET /rfid/calibration?roomId=`): its own calibration or the built-in one,
+   with RSSI₀, `n` and the worst error.
+2. **Capture points.** Hold a tag steady at a known distance for 10 s, type the
+   distance or press **Measure**, then **Capture** →
+   `POST /rfid/calibration/capture` → median RSSI, reads, spread and a warning
+   for a thin or noisy point. The first capture locks later ones to the same
+   EPC, so a louder neighbour cannot slip in. Capturing at a distance already in
+   the list replaces it; each point can be retaken or removed. Points in
+   progress are kept per room in `localStorage`.
+3. **Fit** → `POST /rfid/calibration/fit` → RSSI₀, `n`, predicted distance and
+   error per point, and the verdict, side by side with what is in force.
+4. **Apply** → `PUT /rfid/calibration/rooms/{roomId}`, with optional notes (TX
+   power, posture, range). Scans in that room use it from the next reading. A
+   fit with `n` ≤ 0 is refused. **Back to built-in** →
+   `DELETE /rfid/calibration/rooms/{roomId}`.
+5. **History** → `GET /rfid/calibration/rooms/{roomId}/history`. Nothing is
+   deleted: every calibration the room has had is listed with the period it was
+   in force, and **Apply again** →
+   `POST /rfid/calibration/rooms/{roomId}/history/{id}/reapply` brings one back.
+
+The C# snippet for the built-in table stays available under the fit, for when
+the default itself should change (that one still needs a rebuild).
 
 ---
 
@@ -214,4 +251,11 @@ being aimed at — so the two are fused:
 | `POST /rackPositions/tags` | A · step 3 | Record a product at the slot |
 | `DELETE /rackPositions/tags/{id}` | A · step 3 | Undo a mis-scan |
 | `GET /rackPositions/tags/{epc}/position` | B | Where is this product? |
+| `GET /rfid/calibration?roomId=` | C · step 1 | Calibration a room uses today |
+| `POST /rfid/calibration/capture` | C · step 2 | Median RSSI at a known distance |
+| `POST /rfid/calibration/fit` | C · step 3 | Fit and grade the points |
+| `PUT /rfid/calibration/rooms/{roomId}` | C · step 4 | Apply to the room |
+| `DELETE /rfid/calibration/rooms/{roomId}` | C · step 4 | Back to the built-in calibration |
+| `GET /rfid/calibration/rooms/{roomId}/history` | C · step 5 | Every calibration the room has had |
+| `POST /rfid/calibration/rooms/{roomId}/history/{id}/reapply` | C · step 5 | Apply an earlier one again |
 | `POST /logs`, `POST /logs/batch` | (reader service) | Ingest raw reads |

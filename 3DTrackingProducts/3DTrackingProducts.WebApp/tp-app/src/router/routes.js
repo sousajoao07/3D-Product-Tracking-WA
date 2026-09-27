@@ -13,6 +13,7 @@ import RackLayoutView from '../views/RackLayout.vue'
 import RoomLayoutView from '../views/RoomLayout.vue'
 import TagPositionsView from '../views/TagPositions.vue'
 import ScanProductView from '../views/ScanProduct.vue'
+import CalibrationView from '../views/Calibration.vue'
 
 const routes = [
     {
@@ -59,6 +60,11 @@ const routes = [
           path: '/Scan',
           name: 'Scan Product',
           component: ScanProductView
+        },
+        {
+          path: '/Calibration',
+          name: 'Calibration',
+          component: CalibrationView
         },
         {
           path: '/TagPositions',

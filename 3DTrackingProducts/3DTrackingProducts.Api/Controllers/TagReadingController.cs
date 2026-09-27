@@ -30,9 +30,10 @@ namespace _3DTrackingProducts.Api.Controllers
             [FromQuery] int windowSeconds = 10,
             [FromQuery] int? minimumReadCount = null,
             [FromQuery] string? ipAddress = null,
-            [FromQuery] int? maxAgeSeconds = null)
+            [FromQuery] int? maxAgeSeconds = null,
+            [FromQuery] Guid? roomId = null)
         {
-            var readings = await GetReadings(windowSeconds, ipAddress, maxAgeSeconds);
+            var readings = await GetReadings(windowSeconds, ipAddress, roomId, maxAgeSeconds);
 
             var strongest = TagReadingAnalyzer
                 .RankByStrength(readings.Where(r => r.IsControlTag), minimumReadCount ?? TagReadingAnalyzer.DefaultMinimumReadCount)
@@ -54,9 +55,10 @@ namespace _3DTrackingProducts.Api.Controllers
             [FromQuery] int top = 5,
             [FromQuery] int? minimumReadCount = null,
             [FromQuery] bool includeControlTags = false,
-            [FromQuery] int? maxAgeSeconds = null)
+            [FromQuery] int? maxAgeSeconds = null,
+            [FromQuery] Guid? roomId = null)
         {
-            var readings = await GetReadings(windowSeconds, null, maxAgeSeconds);
+            var readings = await GetReadings(windowSeconds, null, roomId, maxAgeSeconds);
 
             if (!includeControlTags)
                 readings = readings.Where(r => !r.IsControlTag).ToList();
@@ -83,7 +85,7 @@ namespace _3DTrackingProducts.Api.Controllers
             if (resource.WindowSeconds <= 0)
                 return BadRequest("windowSeconds must be greater than zero.");
 
-            var readings = await GetReadings(resource.WindowSeconds, resource.IpAddress, resource.MaxAgeSeconds, resource.Since);
+            var readings = await GetReadings(resource.WindowSeconds, resource.IpAddress, resource.RoomId, resource.MaxAgeSeconds, resource.Since);
 
             var match = TagReadingAnalyzer.MatchByLaserDistance(
                 readings.Where(r => !r.IsControlTag),
@@ -99,7 +101,7 @@ namespace _3DTrackingProducts.Api.Controllers
         /// </summary>
         private const int DefaultMaxAgeSeconds = 60;
 
-        private async Task<List<TagReadingDto>> GetReadings(int windowSeconds, string? ipAddress, int? maxAgeSeconds = null, DateTime? since = null)
+        private async Task<List<TagReadingDto>> GetReadings(int windowSeconds, string? ipAddress, Guid? roomId, int? maxAgeSeconds = null, DateTime? since = null)
         {
             var logs = await _unitOfWork.Logs.GetReadingWindow(
                 windowSeconds,
@@ -107,7 +109,13 @@ namespace _3DTrackingProducts.Api.Controllers
                 ipAddress,
                 since);
 
-            var readings = TagReadingAnalyzer.Aggregate(logs);
+            // Distances come from the calibration of the room being scanned, when the caller says
+            // which one it is; otherwise from the built-in table.
+            var calibration = roomId.HasValue
+                ? RfidDistanceCalculator.For(await _unitOfWork.RoomCalibrations.GetActiveForRoom(roomId.Value))
+                : RfidDistanceCalculator.DefaultCalibration;
+
+            var readings = TagReadingAnalyzer.Aggregate(logs, calibration);
 
             await FillDescriptions(readings);
 

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace _3DTrackingProducts.Api.Dtos
 {
@@ -56,5 +56,35 @@ namespace _3DTrackingProducts.Api.Dtos
 
         /// <summary>Ready to paste over CalibrationPoints in RFIDDistanceCalculator.cs.</summary>
         public string CalibrationPointsSnippet { get; set; }
+    }
+
+    /// <summary>
+    /// A calibration of a room and where it came from: the one it is using now, or an entry of its
+    /// history.
+    /// </summary>
+    public class CalibrationInForceDto : CalibrationFitDto
+    {
+        /// <summary>The room asked about, or null when only the built-in calibration was asked for.</summary>
+        public Guid? RoomId { get; set; }
+
+        /// <summary>
+        /// True when the room has its own calibration; false when it falls back to the built-in
+        /// table in RFIDDistanceCalculator.cs.
+        /// </summary>
+        public bool IsRoomCalibration { get; set; }
+
+        /// <summary>The room calibration's id, for re-applying it later. Null for the built-in one.</summary>
+        public int? CalibrationId { get; set; }
+
+        /// <summary>When the room's calibration was applied. Null for the built-in one.</summary>
+        public DateTime? AppliedAt { get; set; }
+
+        /// <summary>When it was replaced or dropped. Null while it is in force.</summary>
+        public DateTime? DeactivatedAt { get; set; }
+
+        public bool IsActive { get; set; }
+
+        /// <summary>The conditions it was measured under, as noted when it was applied.</summary>
+        public string? Notes { get; set; }
     }
 }

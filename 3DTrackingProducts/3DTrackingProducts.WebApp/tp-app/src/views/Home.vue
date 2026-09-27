@@ -147,6 +147,10 @@ export default {
             name: "Tag Positions",
             icon: "mdi-package-variant"
           },
+          {
+            name: "Calibration",
+            icon: "mdi-tune-variant"
+          },
         ],
       },
     ],

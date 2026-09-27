@@ -374,6 +374,8 @@ export default {
           windowSeconds: 5,
           // Only reads taken after step 1 finished — see controlTagLastSeen.
           since: this.controlTagLastSeen || undefined,
+          // Candidate distances use the calibration of the room this slot is in, when it has one.
+          roomId: (this.position && this.position.rack && this.position.rack.roomId) || undefined,
         });
 
         this.match = data.match;

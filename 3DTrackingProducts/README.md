@@ -131,10 +131,28 @@ of 3.0, which was wrong by 94% at 2 m against the project's own measurements. Bo
 by least squares** to a table of real measurements, so recalibrating means replacing that table — no
 formula editing.
 
+Calibration is **per room**. A room with its own measurements uses them; any other room falls back to
+the built-in table (`CalibrationPoints` in
+[`Utils/RFIDDistanceCalculator.cs`](3DTrackingProducts.Api/Utils/RFIDDistanceCalculator.cs)). A room's
+calibration is stored in the database (`RoomCalibrations`) and takes effect on the next reading, with
+no rebuild. Calibrations are never overwritten: applying a new one, or going back to built-in, only
+closes the current one (`DeactivatedAt`), so each room keeps its full history with the period each
+calibration was in force and any notes on how it was measured. The scan page passes the room of the slot being scanned to `POST /api/readings/match`, so
+candidate distances there always use that room's calibration.
+
 **The measurements have to be taken physically with the antenna in place.** The endpoints below turn
 those measurements into the constants; they cannot substitute for taking them.
 
-### The workflow
+### From the web app
+
+**Warehouse → Calibration** runs the whole workflow below on the handheld: pick the room, hold a tag
+at a known distance (typed, or taken with the same **Measure** button as the scan page), **Capture**,
+repeat across the range, **Fit**, compare with what the room uses today, and **Apply**. Points in
+progress are kept on the device, so a reload does not lose them. **History** lists every calibration
+the room has had and can apply an earlier one again; **Back to built-in** stops using the room's own
+calibration without deleting it.
+
+### The workflow, by hand
 
 1. **Put a tag at a measured distance** from the antenna and aim at it. Use the laser for the
    distance — guessing here poisons everything downstream.
@@ -178,11 +196,21 @@ those measurements into the constants; they cannot substitute for taking them.
    loose (consider widening the match tolerance); above that the measurements do not follow a single
    path loss curve and should be re-taken.
 
-6. **Paste the snippet** over `CalibrationPoints` in
-   [`Utils/RFIDDistanceCalculator.cs`](3DTrackingProducts.Api/Utils/RFIDDistanceCalculator.cs) and
-   restart. The constants refit on startup.
+6. **Apply it to the room** it was measured in:
 
-7. **Confirm** with `GET /api/rfid/calibration`, which reports the calibration now in force.
+   ```bash
+   curl -k -X PUT https://localhost:7168/api/rfid/calibration/rooms/<roomId> \
+     -H 'Content-Type: application/json' \
+     -d '{"points": [ ...same points as the fit... ]}'
+   ```
+
+   Points where the signal does not weaken with distance (a fitted `n` ≤ 0) are refused: fitting
+   them is how a bad session is diagnosed, but applying them would make every distance in the room
+   NaN. To change the **built-in** table instead, paste the snippet over `CalibrationPoints` and
+   rebuild.
+
+7. **Confirm** with `GET /api/rfid/calibration?roomId=<roomId>`, which reports the calibration that
+   room now uses and whether it is its own or the built-in one.
 
 Two more values are tuned by experience rather than derived, in
 [`Utils/TagReadingAnalyzer.cs`](3DTrackingProducts.Api/Utils/TagReadingAnalyzer.cs):
@@ -219,7 +247,7 @@ It writes, to `field-analysis/`:
 | `scans.csv` | one row per scan: ground truth, both picks, whether each was right, confidence, distance error, plus the same for the `since`-anchored window |
 | `candidates.csv` | one row per candidate: median RSSI, read count, estimated vs. laser distance, rank |
 | `param-sweep.csv` | fused accuracy and match rate across a grid of `--tolerance` × `--min-reads` |
-| `calibration.csv` | the calibration in force, predicted vs. measured distance per point, fit verdict |
+| `calibration.csv` | the built-in calibration and every room calibration ever applied (with in-force period), predicted vs. measured distance per point, fit verdicts. Each scan is replayed with the calibration in force at its time, named in the `calibration` column of `scans.csv` |
 
 Without `--truth` it falls back to the EPC the operator stored, which only shows operator overrides,
 not whether the system was right — so record the ground truth.
@@ -236,10 +264,16 @@ not whether the system was right — so record the ground truth.
 | `GET /api/readings/tags/strongest` | Tags heard in the window, strongest first |
 | `POST /api/readings/match` | Fuse RSSI candidates with a laser distance to identify one tag |
 | `GET /api/rfid/distance/{rssi}` | Distance implied by an RSSI value |
-| `GET /api/rfid/calibration` | The calibration currently in force, with its fit quality |
+| `GET /api/rfid/calibration?roomId=` | The calibration a room uses (built-in without `roomId`), with its fit quality |
 | `POST /api/rfid/calibration/capture` | Median RSSI for a tag held at a known distance |
 | `POST /api/rfid/calibration/fit` | Fit the model to measured points and grade the result |
+| `PUT /api/rfid/calibration/rooms/{roomId}` | Make measured points (and optional `notes`) a room's calibration; the previous one goes to history |
+| `GET /api/rfid/calibration/rooms/{roomId}/history` | Every calibration the room has had, newest first, with its in-force period |
+| `POST /api/rfid/calibration/rooms/{roomId}/history/{id}/reapply` | Put an earlier calibration back in force (as a new entry) |
+| `DELETE /api/rfid/calibration/rooms/{roomId}` | Put a room back on the built-in calibration; its own stays in history |
 
+The reading endpoints (`/readings/*`) take an optional `roomId` and estimate distances with that
+room's calibration.
 Reading windows are **anchored to the most recent read**, not to the wall clock, because the reader
 service posts from another machine and may buffer or lag. A `maxAgeSeconds` guard (default 60 s)
 stops a stopped reader from serving stale readings as if they were current.

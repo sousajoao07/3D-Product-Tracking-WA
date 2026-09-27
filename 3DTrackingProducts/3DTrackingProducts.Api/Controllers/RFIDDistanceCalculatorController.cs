@@ -1,6 +1,7 @@
-using System.Globalization;
+﻿using System.Globalization;
 using _3DTrackingProducts.Api.Core;
 using _3DTrackingProducts.Api.Dtos;
+using _3DTrackingProducts.Api.Models;
 using _3DTrackingProducts.Api.Resources;
 using _3DTrackingProducts.Api.Utils;
 using Microsoft.AspNetCore.Mvc;
@@ -32,15 +33,21 @@ namespace _3DTrackingProducts.Api.Controllers
         }
 
         /// <summary>
-        /// The calibration currently in force, with the distance the model predicts for each point
-        /// it was fitted to. Predicted should track measured closely; if it does not, recalibrate.
+        /// The calibration in force - the room's own when <paramref name="roomId"/> has one, the
+        /// built-in table otherwise - with the distance the model predicts for each point it was
+        /// fitted to. Predicted should track measured closely; if it does not, recalibrate.
         /// </summary>
         [HttpGet("rfid/calibration")]
-        public IActionResult GetCalibration()
+        public async Task<IActionResult> GetCalibration([FromQuery] Guid? roomId = null)
         {
-            return Ok(Describe(RfidDistanceCalculator.CalibrationPoints
-                .Select(p => (p.Distance, p.Rssi))
-                .ToList()));
+            if (roomId.HasValue && await _unitOfWork.Rooms.getRoomById(roomId.Value) == null)
+                return NotFound($"Room {roomId} does not exist.");
+
+            var calibration = roomId.HasValue
+                ? await _unitOfWork.RoomCalibrations.GetActiveForRoom(roomId.Value)
+                : null;
+
+            return Ok(DescribeInForce(roomId, calibration));
         }
 
         /// <summary>
@@ -99,16 +106,167 @@ namespace _3DTrackingProducts.Api.Controllers
         [HttpPost("rfid/calibration/fit")]
         public IActionResult FitCalibration(CalibrationFitResource resource)
         {
+            var invalid = ValidatePoints(resource);
+            if (invalid != null)
+                return BadRequest(invalid);
+
+            return Ok(Describe(ToTuples(resource)));
+        }
+
+        /// <summary>
+        /// Makes the measured points the calibration of a room. Step 4 of recalibrating, and the
+        /// alternative to pasting the snippet: from the next reading on, scans in that room estimate
+        /// distances with this fit, without rebuilding the API. The calibration it replaces is closed,
+        /// not deleted - see <see cref="GetRoomCalibrationHistory"/>.
+        /// </summary>
+        [HttpPut("rfid/calibration/rooms/{roomId:guid}")]
+        public async Task<IActionResult> ApplyRoomCalibration(Guid roomId, RoomCalibrationResource resource)
+        {
+            if (await _unitOfWork.Rooms.getRoomById(roomId) == null)
+                return NotFound($"Room {roomId} does not exist.");
+
+            var invalid = ValidatePoints(resource);
+            if (invalid != null)
+                return BadRequest(invalid);
+
+            // A fit where the signal does not weaken with distance turns every estimate into NaN,
+            // which would silently stop every match in the room. Reporting it is fine; applying it is not.
+            var fit = RfidDistanceCalculator.Fit(ToTuples(resource));
+            if (!(fit.PathLoss > 0))
+                return BadRequest("These points do not show the signal weakening with distance, so they cannot be "
+                                + "applied. Re-take them keeping the antenna orientation and surroundings identical.");
+
+            var calibration = await Activate(
+                roomId,
+                resource.Points.Select(p => (p.Distance, p.Rssi)),
+                string.IsNullOrWhiteSpace(resource.Notes) ? null : resource.Notes.Trim());
+
+            return Ok(DescribeInForce(roomId, calibration));
+        }
+
+        /// <summary>
+        /// Every calibration the room has had, newest first, each with its fit and when it was in
+        /// force. Nothing is ever removed from it.
+        /// </summary>
+        [HttpGet("rfid/calibration/rooms/{roomId:guid}/history")]
+        public async Task<IActionResult> GetRoomCalibrationHistory(Guid roomId)
+        {
+            if (await _unitOfWork.Rooms.getRoomById(roomId) == null)
+                return NotFound($"Room {roomId} does not exist.");
+
+            var history = await _unitOfWork.RoomCalibrations.GetHistory(roomId);
+
+            return Ok(history.Select(c => DescribeInForce(roomId, c)).ToList());
+        }
+
+        /// <summary>
+        /// Puts an earlier calibration of the room back in force. It is applied as a new entry with
+        /// the same points, so the history keeps showing when each one was actually used.
+        /// </summary>
+        [HttpPost("rfid/calibration/rooms/{roomId:guid}/history/{id:int}/reapply")]
+        public async Task<IActionResult> ReapplyRoomCalibration(Guid roomId, int id)
+        {
+            var earlier = await _unitOfWork.RoomCalibrations.GetInRoom(roomId, id);
+
+            if (earlier == null)
+                return NotFound($"Room {roomId} has no calibration {id}.");
+
+            var notes = earlier.Notes == null
+                ? $"Re-applied #{earlier.Id}"
+                : $"Re-applied #{earlier.Id}: {earlier.Notes}";
+
+            var calibration = await Activate(roomId, earlier.Points.Select(p => (p.Distance, p.Rssi)), notes);
+
+            return Ok(DescribeInForce(roomId, calibration));
+        }
+
+        /// <summary>
+        /// Stops using the room's own calibration, so it goes back to the built-in table. The
+        /// calibration stays in the history. Returns the calibration now in force.
+        /// </summary>
+        [HttpDelete("rfid/calibration/rooms/{roomId:guid}")]
+        public async Task<IActionResult> ResetRoomCalibration(Guid roomId)
+        {
+            if (await _unitOfWork.Rooms.getRoomById(roomId) == null)
+                return NotFound($"Room {roomId} does not exist.");
+
+            await Deactivate(roomId, DateTime.Now);
+
+            return Ok(DescribeInForce(roomId, null));
+        }
+
+        /// <summary>
+        /// Closes the room's active calibration and makes the given points the new one. The close is
+        /// saved first: at most one active calibration per room is enforced by a unique index.
+        /// </summary>
+        private async Task<RoomCalibration> Activate(Guid roomId, IEnumerable<(double Distance, double Rssi)> points, string? notes)
+        {
+            var now = DateTime.Now;
+
+            await Deactivate(roomId, now);
+
+            var calibration = new RoomCalibration { RoomId = roomId, AppliedAt = now, Notes = notes };
+            foreach (var (distance, rssi) in points.OrderBy(p => p.Distance))
+                calibration.Points.Add(new RoomCalibrationPoint { Distance = distance, Rssi = rssi });
+
+            await _unitOfWork.RoomCalibrations.Add(calibration);
+            await _unitOfWork.RoomCalibrations.Save();
+
+            return calibration;
+        }
+
+        private async Task Deactivate(Guid roomId, DateTime when)
+        {
+            var active = await _unitOfWork.RoomCalibrations.GetActiveForRoom(roomId);
+
+            if (active == null)
+                return;
+
+            active.DeactivatedAt = when;
+            await _unitOfWork.RoomCalibrations.Save();
+        }
+
+        private static string? ValidatePoints(CalibrationFitResource resource)
+        {
             if (resource.Points == null || resource.Points.Count < 2)
-                return BadRequest("At least two points are required to fit the model.");
+                return "At least two points are required to fit the model.";
 
             if (resource.Points.Any(p => p.Distance <= 0))
-                return BadRequest("Every point must have a distance greater than zero.");
+                return "Every point must have a distance greater than zero.";
 
             if (resource.Points.Select(p => p.Distance).Distinct().Count() < 2)
-                return BadRequest("The points must span at least two different distances.");
+                return "The points must span at least two different distances.";
 
-            return Ok(Describe(resource.Points.Select(p => (p.Distance, p.Rssi)).ToList()));
+            return null;
+        }
+
+        private static List<(double Distance, double Rssi)> ToTuples(CalibrationFitResource resource) =>
+            resource.Points.Select(p => (p.Distance, p.Rssi)).ToList();
+
+        private static CalibrationInForceDto DescribeInForce(Guid? roomId, RoomCalibration? calibration)
+        {
+            var points = calibration != null && calibration.Points.Count > 0
+                ? calibration.Points.Select(p => (p.Distance, p.Rssi)).ToList()
+                : RfidDistanceCalculator.CalibrationPoints.Select(p => (p.Distance, p.Rssi)).ToList();
+
+            var described = Describe(points);
+
+            return new CalibrationInForceDto
+            {
+                ReferenceRssi = described.ReferenceRssi,
+                PathLossExponent = described.PathLossExponent,
+                WorstErrorPercent = described.WorstErrorPercent,
+                Points = described.Points,
+                Verdict = described.Verdict,
+                CalibrationPointsSnippet = described.CalibrationPointsSnippet,
+                RoomId = roomId,
+                IsRoomCalibration = calibration != null && calibration.Points.Count > 0,
+                CalibrationId = calibration?.Id,
+                AppliedAt = calibration?.AppliedAt,
+                DeactivatedAt = calibration?.DeactivatedAt,
+                IsActive = calibration?.IsActive ?? true,
+                Notes = calibration?.Notes
+            };
         }
 
         private static CalibrationFitDto Describe(IList<(double Distance, double Rssi)> points)

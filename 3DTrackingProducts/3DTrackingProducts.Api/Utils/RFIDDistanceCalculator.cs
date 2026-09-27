@@ -1,4 +1,5 @@
-using System;
+﻿using System;
+using _3DTrackingProducts.Api.Models;
 
 namespace _3DTrackingProducts.Api.Utils
 {
@@ -26,15 +27,16 @@ namespace _3DTrackingProducts.Api.Utils
     ///     rssi = ReferenceRssi - 10 * n * log10(d / ReferenceDistance)
     ///
     /// Neither constant is a textbook value - both depend on the antenna and on how much metal
-    /// surrounds it. They are fitted from <see cref="CalibrationPoints"/>, so recalibrating after a
-    /// hardware or environment change only means replacing that table with new measurements.
+    /// surrounds it. They are fitted from <see cref="CalibrationPoints"/>, the built-in table. A room
+    /// can override it with its own measurements (<see cref="RoomCalibration"/>, applied from the
+    /// Calibration page), and <see cref="For"/> picks whichever applies.
     /// </summary>
     public class RfidDistanceCalculator
     {
         /// <summary>
-        /// Measured average RSSI at known distances. Replace with new measurements when the
-        /// antenna or its surroundings change; POST /api/rfid/calibration/fit computes what to put
-        /// here and reports how well it fits.
+        /// Measured average RSSI at known distances - the calibration used in any room that has not
+        /// been calibrated on its own. Replace with new measurements when the antenna changes;
+        /// POST /api/rfid/calibration/fit computes what to put here and reports how well it fits.
         /// </summary>
         public static readonly (double Distance, double Rssi)[] CalibrationPoints =
         {
@@ -63,11 +65,26 @@ namespace _3DTrackingProducts.Api.Utils
 
         private static readonly PathLossFit Calibration = Fit(CalibrationPoints);
 
+        /// <summary>The fit of the built-in <see cref="CalibrationPoints"/>.</summary>
+        public static PathLossFit DefaultCalibration => Calibration;
+
         public static double ReferenceRssi => Calibration.ReferenceRssi;
 
         public static double PathLoss => Calibration.PathLoss;
 
         public static double CalculateDistance(double rssi) => CalculateDistance(rssi, Calibration);
+
+        /// <summary>
+        /// The calibration in force for a room: its own measurements when it has them, the built-in
+        /// table otherwise.
+        /// </summary>
+        public static PathLossFit For(RoomCalibration? roomCalibration)
+        {
+            if (roomCalibration == null || roomCalibration.Points.Count == 0)
+                return Calibration;
+
+            return Fit(roomCalibration.Points.Select(p => (p.Distance, p.Rssi)));
+        }
 
         /// <summary>
         /// Distance implied by an RSSI under a specific calibration. Taking the fit as an argument

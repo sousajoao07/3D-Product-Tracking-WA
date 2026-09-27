@@ -7,7 +7,7 @@
 //   * accuracy of the RSSI-only ranking vs. the laser-fused match (the headline comparison),
 //   * the effect of the "since" reading window (start at the control-tag read, not a fixed 5 s),
 //   * a sweep of the tolerance / minimum-read-count parameters,
-//   * the antenna calibration currently in force and its fit quality.
+//   * the antenna calibrations in force (built-in and per room) and their fit quality.
 //
 // It calls the same TagReadingAnalyzer and RfidDistanceCalculator the API uses, so the figures
 // match the running system.

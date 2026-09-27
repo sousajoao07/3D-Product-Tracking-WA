@@ -18,6 +18,7 @@ namespace _3DTrackingProducts.Api.Core
         IRackRepository Racks { get; }
         IRackPositionRepository RackPositions { get; }
         IRackPositionTagRepository RackPositionsTags { get; }
+        IRoomCalibrationRepository RoomCalibrations { get; }
         int Complete();
     }
 }

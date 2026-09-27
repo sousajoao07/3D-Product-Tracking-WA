@@ -1,4 +1,4 @@
-using _3DTrackingProducts.Api.Controllers;
+﻿using _3DTrackingProducts.Api.Controllers;
 using _3DTrackingProducts.Api.Data;
 using _3DTrackingProducts.Api.Dtos;
 using _3DTrackingProducts.Api.Models;
@@ -223,11 +223,11 @@ namespace _3DTrackingProductsTests.Services
         }
 
         [Fact]
-        public void GetCalibration_ReportsWhatTheSystemIsCurrentlyUsing()
+        public async Task GetCalibration_ReportsWhatTheSystemIsCurrentlyUsing()
         {
             var context = NewContext();
 
-            var fit = FitOf(NewController(context).GetCalibration());
+            var fit = FitOf(await NewController(context).GetCalibration());
 
             fit.PathLossExponent.Should().Be(RfidDistanceCalculator.PathLoss);
             fit.Points.Should().HaveCount(RfidDistanceCalculator.CalibrationPoints.Length);

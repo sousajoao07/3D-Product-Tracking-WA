@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using _3DTrackingProducts.Analysis;
@@ -143,6 +143,73 @@ namespace _3DTrackingProductsTests.Services
             // columns: ... rssiOnlyEpc, rssiOnlyCorrect, fusedEpc, fusedCorrect, ...
             row.Should().Contain("EPC_DECOY");   // what RSSI alone picked
             row.Should().Contain("EPC_CORRECT"); // what the fused match picked
+        }
+
+        [Fact]
+        public void Run_ReplaysEachScanWithTheCalibrationOfItsRoom()
+        {
+            // The same scene, but the room has its own calibration that puts the decoy's (louder)
+            // level at 1.4 m, where the laser measured. Replayed with that room's calibration, the
+            // fused match must follow it to the decoy - proof the room calibration is what was used.
+            var scanAt = DateTime.Now.AddMinutes(-1);
+            using var context = SeedRescueScenario(scanAt);
+            var room = context.Rooms.Single();
+            var decoyRssi = context.Logs.First(l => l.TagEPC == "EPC_DECOY").RSSI;
+
+            context.RoomCalibrations.Add(new RoomCalibration
+            {
+                RoomId = room.id,
+                AppliedAt = scanAt.AddHours(-1),
+                Points =
+                {
+                    new RoomCalibrationPoint { Distance = 1.4, Rssi = decoyRssi },
+                    new RoomCalibrationPoint { Distance = 3.0, Rssi = decoyRssi - 10 }
+                }
+            });
+            context.SaveChanges();
+
+            FieldAnalysis.Run(context, Options.Parse(new[] { "--out", _outDir }), TextWriter.Null);
+
+            var scans = File.ReadAllLines(Path.Combine(_outDir, "scans.csv"));
+            var fusedColumn = Array.IndexOf(scans[0].Split(','), "fusedEpc");
+            fusedColumn.Should().BeGreaterThan(-1);
+            scans[1].Split(',')[fusedColumn].Should().Be("EPC_DECOY");
+            scans[1].Split(',')[Array.IndexOf(scans[0].Split(','), "calibration")].Should().StartWith("room:Office#");
+
+            var calibration = File.ReadAllText(Path.Combine(_outDir, "calibration.csv"));
+            calibration.Should().Contain("room:Office");
+            calibration.Should().Contain("built-in");
+        }
+
+        [Fact]
+        public void Run_UsesTheCalibrationInForceAtTheTimeOfTheScan_NotOneAppliedLater()
+        {
+            // The same room calibration as above, but applied after the scan: the scan ran on the
+            // built-in table, so that is what it must be replayed with.
+            var scanAt = DateTime.Now.AddMinutes(-1);
+            using var context = SeedRescueScenario(scanAt);
+            var room = context.Rooms.Single();
+            var decoyRssi = context.Logs.First(l => l.TagEPC == "EPC_DECOY").RSSI;
+
+            context.RoomCalibrations.Add(new RoomCalibration
+            {
+                RoomId = room.id,
+                AppliedAt = scanAt.AddSeconds(30),
+                Points =
+                {
+                    new RoomCalibrationPoint { Distance = 1.4, Rssi = decoyRssi },
+                    new RoomCalibrationPoint { Distance = 3.0, Rssi = decoyRssi - 10 }
+                }
+            });
+            context.SaveChanges();
+
+            FieldAnalysis.Run(context, Options.Parse(new[] { "--out", _outDir }), TextWriter.Null);
+
+            var scans = File.ReadAllLines(Path.Combine(_outDir, "scans.csv"));
+            var header = scans[0].Split(',');
+            var row = scans[1].Split(',');
+            row[Array.IndexOf(header, "fusedEpc")].Should().Be("EPC_CORRECT");
+            row[Array.IndexOf(header, "calibration")].Should().Be("built-in");
         }
 
         [Fact]
