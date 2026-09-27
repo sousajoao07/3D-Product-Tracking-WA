@@ -121,6 +121,107 @@ namespace _3DTrackingProductsTests.Services
         }
 
         [Fact]
+        public async Task GetTagPositionHistory_ReturnsEveryRegistration_NewestFirst()
+        {
+            // Registrations are appended, never replaced, so a product re-scanned later shows up as a
+            // second row rather than overwriting the first - this is what lets "where was it" be
+            // answered for any point in time, not just "where is it now".
+            var context = await NewSeededContext();
+            var controller = NewController(context);
+
+            await controller.RegisterProduct(new RegisterProductResource
+            { ControlTagEpc = ControlTagEpc, TagEpc = ProductEpc, Distance = 1.0f });
+
+            // Back-dated so the ordering assertion below is deterministic regardless of how close
+            // together in wall-clock time the two registrations happen to land.
+            context.RackPositionsTags.Single().Created = DateTime.Now.AddMinutes(-10);
+            await context.SaveChangesAsync();
+
+            await controller.RegisterProduct(new RegisterProductResource
+            { ControlTagEpc = ControlTagEpc, TagEpc = ProductEpc, Distance = 1.45f });
+
+            var result = await controller.GetTagPositionHistory(ProductEpc);
+
+            var history = (System.Collections.Generic.List<TagRackPositionDto>)
+                result.Should().BeOfType<OkObjectResult>().Subject.Value!;
+            history.Should().HaveCount(2);
+            history.Select(h => h.Distance).Should().ContainInOrder(1.45f, 1.0f);
+        }
+
+        [Fact]
+        public async Task GetTagPositionHistory_EntriesCarryTheirOwnId_SoASingleOneCanBeDeleted()
+        {
+            var context = await NewSeededContext();
+            var controller = NewController(context);
+
+            await controller.RegisterProduct(new RegisterProductResource
+            { ControlTagEpc = ControlTagEpc, TagEpc = ProductEpc, Distance = 1.0f });
+            context.RackPositionsTags.Single().Created = DateTime.Now.AddMinutes(-10);
+            await context.SaveChangesAsync();
+            await controller.RegisterProduct(new RegisterProductResource
+            { ControlTagEpc = ControlTagEpc, TagEpc = ProductEpc, Distance = 1.45f });
+
+            var history = (System.Collections.Generic.List<TagRackPositionDto>)
+                ((OkObjectResult)await controller.GetTagPositionHistory(ProductEpc)).Value!;
+            history.Should().OnlyContain(h => h.Id > 0);
+
+            // Deleting the older entry leaves the newer one - history is editable row by row.
+            var older = history.Single(h => h.Distance == 1.0f);
+            (await controller.DeleteRegistration(older.Id)).Should().BeOfType<NoContentResult>();
+
+            var remaining = (System.Collections.Generic.List<TagRackPositionDto>)
+                ((OkObjectResult)await controller.GetTagPositionHistory(ProductEpc)).Value!;
+            remaining.Should().ContainSingle().Which.Distance.Should().Be(1.45f);
+        }
+
+        [Fact]
+        public async Task GetRegistrationSummary_CountsProductsOnceAndRegistrationsEveryTime()
+        {
+            // The two numbers must not be the same: re-scanning a box adds a registration but not
+            // a product, and a dashboard reporting "5 products" for one box scanned five times
+            // would misrepresent what the warehouse holds.
+            var context = await NewSeededContext();
+            context.Tags.Add(new Tag { EPC = "EPC_PRODUCT_2", CategoryId = 1 });
+            await context.SaveChangesAsync();
+            var controller = NewController(context);
+
+            await controller.RegisterProduct(new RegisterProductResource
+            { ControlTagEpc = ControlTagEpc, TagEpc = ProductEpc, Distance = 1.0f });
+            await controller.RegisterProduct(new RegisterProductResource
+            { ControlTagEpc = ControlTagEpc, TagEpc = ProductEpc, Distance = 1.1f });
+            await controller.RegisterProduct(new RegisterProductResource
+            { ControlTagEpc = ControlTagEpc, TagEpc = "EPC_PRODUCT_2", Distance = 1.2f });
+
+            var summary = (RegistrationSummaryDto)
+                ((OkObjectResult)await controller.GetRegistrationSummary()).Value!;
+
+            summary.ProductsPlaced.Should().Be(2);
+            summary.Registrations.Should().Be(3);
+        }
+
+        [Fact]
+        public async Task GetRegistrationSummary_IsZeroBeforeAnythingIsScanned()
+        {
+            var context = await NewSeededContext();
+
+            var summary = (RegistrationSummaryDto)
+                ((OkObjectResult)await NewController(context).GetRegistrationSummary()).Value!;
+
+            summary.ProductsPlaced.Should().Be(0);
+            summary.Registrations.Should().Be(0);
+        }
+
+        [Fact]
+        public async Task GetTagPositionHistory_ReturnsNotFound_ForATagNeverRegistered()
+        {
+            var context = await NewSeededContext();
+
+            var result = await NewController(context).GetTagPositionHistory("EPC_NEVER_REGISTERED");
+
+            result.Should().BeOfType<NotFoundObjectResult>();
+        }
+
+        [Fact]
         public async Task DeleteRegistration_UndoesAMisScan()
         {
             var context = await NewSeededContext();

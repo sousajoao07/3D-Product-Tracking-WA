@@ -204,12 +204,55 @@ namespace _3DTrackingProducts.Api.Controllers
             if (rackPositionTag?.RackPosition?.Rack == null)
                 return NotFound($"No rack position registered for tag: {epc}");
 
-            var position = rackPositionTag.RackPosition;
-            var rack = position.Rack;
+            return Ok(ToTagRackPositionDto(rackPositionTag));
+        }
+
+        /// <summary>
+        /// Every place this tag has ever been registered, newest first - registrations are appended
+        /// rather than replaced (see RackPositionTag), so this is the full "position over time" for a
+        /// product, not just where it is right now.
+        /// </summary>
+        [HttpGet("tags/{epc}/history")]
+        public async Task<IActionResult> GetTagPositionHistory(string epc)
+        {
+            var history = await _unitOfWork.RackPositionsTags.GetHistoryByTagEpcAsync(epc);
+
+            var entries = history
+                .Where(rpt => rpt.RackPosition?.Rack != null)
+                .Select(ToTagRackPositionDto)
+                .ToList();
+
+            if (entries.Count == 0)
+                return NotFound($"No rack position registered for tag: {epc}");
+
+            return Ok(entries);
+        }
+
+        /// <summary>
+        /// Headline numbers for the dashboard: how many products have a position on record, and how
+        /// many registrations back them. The two differ because registrations are appended rather
+        /// than replaced, so a product re-scanned five times counts once as a product and five
+        /// times as a registration.
+        /// </summary>
+        [HttpGet("tags/summary")]
+        public async Task<IActionResult> GetRegistrationSummary()
+        {
+            return Ok(new RegistrationSummaryDto
+            {
+                ProductsPlaced = await _unitOfWork.RackPositionsTags.CountDistinctTagsAsync(),
+                Registrations = await _unitOfWork.RackPositionsTags.Count()
+            });
+        }
+
+        private static TagRackPositionDto ToTagRackPositionDto(RackPositionTag rackPositionTag)
+        {
+            var position = rackPositionTag.RackPosition!;
+            var rack = position.Rack!;
             var room = rack.Room;
 
-            return Ok(new TagRackPositionDto
+            return new TagRackPositionDto
             {
+                Id = rackPositionTag.Id,
                 TagEpc = rackPositionTag.TagEpc,
                 Line = position.Line,
                 Column = position.Column,
@@ -225,7 +268,7 @@ namespace _3DTrackingProducts.Api.Controllers
                 RoomName = room?.Name,
                 RoomWidth = room?.Width ?? 0,
                 RoomLength = room?.Length ?? 0
-            });
+            };
         }
 
         private static RackPositionDto ToDto(RackPosition position) => new RackPositionDto

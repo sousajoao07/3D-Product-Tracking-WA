@@ -4,6 +4,12 @@ namespace _3DTrackingProducts.Api.Dtos
 {
     public class TagRackPositionDto
     {
+        /// <summary>
+        /// Id of the registration itself (RackPositionTag), so a single entry of a tag's position
+        /// history can be addressed - DELETE /api/rackPositions/tags/{id}.
+        /// </summary>
+        public int Id { get; set; }
+
         public string TagEpc { get; set; }
         public int Line { get; set; }
         public int Column { get; set; }
