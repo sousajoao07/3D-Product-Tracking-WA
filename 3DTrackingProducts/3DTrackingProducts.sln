@@ -3,8 +3,6 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.3.32929.385
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "3DTrackingProducts.ConsoleApp", "3DTrackingProducts.ConsoleApp\3DTrackingProducts.ConsoleApp.csproj", "{5C18ACEF-566F-4AA7-8EBF-53170A817608}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "3DTrackingProducts.Api", "3DTrackingProducts.Api\3DTrackingProducts.Api.csproj", "{5F84FE03-BC8D-47D4-9795-44DB4F9093AF}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "3DTrackingProductsTests", "3DTrackingProducts.Tests\3DTrackingProductsTests.csproj", "{1184BA00-110E-4DBE-82BF-503DAFC97906}"
@@ -20,10 +18,6 @@ Global
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
-		{5C18ACEF-566F-4AA7-8EBF-53170A817608}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{5C18ACEF-566F-4AA7-8EBF-53170A817608}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{5C18ACEF-566F-4AA7-8EBF-53170A817608}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{5C18ACEF-566F-4AA7-8EBF-53170A817608}.Release|Any CPU.Build.0 = Release|Any CPU
 		{5F84FE03-BC8D-47D4-9795-44DB4F9093AF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{5F84FE03-BC8D-47D4-9795-44DB4F9093AF}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{5F84FE03-BC8D-47D4-9795-44DB4F9093AF}.Release|Any CPU.ActiveCfg = Release|Any CPU
