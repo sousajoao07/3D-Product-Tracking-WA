@@ -2,7 +2,7 @@
   <v-data-table
     :headers="headers"
     :items="tags"
-    item-key="name"
+    item-key="epc"
     class="elevation-1"
     :search="search"
     :custom-filter="filterText"
@@ -31,10 +31,15 @@
                 <v-container>
                   <v-row>
                     <v-col cols="12" sm="6" md="4">
+                      <!-- The EPC is the primary key and what a rack position binds to: it can be
+                           typed when registering the tag, but never rewritten afterwards. -->
                       <v-text-field
                         v-model="editedTag.epc"
                         type="text"
                         label="EPC"
+                        :disabled="isEditing"
+                        :hint="isEditing ? 'The EPC identifies the physical tag and cannot be changed' : ''"
+                        persistent-hint
                         required
                       ></v-text-field>
                     </v-col>
@@ -43,25 +48,6 @@
                         v-model="editedTag.description"
                         type="text"
                         label="Description"
-                        required
-                      ></v-text-field>
-                    </v-col>
-                    <v-col cols="12" sm="6" md="4">
-                      <v-text-field
-                        v-model="editedTag.positionX"
-                        type="number"
-                        step="0.01"
-                        label="Position X"
-                        required
-                      ></v-text-field>
-                    </v-col>
-
-                    <v-col cols="12" sm="6" md="4">
-                      <v-text-field
-                        v-model="editedTag.positionY"
-                        type="number"
-                        step="0.01"
-                        label="Position Y"
                         required
                       ></v-text-field>
                     </v-col>
@@ -77,6 +63,10 @@
                       ></v-combobox>
                     </v-col>
                   </v-row>
+
+                  <v-alert v-if="formError" type="error" dense text class="mb-0">
+                    {{ formError }}
+                  </v-alert>
                 </v-container>
               </v-card-text>
 
@@ -130,23 +120,17 @@ export default {
       editedIndex: -1,
       loadingTags: true,
       tagSelected: null,
+      formError: "",
+      // The EPC the row was opened with. The form's EPC field is bound to editedTag.epc, so using
+      // that in the PUT url meant any typo there addressed a tag that does not exist (a silent 404).
+      originalEpc: "",
+      tagToDelete: null,
       editedTag: {
-        positionX: 0,
-        positionY: 0,
         description: "",
         roomId: "",
         epc: "",
       },
       defaultTag: {
-        positionX: 0,
-        positionY: 0,
-        description: "",
-        roomId: "",
-        epc: "",
-      },
-      tagResource: {
-        positionX: 0,
-        positionY: 0,
         description: "",
         roomId: "",
         epc: "",
@@ -172,6 +156,7 @@ export default {
         .then((response) => {
           console.log(response.data);
           this.tags = response.data;
+          this.loadingTags = false;
         })
         .catch((error) => {
           console.log(error);
@@ -180,51 +165,46 @@ export default {
     },
 
     createTag() {
-      console.log(this.roomSelected);
-      this.tagResource.epc = this.editedTag.epc;
-      this.tagResource.positionX = this.editedTag.positionX;
-      this.tagResource.positionY = this.editedTag.positionY;
-      this.tagResource.roomId = this.roomSelected.roomId;
-      this.tagResource.description = this.editedTag.description;
-
-      console.log(this.roomSelected);
-      api.post("/controlTag", this.tagResource)
-        .then((response) => {
-          console.log(response);
+      api.post("/controlTag", {
+          epc: this.editedTag.epc,
+          description: this.editedTag.description,
+          roomId: this.roomSelected.id,
+        })
+        .then(() => {
           this.getControlTags();
+          this.close();
         })
         .catch((error) => {
           console.log(error);
+          this.formError = this.describe(error, "Could not create the control tag.");
         });
     },
 
     editTag() {
-      this.tagResource.epc = this.editedTag.epc;
-      this.tagResource.positionX = this.editedTag.positionX;
-      this.tagResource.positionY = this.editedTag.positionY;
-      this.tagResource.roomId = this.editedTag.roomId;
-
-      api.put(
-          `/controlTag/${this.editedTag.epc}`,
-          this.tagResource
-        )
-        .then((response) => {
-          console.log(response);
+      // The room comes from the combobox, not from the row the dialog was opened with - reading
+      // editedTag.roomId sent back the value already stored, so changing the room did nothing.
+      api.put(`/controlTag/${this.originalEpc}`, {
+          epc: this.originalEpc,
+          description: this.editedTag.description,
+          roomId: this.roomSelected.id,
+        })
+        .then(() => {
           this.getControlTags();
+          this.close();
         })
         .catch((error) => {
           console.log(error);
+          this.formError = this.describe(error, "Could not update the control tag.");
         });
     },
 
     deleteTag(tag) {
-      this.editedIndex = this.tags.indexOf(tag);
-      this.editedTag = Object.assign({}, tag);
+      this.tagToDelete = Object.assign({}, tag);
       this.dialogDelete = true;
     },
 
     deleteTagConfirm() {
-      api.delete(`/controlTag/${this.editedTag.epc}`)
+      api.delete(`/controlTag/${this.tagToDelete.epc}`)
         .then((response) => {
           console.log(response);
           this.getControlTags();
@@ -237,17 +217,17 @@ export default {
 
     openDialogEditTag(tag) {
       this.editedIndex = this.tags.indexOf(tag);
-      console.log(this.editedIndex);
+      this.formError = "";
       this.editedTag = Object.assign({}, tag);
-      this.roomSelected = this.getObjectById(this.rooms, tag.roomId);
+      this.originalEpc = tag.epc;
+      this.roomSelected = this.getObjectById(this.rooms, tag.roomId) || null;
       this.dialog = true;
     },
 
     closeDelete() {
       this.dialogDelete = false;
       this.$nextTick(() => {
-        this.editedTag = Object.assign({}, this.defaultTag);
-        this.editedIndex = -1;
+        this.tagToDelete = null;
       });
     },
 
@@ -256,8 +236,15 @@ export default {
       this.dialog = false;
       this.$nextTick(() => {
         this.editedTag = Object.assign({}, this.defaultTag);
+        this.originalEpc = "";
+        this.formError = "";
         this.editedIndex = -1;
       });
+    },
+
+    describe(error, fallback) {
+      const data = error && error.response && error.response.data;
+      return typeof data === "string" && data ? data : fallback;
     },
 
     filterText(value, search) {
@@ -270,12 +257,30 @@ export default {
     },
 
     save() {
+      this.formError = "";
+
+      if (!this.editedTag.epc) {
+        this.formError = "An EPC is required.";
+        return;
+      }
+
+      if (!this.editedTag.description) {
+        this.formError = "A description is required.";
+        return;
+      }
+
+      // The room is mandatory on the entity, so a cleared combobox has to be caught here - the
+      // dialog used to close regardless and the failure was only visible in the console.
+      if (!this.roomSelected || !this.roomSelected.id) {
+        this.formError = "Pick a room before saving.";
+        return;
+      }
+
       if (this.editedIndex > -1) {
         this.editTag();
       } else {
         this.createTag();
       }
-      this.close();
     },
 
     getObjectById(array, id) {
@@ -314,18 +319,6 @@ export default {
           value: "description",
         },
         {
-          text: "Position X",
-          align: "start",
-          sortable: false,
-          value: "positionX",
-        },
-        {
-          text: "Position Y",
-          align: "start",
-          sortable: false,
-          value: "positionY",
-        },
-        {
           text: "Actions",
           align: "end",
           sortable: false,
@@ -337,12 +330,9 @@ export default {
     formTitle() {
       return this.editedIndex === -1 ? "New Tag" : "Edit Tag";
     },
-  },
-  watch: {
-    tags() {
-      if (this.tags.length > 0) {
-        this.loadingTags = false;
-      }
+
+    isEditing() {
+      return this.editedIndex > -1;
     },
   },
   mounted() {

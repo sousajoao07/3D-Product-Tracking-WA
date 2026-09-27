@@ -31,10 +31,15 @@
                 <v-container>
                   <v-row>
                     <v-col cols="12" sm="6" md="4">
+                      <!-- The EPC is the primary key and the physical tag's identity: it can be
+                           typed when registering, but never rewritten on an existing tag. -->
                       <v-text-field
                         v-model="editedTag.EPC"
                         type="text"
                         label="EPC"
+                        :disabled="isEditing"
+                        :hint="isEditing ? 'The EPC identifies the physical tag and cannot be changed' : ''"
+                        persistent-hint
                         required
                       ></v-text-field>
                     </v-col>
@@ -51,6 +56,20 @@
                       ></v-combobox>
                     </v-col>
                   </v-row>
+
+                  <v-row>
+                    <v-col cols="12">
+                      <v-text-field
+                        v-model="editedTag.Description"
+                        type="text"
+                        label="Description"
+                      ></v-text-field>
+                    </v-col>
+                  </v-row>
+
+                  <v-alert v-if="formError" type="error" dense text class="mb-0">
+                    {{ formError }}
+                  </v-alert>
                 </v-container>
               </v-card-text>
 
@@ -101,13 +120,19 @@ export default {
       editedIndex: -1,
       loadingTags: true,
       categorySelected: null,
+      formError: "",
+      // Kept separate from the editTag() method - assigning the tag being deleted onto `editTag`
+      // used to overwrite the method itself, so the pencil icon threw after the first delete.
+      tagToDelete: null,
       editedTag: {
         EPC: "",
         CategoryId: "",
+        Description: "",
       },
       defaultTag: {
         EPC: "",
         CategoryId: "",
+        Description: "",
       },
     };
   },
@@ -148,26 +173,40 @@ export default {
     createTag() {
       this.editedTag.CategoryId = this.categorySelected.id;
       api.post("/tags", this.editedTag)
-        .then((response) => {
-          console.log(response);
+        .then(() => {
           this.getTags();
-          this.closeDelete();
+          this.close();
         })
         .catch((error) => {
           console.log(error);
+          this.formError = this.describe(error, "Could not create the tag.");
+        });
+    },
+
+    updateTag() {
+      const epc = this.editedTag.EPC;
+      api.put("/tags/" + epc, {
+          categoryId: this.categorySelected.id,
+          description: this.editedTag.Description || null,
+        })
+        .then(() => {
+          this.getTags();
+          this.close();
+        })
+        .catch((error) => {
+          console.log(error);
+          this.formError = this.describe(error, "Could not update the tag.");
         });
     },
 
     deleteTag(tag) {
-      this.editedIndex = this.tags.indexOf(tag);
-      this.editTag = Object.assign({}, tag);
+      this.tagToDelete = Object.assign({}, tag);
       this.dialogDelete = true;
     },
 
     deleteTagConfirm() {
-      api.delete("/tags/" + this.editTag.epc)
-        .then((response) => {
-          console.log(response);
+      api.delete("/tags/" + this.tagToDelete.epc)
+        .then(() => {
           this.getTags();
           this.closeDelete();
         })
@@ -178,16 +217,24 @@ export default {
 
     editTag(tag) {
       this.editedIndex = this.tags.indexOf(tag);
-        console.log(this.editedIndex);
-        this.editedTag = Object.assign({}, tag);
-        this.dialog = true;
+      this.formError = "";
+      // The list rows are TagDtos (lowercase epc/category/description); the form works in the
+      // shape the API expects back, so map across rather than spreading the row in as-is.
+      this.editedTag = {
+        EPC: tag.epc,
+        CategoryId: "",
+        Description: tag.description || "",
+      };
+      // TagDto carries the category *name*, so match it back to the list to preselect the combobox.
+      this.categorySelected =
+        this.categories.find((category) => category.name === tag.category) || null;
+      this.dialog = true;
     },
 
     closeDelete() {
       this.dialogDelete = false;
       this.$nextTick(() => {
-        this.editedTag = Object.assign({}, this.defaultTag);
-        this.editedIndex = -1;
+        this.tagToDelete = null;
       });
     },
 
@@ -195,17 +242,28 @@ export default {
       this.dialog = false;
       this.$nextTick(() => {
         this.editedTag = Object.assign({}, this.defaultTag);
+        this.categorySelected = null;
+        this.formError = "";
         this.editedIndex = -1;
       });
     },
 
+    describe(error, fallback) {
+      const data = error && error.response && error.response.data;
+      return typeof data === "string" && data ? data : fallback;
+    },
+
     save() {
+      if (!this.categorySelected || !this.categorySelected.id) {
+        this.formError = "Pick a category before saving.";
+        return;
+      }
+
       if (this.editedIndex > -1) {
-        console.log("");
+        this.updateTag();
       } else {
         this.createTag();
       }
-      this.close();
     },
   },
 
@@ -242,6 +300,10 @@ export default {
 
     formTitle() {
       return this.editedIndex === -1 ? "New Tag" : "Edit Tag";
+    },
+
+    isEditing() {
+      return this.editedIndex > -1;
     },
   },
   watch: {
