@@ -250,12 +250,12 @@ namespace _3DTrackingProducts.Api.Migrations
                         {
                             Id = new Guid("466e1dc3-3ca3-442f-a8b2-a477a935bc52"),
                             AccessFailedCount = 0,
-                            ConcurrencyStamp = "bc1deaa6-7836-4a7c-b55d-2f17a5466cc7",
+                            ConcurrencyStamp = "03ba9c24-5481-406d-bf1d-0cb6a4e83029",
                             Email = "admin@email.pt",
                             EmailConfirmed = false,
                             LockoutEnabled = false,
                             NormalizedEmail = "ADMIN@EMAIL.PT",
-                            PasswordHash = "AQAAAAIAAYagAAAAEJOsJJ+N0UekbIEqVBcgCjwt0BMxJBvG5OWIEdlaiXA7OfveKJ6wvry5LlIP/KHRdw==",
+                            PasswordHash = "AQAAAAIAAYagAAAAEHc75Tb+nGCJG67PlxZ5C/fZDU+OeBzMffkkQN6vXn5pIlVZRElWyqW63Dra0zHDgQ==",
                             PhoneNumberConfirmed = false,
                             TwoFactorEnabled = false,
                             UserName = "admin@email.pt"
@@ -288,12 +288,6 @@ namespace _3DTrackingProducts.Api.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
-
-                    b.Property<double>("PositionX")
-                        .HasColumnType("float");
-
-                    b.Property<double>("PositionY")
-                        .HasColumnType("float");
 
                     b.Property<Guid>("RoomId")
                         .HasColumnType("uniqueidentifier");
@@ -524,6 +518,9 @@ namespace _3DTrackingProducts.Api.Migrations
 
                     b.Property<DateTime>("DateRegistered")
                         .HasColumnType("datetime2");
+
+                    b.Property<bool>("Deleted")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");

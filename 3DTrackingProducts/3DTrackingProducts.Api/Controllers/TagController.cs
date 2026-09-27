@@ -38,7 +38,9 @@ namespace _3DTrackingProducts.Api.Controllers
             foreach(var tag in tags)
             {
                 var category = await _unitOfWork.Category.GetByIdAsync(tag.CategoryId);
-                tagsDtos.Add(new TagDto ( tag.EPC, category.Name , tag.Description ));
+                // A tag whose category was removed still has to list - otherwise one orphaned row
+                // takes the whole page down with a 500.
+                tagsDtos.Add(new TagDto ( tag.EPC, category?.Name ?? "", tag.Description ));
             };
             return Ok(tagsDtos);
         }
@@ -138,8 +140,8 @@ namespace _3DTrackingProducts.Api.Controllers
             var newTag = _mapper.Map<TagResource, Tag>(tagResource);
 
             Tag? tag = await _unitOfWork.Tags.GetTagWithEPC(tagResource.EPC);
-            
-            if(tag != null)
+
+            if(tag != null && !tag.Deleted)
             {
                 return Conflict("Can't register tag with epc: {epc} because there's already a tag registered with that EPC");
             }
@@ -151,6 +153,21 @@ namespace _3DTrackingProducts.Api.Controllers
                 return NotFound($"No category with id: {tagResource.CategoryId} found");
             }
 
+            // The EPC belongs to a tag that was soft-deleted (see DeleteTag) - revive it instead of
+            // trying to insert a second row with the same primary key, so a retired EPC can be reused.
+            if (tag != null)
+            {
+                tag.Deleted = false;
+                tag.CategoryId = tagResource.CategoryId;
+
+                if (!await _unitOfWork.Tags.Save())
+                {
+                    return StatusCode(500, $"There was an error that prevented the service from reinstating tag: {tag}");
+                }
+
+                return CreatedAtAction(nameof(AddTag), new { epc = tag.EPC }, tag);
+            }
+
             if (!await _unitOfWork.Tags.AddTag(newTag))
             {
                 return StatusCode(500, $"There was an error that prevented the service from inserting tag: {newTag}");
@@ -159,11 +176,53 @@ namespace _3DTrackingProducts.Api.Controllers
             return CreatedAtAction(nameof(AddTag),new { epc = newTag.EPC}, newTag);
         }
 
-        //Delete endpoint to delete tag and logs associated the tag
+        /// <summary>
+        /// Updates what can change about a registered tag - its category and description. The EPC is
+        /// the primary key and the tag's physical identity, so it is taken from the route and never
+        /// rewritten; re-labelling a physical tag means deleting and registering it again.
+        /// </summary>
+        [HttpPut("{epc}")]
+        public async Task<IActionResult> UpdateTag(string epc, TagUpdateResource tagUpdateResource)
+        {
+            if (epc.IsNullOrEmpty())
+            {
+                return BadRequest($"EPC field cant be empty and must start with 'EPC'");
+            }
+
+            Tag? tag = await _unitOfWork.Tags.GetTagWithEPC(epc);
+
+            if (tag == null || tag.Deleted)
+            {
+                return NotFound($"No tag registered with epc: {epc}");
+            }
+
+            Category? category = await _unitOfWork.Category.GetByIdAsync(tagUpdateResource.CategoryId);
+
+            if (category == null)
+            {
+                return NotFound($"No category with id: {tagUpdateResource.CategoryId} found");
+            }
+
+            tag.CategoryId = tagUpdateResource.CategoryId;
+            tag.Description = tagUpdateResource.Description;
+
+            if (!await _unitOfWork.Tags.Save())
+            {
+                return StatusCode(500, $"There was an error that prevented the service from updating tag: {tag}");
+            }
+
+            return Ok(new TagDto(tag.EPC, category.Name, tag.Description));
+        }
+
+        /// <summary>
+        /// Soft delete: hides the tag from GetAllTags without touching its Logs, TagPositions or
+        /// RackPositionTag history. A hard delete used to cascade RackPositionTag away (it is FK'd to
+        /// Tag with ON DELETE CASCADE) - silently erasing exactly the location history the digital-twin
+        /// model exists to keep. AddTag revives a soft-deleted EPC instead of conflicting on it.
+        /// </summary>
         [HttpDelete("{epc}")]
         public async Task<IActionResult> DeleteTag(string epc)
         {
-            //if (epc.IsNullOrEmpty() || !epc.StartsWith("EPC"))
             if(epc.IsNullOrEmpty())
             {
                 return BadRequest($"EPC field cant be empty and must start with 'EPC'");
@@ -173,16 +232,6 @@ namespace _3DTrackingProducts.Api.Controllers
             if(tag == null)
             {
                 return NotFound("Tried to delete unregistered tag");
-            }
-
-            if(!await _unitOfWork.Logs.DeleteLogsFromTagWithEPC(epc))
-            {
-                return StatusCode(500, $"There was an error that prevented the service from deleting logs from tag: {tag}");
-            }
-
-            if(!await _unitOfWork.TagPositions.DeleteTagPositionsFromTagWithEPC(epc))
-            {
-                return StatusCode(500, $"There was an error that prevented the service from deleting recorder positions from tag: {tag}");
             }
 
             if(!await _unitOfWork.Tags.DeleteTag(epc))

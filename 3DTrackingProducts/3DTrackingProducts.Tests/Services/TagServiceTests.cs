@@ -139,6 +139,35 @@ namespace _3DTrackingProductsTests.Services
         }
 
         [Fact]
+        public async void DeleteTag_IsSoft_TheRowSurvivesFlaggedRatherThanBeingRemoved()
+        {
+            // A hard delete here would cascade away any RackPositionTag/Log referencing this EPC -
+            // see the comment on Tag.Deleted for why that history has to survive.
+            string EPC = "EPC0000001";
+            var dbContext = await GetApplicationDbContextAsync();
+            var service = new UnitOfWork(dbContext).Tags;
+
+            await service.DeleteTag(EPC);
+
+            var tag = await dbContext.Tags.FindAsync(EPC);
+            tag.Should().NotBeNull();
+            tag!.Deleted.Should().BeTrue();
+        }
+
+        [Fact]
+        public async void GetAllTags_ExcludesSoftDeletedTags()
+        {
+            string EPC = "EPC0000001";
+            var dbContext = await GetApplicationDbContextAsync();
+            var service = new UnitOfWork(dbContext).Tags;
+            await service.DeleteTag(EPC);
+
+            var result = await service.GetAllTags();
+
+            result.Should().NotContain(t => t.EPC == EPC);
+        }
+
+        [Fact]
         public async void DeleteTag_ReturnsFalse_WhenTagWithEPCDoesntExist()
         {
 

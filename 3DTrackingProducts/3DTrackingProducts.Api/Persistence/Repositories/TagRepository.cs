@@ -12,7 +12,7 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
 
         public async Task<List<Tag>> GetAllTags()
         {
-            List<Tag> tags = (List<Tag>) await GetAll();
+            List<Tag> tags = (List<Tag>) await Find(t => !t.Deleted);
             if (tags == null)
             {
                 return new List<Tag>();
@@ -24,6 +24,8 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
 
         public async Task<Tag?> GetTagWithEPC(string epc)
         {
+            // Unfiltered by Deleted on purpose: historical Logs/RackPositionTags still resolve their
+            // tag, and AddTag needs to find a soft-deleted row to revive instead of conflicting on it.
             return await SingleOrDefault(t => t.EPC == epc);
         }
 
@@ -33,9 +35,13 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
             return await Save();
         }
 
+        /// <summary>
+        /// Soft delete: flips <see cref="Tag.Deleted"/> rather than removing the row, so it stops
+        /// showing up as an active tag without touching any Log/RackPositionTag history that
+        /// references its EPC. See the field comment on Tag.Deleted for why.
+        /// </summary>
         public async Task<bool> DeleteTag(string epc)
         {
-
             Tag? tag = await GetTagWithEPC(epc);
 
             if(tag == null)
@@ -43,9 +49,8 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
                 return false;
             }
 
-            await Remove(tag);
+            tag.Deleted = true;
             return await Save();
-            
         }
 
     }

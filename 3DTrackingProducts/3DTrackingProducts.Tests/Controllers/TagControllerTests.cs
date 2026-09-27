@@ -285,6 +285,30 @@ namespace _3DTrackingProductsTests.Controllers
         }
 
         [Fact]
+        public async Task AddTag_RevivesASoftDeletedTagInsteadOfConflicting()
+        {
+            // A tag's EPC can be reused once retired - this is the read side of soft delete
+            // (TagController.DeleteTag): the row already exists with Deleted = true, so it is
+            // reinstated rather than treated as a duplicate primary key.
+            TagResource tagResource = new TagResource { EPC = "EPC_REVIVED", CategoryId = 2 };
+            Tag tagToAdd = A.Fake<Tag>();
+            Tag existingDeletedTag = new Tag { EPC = "EPC_REVIVED", CategoryId = 1, Deleted = true };
+            Category category = A.Fake<Category>();
+
+            A.CallTo(() => _mapper.Map<TagResource, Tag>(A<TagResource>._)).Returns(tagToAdd);
+            A.CallTo(() => _unitOfWork.Tags.GetTagWithEPC(A<string>._)).Returns(existingDeletedTag);
+            A.CallTo(() => _unitOfWork.Category.GetByIdAsync(A<int>._)).Returns(category);
+            A.CallTo(() => _unitOfWork.Tags.Save()).Returns(true);
+
+            var result = await _tagController.AddTag(tagResource);
+
+            result.Should().BeOfType<CreatedAtActionResult>();
+            existingDeletedTag.Deleted.Should().BeFalse();
+            existingDeletedTag.CategoryId.Should().Be(2);
+            A.CallTo(() => _unitOfWork.Tags.AddTag(A<Tag>._)).MustNotHaveHappened();
+        }
+
+        [Fact]
         public async Task AddTag_returnsNotFound_WhenCategoryDoesntExist()
         {
             TagResource tagResource = new TagResource();
@@ -322,19 +346,81 @@ namespace _3DTrackingProductsTests.Controllers
         }
 
         [Fact]
+        public async Task UpdateTag_returnsOk_AndAppliesTheChanges()
+        {
+            Tag tag = new Tag { EPC = "EPC", CategoryId = 1, Description = "old" };
+            Category category = new Category { Id = 2, Name = "Toy" };
+
+            A.CallTo(() => _unitOfWork.Tags.GetTagWithEPC(A<string>._)).Returns(tag);
+            A.CallTo(() => _unitOfWork.Category.GetByIdAsync(A<int>._)).Returns(category);
+            A.CallTo(() => _unitOfWork.Tags.Save()).Returns(true);
+
+            var result = await _tagController.UpdateTag("EPC",
+                new TagUpdateResource { CategoryId = 2, Description = "new" });
+
+            result.Should().BeOfType<OkObjectResult>();
+            tag.CategoryId.Should().Be(2);
+            tag.Description.Should().Be("new");
+        }
+
+        [Fact]
+        public async Task UpdateTag_returnsBadRequest_WhenEPCEmpty()
+        {
+            var result = await _tagController.UpdateTag("", new TagUpdateResource { CategoryId = 1 });
+
+            result.Should().BeOfType<BadRequestObjectResult>();
+        }
+
+        [Fact]
+        public async Task UpdateTag_returnsNotFound_WhenTagDoesntExist()
+        {
+            Tag? tag = null;
+
+            A.CallTo(() => _unitOfWork.Tags.GetTagWithEPC(A<string>._)).Returns(tag);
+
+            var result = await _tagController.UpdateTag("EPC", new TagUpdateResource { CategoryId = 1 });
+
+            result.Should().BeOfType<NotFoundObjectResult>();
+        }
+
+        [Fact]
+        public async Task UpdateTag_returnsNotFound_WhenTheTagWasSoftDeleted()
+        {
+            // A retired tag is not editable - it has to be registered again first (AddTag revives it).
+            Tag tag = new Tag { EPC = "EPC", CategoryId = 1, Deleted = true };
+
+            A.CallTo(() => _unitOfWork.Tags.GetTagWithEPC(A<string>._)).Returns(tag);
+
+            var result = await _tagController.UpdateTag("EPC", new TagUpdateResource { CategoryId = 1 });
+
+            result.Should().BeOfType<NotFoundObjectResult>();
+        }
+
+        [Fact]
+        public async Task UpdateTag_returnsNotFound_WhenCategoryDoesntExist()
+        {
+            Tag tag = new Tag { EPC = "EPC", CategoryId = 1 };
+            Category? category = null;
+
+            A.CallTo(() => _unitOfWork.Tags.GetTagWithEPC(A<string>._)).Returns(tag);
+            A.CallTo(() => _unitOfWork.Category.GetByIdAsync(A<int>._)).Returns(category);
+
+            var result = await _tagController.UpdateTag("EPC", new TagUpdateResource { CategoryId = 99 });
+
+            result.Should().BeOfType<NotFoundObjectResult>();
+        }
+
+        [Fact]
         public async Task DeleteTag_returnsNoContent()
         {
             string epc = "EPC";
             Tag? tag = A.Fake<Tag>();
-            Category category = A.Fake<Category>();
 
             A.CallTo(() => _unitOfWork.Tags.GetTagWithEPC(A<string>._)).Returns(tag);
-            A.CallTo(() => _unitOfWork.Logs.DeleteLogsFromTagWithEPC(epc)).Returns(true);
-            A.CallTo(() => _unitOfWork.TagPositions.DeleteTagPositionsFromTagWithEPC(epc)).Returns(true);
             A.CallTo(() => _unitOfWork.Tags.DeleteTag(A<string>._)).Returns(true);
 
             var result = await _tagController.DeleteTag(epc);
-            
+
             result.Should().BeAssignableTo<NoContentResult>();
         }
 
@@ -373,50 +459,12 @@ namespace _3DTrackingProductsTests.Controllers
         }
 
         [Fact]
-        public async Task DeleteTag_returnsStatus500_WhenDeleteLogsWasNotDone()
-        {
-            string epc = "EPC";
-            Tag? tag = A.Fake<Tag>();
-            Category category = A.Fake<Category>();
-
-            A.CallTo(() => _unitOfWork.Tags.GetTagWithEPC(A<string>._)).Returns(tag);
-            A.CallTo(() => _unitOfWork.Logs.DeleteLogsFromTagWithEPC(epc)).Returns(false);
-
-            var result = await _tagController.DeleteTag(epc);
-            var resultAction = result as ObjectResult;
-
-            resultAction.Should().NotBeNull();
-            resultAction.StatusCode.Should().Be(500);
-        }
-
-        [Fact]
-        public async Task DeleteTag_returnsStatus500_WhenDeleteTagPositionsWasNotDone()
-        {
-            string epc = "EPC";
-            Tag? tag = A.Fake<Tag>();
-            Category category = A.Fake<Category>();
-
-            A.CallTo(() => _unitOfWork.Tags.GetTagWithEPC(A<string>._)).Returns(tag);
-            A.CallTo(() => _unitOfWork.Logs.DeleteLogsFromTagWithEPC(epc)).Returns(true);
-            A.CallTo(() => _unitOfWork.TagPositions.DeleteTagPositionsFromTagWithEPC(epc)).Returns(false);
-
-            var result = await _tagController.DeleteTag(epc);
-            var resultAction = result as ObjectResult;
-
-            resultAction.Should().NotBeNull();
-            resultAction.StatusCode.Should().Be(500);
-        }
-
-        [Fact]
         public async Task DeleteTag_returnsStatus500_WhenDeleteTagWasNotDone()
         {
             string epc = "EPC";
             Tag? tag = A.Fake<Tag>();
-            Category category = A.Fake<Category>();
 
             A.CallTo(() => _unitOfWork.Tags.GetTagWithEPC(A<string>._)).Returns(tag);
-            A.CallTo(() => _unitOfWork.Logs.DeleteLogsFromTagWithEPC(epc)).Returns(true);
-            A.CallTo(() => _unitOfWork.TagPositions.DeleteTagPositionsFromTagWithEPC(epc)).Returns(true);
             A.CallTo(() => _unitOfWork.Tags.DeleteTag(A<string>._)).Returns(false);
 
             var result = await _tagController.DeleteTag(epc);
