@@ -54,8 +54,7 @@ namespace _3DTrackingProducts.Api.Controllers
 				controlTags.Add(
 					new ControlTagDto {
 						Epc = r.EPC,
-						PositionX = r.PositionX,
-						PositionY = r.PositionY,
+						Description = r.Description,
 						Room = room == null ? null : room.Name,
 						RoomId = room == null ? null : room.id
 						}
@@ -76,8 +75,7 @@ namespace _3DTrackingProducts.Api.Controllers
                 .Select(ct => new ControlTagDto
                 {
                     Epc = ct.EPC,
-                    PositionX = ct.PositionX,
-                    PositionY = ct.PositionY,
+                    Description = ct.Description,
                     RoomId = ct.RoomId
                 })
                 .ToList();
@@ -101,8 +99,7 @@ namespace _3DTrackingProducts.Api.Controllers
                     new ControlTagDto
                     {
                         Epc = r.EPC,
-                        PositionX = r.PositionX,
-                        PositionY = r.PositionY,
+                        Description = r.Description,
                         Room = room == null ? null : room.Name
                     }
                     );
@@ -114,25 +111,51 @@ namespace _3DTrackingProducts.Api.Controllers
         [HttpDelete("{epc}")]
 		public async Task<IActionResult> Delete(string epc)
 		{
-			var tag = (await _unitOfWork.ControlTag.Find(c => c.EPC == epc)).ToList()[0];
+			// Indexing the Find result blew up with an ArgumentOutOfRangeException (a 500) whenever
+			// the EPC did not exist, and the missing braces meant Save() ran either way.
+			var tag = await _unitOfWork.ControlTag.SingleOrDefault(c => c.EPC == epc);
 
-			if (tag != null)
-				await _unitOfWork.ControlTag.Remove(tag);
-				await _unitOfWork.ControlTag.Save();
+			if (tag == null)
+				return NotFound($"No control tag with epc: {epc} found");
+
+			await _unitOfWork.ControlTag.Remove(tag);
+			await _unitOfWork.ControlTag.Save();
 
 			return Ok();
 		}
 
+        /// <summary>
+        /// Edits a control tag. The EPC comes from the route and is never taken from the body: it is
+        /// the tag's identity and the key a RackPosition binds to, so it stays fixed while the
+        /// description and the room can be changed.
+        /// </summary>
         [HttpPut("{epc}")]
         public async Task<IActionResult> Update(string epc, ControlTagResource controlTagResource)
         {
-            var controlTag = _mapper.Map<ControlTagResource, ControlTag>(controlTagResource);
-			var updatedControlTag = await _unitOfWork.ControlTag.UpdateControlTagAsync(epc, controlTag);
+            if (string.IsNullOrWhiteSpace(controlTagResource.Description))
+                return BadRequest("A description is required.");
 
-			if (updatedControlTag == null)
-				return NotFound("This tag does not exist.");
-			
-            return Ok(updatedControlTag);
+            if (!Guid.TryParse(controlTagResource.RoomId, out var roomId))
+                return BadRequest("A valid roomId is required.");
+
+            var room = await _unitOfWork.Rooms.getRoomById(roomId);
+
+            if (room == null)
+                return NotFound($"No room with id: {roomId} found");
+
+            var updatedControlTag = await _unitOfWork.ControlTag.UpdateControlTagAsync(
+                epc, controlTagResource.Description, roomId);
+
+            if (updatedControlTag == null)
+                return NotFound("This tag does not exist.");
+
+            return Ok(new ControlTagDto
+            {
+                Epc = updatedControlTag.EPC,
+                Description = updatedControlTag.Description,
+                Room = room.Name,
+                RoomId = room.id
+            });
         }
 
     }

@@ -19,16 +19,21 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
             return controlTagsByRoom;
         }
 
-        public async Task<ControlTag> UpdateControlTagAsync(string epc, ControlTag controlTag)
+        /// <summary>
+        /// Updates the editable fields of a control tag. The EPC is not one of them: it is the
+        /// primary key and what a RackPosition binds to, so rewriting it would orphan the slot the
+        /// tag marks. Both the description and the room are written - the room used to be silently
+        /// dropped here, which made "edit" look broken from the web app.
+        /// </summary>
+        public async Task<ControlTag?> UpdateControlTagAsync(string epc, string description, Guid roomId)
         {
             ControlTag? controlTagInDB = await SingleOrDefault(ct => ct.EPC == epc);
             if (controlTagInDB == null)
             {
                 return null;
             }
-            controlTagInDB.PositionX = controlTag.PositionX;
-            controlTagInDB.PositionY = controlTag.PositionY;
-            controlTagInDB.Description = controlTag.Description;
+            controlTagInDB.Description = description;
+            controlTagInDB.RoomId = roomId;
             await Save();
 
             return controlTagInDB;

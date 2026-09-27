@@ -6,7 +6,7 @@ namespace _3DTrackingProducts.Api.Core.Repositories
 {
 	public interface IControlTagRepository : IRepository<ControlTag>
 	{
-        Task<ControlTag> UpdateControlTagAsync(string epc, ControlTag controlTag);
+        Task<ControlTag?> UpdateControlTagAsync(string epc, string description, Guid roomId);
         Task<List<ControlTag>> GetControlTagsByRoomAsync(Guid roomId);
     }
 }
