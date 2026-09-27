@@ -173,13 +173,11 @@ namespace _3DTrackingProductsTests.Controllers
         {
             Log log = A.Fake<Log>();
             Tag tag = A.Fake<Tag>();
-            PairAntenna pairAntenna = A.Fake<PairAntenna>();
             LogResource logResource = new LogResource();
 
             A.CallTo(() => _mapper.Map<LogResource, Log>(A<LogResource>._)).Returns(log);
 
             A.CallTo(() => _unitOfWork.Tags.GetTagWithEPC(A<string>._)).Returns(tag);
-            A.CallTo(() => _unitOfWork.PairAntennas.getPairAntennaByIPAddress(A<string>._)).Returns(pairAntenna);
             A.CallTo(() => _unitOfWork.Logs.AddLog(A<Log>._)).Returns(true);
 
             var result = await _controller.AddLog(logResource);
@@ -200,7 +198,6 @@ namespace _3DTrackingProductsTests.Controllers
             A.CallTo(() => _mapper.Map<LogResource, Log>(A<LogResource>._)).Returns(log);
 
             A.CallTo(() => _unitOfWork.Tags.GetTagWithEPC(A<string>._)).Returns(tag);
-            A.CallTo(() => _unitOfWork.PairAntennas.getPairAntennaByIPAddress(A<string>._)).Returns(A.Fake<PairAntenna>());
 
             var result = await _controller.AddLog(logResource);
 
@@ -208,35 +205,15 @@ namespace _3DTrackingProductsTests.Controllers
         }
 
         [Fact]
-        public async Task AddLog_returnsNotFound_WhenPairAntennaNotFound()
-        {
-            Log log = A.Fake<Log>();
-            Tag tag = A.Fake<Tag>();
-            PairAntenna? pairAntenna = null;
-            LogResource logResource = new LogResource();
-
-            A.CallTo(() => _mapper.Map<LogResource, Log>(A<LogResource>._)).Returns(log);
-
-            A.CallTo(() => _unitOfWork.Tags.GetTagWithEPC(A<string>._)).Returns(tag);
-            A.CallTo(() => _unitOfWork.PairAntennas.getPairAntennaByIPAddress(A<string>._)).Returns(pairAntenna);
-
-            var result = await _controller.AddLog(logResource);
-
-            result.Should().BeOfType<NotFoundObjectResult>();
-        }
-
-        [Fact]
         public async Task AddLog_returnsStatusCode500_WhenAddLogFailed()
         {
             Log log = A.Fake<Log>();
             Tag tag = A.Fake<Tag>();
-            PairAntenna pairAntenna = A.Fake<PairAntenna>();
             LogResource logResource = new LogResource();
 
             A.CallTo(() => _mapper.Map<LogResource, Log>(A<LogResource>._)).Returns(log);
 
             A.CallTo(() => _unitOfWork.Tags.GetTagWithEPC(A<string>._)).Returns(tag);
-            A.CallTo(() => _unitOfWork.PairAntennas.getPairAntennaByIPAddress(A<string>._)).Returns(pairAntenna);
             A.CallTo(() => _unitOfWork.Logs.AddLog(A<Log>._)).Returns(false);
 
             var result = await _controller.AddLog(logResource);

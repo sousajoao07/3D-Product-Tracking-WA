@@ -103,6 +103,42 @@ namespace _3DTrackingProductsTests.Services
         }
 
         [Fact]
+        public async Task GetReadingWindow_WhenSinceGiven_StartsThereInsteadOfCountingWindowSecondsBack()
+        {
+            // The product step of a scan passes the control tag's lastSeen: reads taken while the
+            // antenna still pointed at the floor must not leak into the box's reading window.
+            var context = NewContext();
+            var now = DateTime.Now;
+            var aimedAtFloorUntil = now.AddSeconds(-6);
+            context.Logs.AddRange(
+                Read("FLOOR_CONTAMINATION", 200, now.AddSeconds(-8)),
+                Read("BOX", 180, now.AddSeconds(-4)),
+                Read("BOX", 181, now.AddSeconds(-2)));
+            await context.SaveChangesAsync();
+
+            var window = await new UnitOfWork(context).Logs.GetReadingWindow(
+                windowSeconds: 10, maxAgeSeconds: 60, since: aimedAtFloorUntil);
+
+            window.Select(l => l.TagEPC).Should().OnlyContain(epc => epc == "BOX");
+        }
+
+        [Fact]
+        public async Task GetReadingWindow_WhenSinceIsOlderThanMaxAge_MaxAgeStillBounds()
+        {
+            var context = NewContext();
+            var now = DateTime.Now;
+            context.Logs.AddRange(
+                Read("STALE", 190, now.AddSeconds(-90)),
+                Read("FRESH", 190, now.AddSeconds(-3)));
+            await context.SaveChangesAsync();
+
+            var window = await new UnitOfWork(context).Logs.GetReadingWindow(
+                windowSeconds: 10, maxAgeSeconds: 60, since: now.AddSeconds(-120));
+
+            window.Should().ContainSingle().Which.TagEPC.Should().Be("FRESH");
+        }
+
+        [Fact]
         public async Task GetReadingWindow_FiltersByReaderIpWhenGiven()
         {
             var context = NewContext();

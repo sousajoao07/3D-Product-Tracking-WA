@@ -38,9 +38,22 @@ namespace _3DTrackingProducts.Api.Utils
         /// </summary>
         public static readonly (double Distance, double Rssi)[] CalibrationPoints =
         {
-            (1.0, 198.52),   // 279 readings
-            (1.5, 190.68),   // 204 readings
-            (2.0, 180.82),   // 213 readings
+            // 2026-09-17, reader TX power fixed at 17 dBm (the best of five power levels measured
+            // this session: 15 dBm 12.5% worst error, 18 dBm 0.62% then 6.02% on a second measurement,
+            // 16 dBm 2.2%, 17 dBm 0.39% over 0.5-1.5 m).
+            //
+            // Extended to 2.5 m to cover the real working range. 0.5-2.0 m alone fits excellently
+            // (0.62% worst error), but the 2.5 m point reads consistently weaker than that fit
+            // predicts (measured 190, predicted ~195) - reproduced on a repeat measurement, so this
+            // is the signal decaying faster past ~2 m, not noise. Fitting all 5 points together:
+            // referenceRssi 203.57, pathLoss 2.76, worst error 23.9% (at 2.5 m) - "Usable, but loose".
+            // DefaultToleranceMeters in TagReadingAnalyzer.cs should stay wide enough (>= 0.6 m) to
+            // still accept a correct match out at the 2.5 m end of the range.
+            (0.5, 211),
+            (1, 204),
+            (1.5, 200),
+            (2, 197),
+            (2.5, 190),
         };
 
         public const double ReferenceDistance = 1.0;    // Reference distance in meters

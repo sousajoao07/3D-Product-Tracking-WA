@@ -101,7 +101,7 @@ namespace _3DTrackingProductsTests.Services
         }
 
         [Fact]
-        public async Task AddLogs_NamesUnregisteredReaderIps_BecauseThatIsAConfigurationError()
+        public async Task AddLogs_StoresReadsFromAnyReaderIp_BecauseTheReaderIpNoLongerGatesInsertion()
         {
             var context = await NewSeededContext();
 
@@ -111,19 +111,18 @@ namespace _3DTrackingProductsTests.Services
             });
 
             var summary = ResultOf(result);
-            summary.Accepted.Should().Be(1);
-            summary.RejectedUnknownAntenna.Should().Be(1);
-            summary.UnknownAntennaIps.Should().ContainSingle().Which.Should().Be("10.9.9.9");
+            summary.Accepted.Should().Be(2);
+            context.Logs.Should().HaveCount(2);
         }
 
         [Fact]
-        public async Task AddLogs_AcceptsReadsFromTheSecondAntennaOfAPair()
+        public async Task AddLogs_StoresTheReaderIpVerbatim()
         {
             var context = await NewSeededContext();
 
-            var result = await NewController(context).AddLogs(new List<LogResource> { Read(KnownTag, 190, ip: "127.0.0.2") });
+            await NewController(context).AddLogs(new List<LogResource> { Read(KnownTag, 190, ip: "10.1.2.3") });
 
-            ResultOf(result).Accepted.Should().Be(1);
+            context.Logs.Single().IPAddress.Should().Be("10.1.2.3");
         }
 
         [Fact]

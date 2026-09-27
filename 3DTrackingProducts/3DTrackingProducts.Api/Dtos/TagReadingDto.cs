@@ -9,6 +9,13 @@ namespace _3DTrackingProducts.Api.Dtos
     {
         public string Epc { get; set; }
 
+        /// <summary>
+        /// The tag's registered description, when it has one. The analyzer works from logs, which
+        /// carry only EPCs - but an operator choosing from a list on the floor needs the product
+        /// name, not 24 hex characters that differ only in their last digits.
+        /// </summary>
+        public string? Description { get; set; }
+
         /// <summary>True when the EPC belongs to a control tag (fixed on the floor).</summary>
         public bool IsControlTag { get; set; }
 

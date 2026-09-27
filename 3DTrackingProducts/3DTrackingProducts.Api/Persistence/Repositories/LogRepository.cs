@@ -16,13 +16,7 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
 
         public async Task<List<Log>> GetAllLogs()
         {
-            List<Log> logs = (List<Log>) await GetAll();
-            if (logs == null)
-            {
-                return new List<Log>();
-            }
-
-            return logs;
+            return await _context.Logs.OrderByDescending(l => l.Timestamp).ToListAsync();
         }
 
         public async Task<Log> GetLastLog()
@@ -151,8 +145,15 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
         /// <paramref name="maxAgeSeconds"/> stops that from serving stale data: if nothing has been
         /// read for longer than that, the reader is idle or down and the result is empty rather than
         /// readings from a previous aiming position.
+        ///
+        /// <paramref name="since"/> overrides the <paramref name="windowSeconds"/> start: the product
+        /// step of a scan passes the timestamp of the last control-tag read so the window begins when
+        /// the operator stopped aiming at the floor, not a fixed number of seconds back — otherwise a
+        /// quick scan still holds reads taken while the antenna pointed down. It is still bounded by
+        /// <paramref name="maxAgeSeconds"/>, so a stale <paramref name="since"/> cannot resurrect old
+        /// readings.
         /// </summary>
-        public async Task<List<Log>> GetReadingWindow(int windowSeconds, int maxAgeSeconds, string? ipAddress = null)
+        public async Task<List<Log>> GetReadingWindow(int windowSeconds, int maxAgeSeconds, string? ipAddress = null, DateTime? since = null)
         {
             var recent = await GetLogsSince(DateTime.Now.AddSeconds(-maxAgeSeconds), ipAddress);
 
@@ -162,7 +163,7 @@ namespace _3DTrackingProducts.Api.Persistence.Repositories
             }
 
             var anchor = recent.Max(l => l.Timestamp);
-            var windowStart = anchor.AddSeconds(-windowSeconds);
+            var windowStart = since ?? anchor.AddSeconds(-windowSeconds);
 
             return recent.Where(l => l.Timestamp >= windowStart).ToList();
         }

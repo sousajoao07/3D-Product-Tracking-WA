@@ -4,8 +4,7 @@ namespace _3DTrackingProducts.Api.Dtos
 {
     /// <summary>
     /// Outcome of a batch of reads posted by the reader service. Every entry is accounted for, so
-    /// the reader can tell the difference between "nothing was stored because the tags are unknown"
-    /// and "nothing was stored because the antenna is not registered".
+    /// the reader can tell how many reads were stored and how many were dropped as unknown tags.
     /// </summary>
     public class LogBatchResultDto
     {
@@ -18,13 +17,5 @@ namespace _3DTrackingProducts.Api.Dtos
         /// whatever passes by - so these are dropped rather than treated as errors.
         /// </summary>
         public int IgnoredUnknownTag { get; set; }
-
-        /// <summary>
-        /// Reads from a reader IP that is not registered as an antenna. This is a configuration
-        /// problem, so the offending addresses are named.
-        /// </summary>
-        public int RejectedUnknownAntenna { get; set; }
-
-        public IList<string> UnknownAntennaIps { get; set; } = new List<string>();
     }
 }

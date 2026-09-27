@@ -11,6 +11,13 @@ namespace _3DTrackingProducts.Api.Resources
         public int WindowSeconds { get; set; } = 10;
 
         /// <summary>
+        /// When set, the window starts here instead of counting <see cref="WindowSeconds"/> back.
+        /// The scan flow passes the <c>lastSeen</c> of the control tag read in step 1, so the product
+        /// match only considers reads taken after the operator stopped aiming at the floor.
+        /// </summary>
+        public DateTime? Since { get; set; }
+
+        /// <summary>
         /// How long the reader may have been silent before its last reads are considered stale.
         /// Guards against matching against a previous aiming position when the reader stops posting.
         /// </summary>

@@ -83,7 +83,7 @@ namespace _3DTrackingProducts.Api.Controllers
             if (resource.WindowSeconds <= 0)
                 return BadRequest("windowSeconds must be greater than zero.");
 
-            var readings = await GetReadings(resource.WindowSeconds, resource.IpAddress, resource.MaxAgeSeconds);
+            var readings = await GetReadings(resource.WindowSeconds, resource.IpAddress, resource.MaxAgeSeconds, resource.Since);
 
             var match = TagReadingAnalyzer.MatchByLaserDistance(
                 readings.Where(r => !r.IsControlTag),
@@ -99,14 +99,45 @@ namespace _3DTrackingProducts.Api.Controllers
         /// </summary>
         private const int DefaultMaxAgeSeconds = 60;
 
-        private async Task<List<TagReadingDto>> GetReadings(int windowSeconds, string? ipAddress, int? maxAgeSeconds = null)
+        private async Task<List<TagReadingDto>> GetReadings(int windowSeconds, string? ipAddress, int? maxAgeSeconds = null, DateTime? since = null)
         {
             var logs = await _unitOfWork.Logs.GetReadingWindow(
                 windowSeconds,
                 maxAgeSeconds ?? DefaultMaxAgeSeconds,
-                ipAddress);
+                ipAddress,
+                since);
 
-            return TagReadingAnalyzer.Aggregate(logs);
+            var readings = TagReadingAnalyzer.Aggregate(logs);
+
+            await FillDescriptions(readings);
+
+            return readings;
+        }
+
+        /// <summary>
+        /// Joins each reading with the description under which the tag was registered. Kept out of
+        /// the analyzer, which knows only about logs and must stay usable offline; the registry
+        /// lookup belongs to the controller that already has the unit of work.
+        /// </summary>
+        private async Task FillDescriptions(IReadOnlyList<TagReadingDto> readings)
+        {
+            if (readings.Count == 0)
+                return;
+
+            var epcs = readings.Select(r => r.Epc).ToList();
+            var descriptions = new Dictionary<string, string?>();
+
+            foreach (var tag in await _unitOfWork.Tags.Find(t => epcs.Contains(t.EPC)))
+                descriptions[tag.EPC] = tag.Description;
+
+            foreach (var controlTag in await _unitOfWork.ControlTag.Find(ct => epcs.Contains(ct.EPC)))
+                descriptions[controlTag.EPC] = controlTag.Description;
+
+            foreach (var reading in readings)
+            {
+                if (descriptions.TryGetValue(reading.Epc, out var description))
+                    reading.Description = description;
+            }
         }
     }
 }

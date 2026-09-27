@@ -219,11 +219,19 @@ namespace _3DTrackingProductsTests.Services
         [Fact]
         public void EndToEnd_LogsToMatch_IdentifiesTheTagAtTheLaserDistance()
         {
-            // 190.68 is the calibrated RSSI for 1.5 m; 180.82 for 2 m.
+            // RSSI is derived from whatever calibration is currently live rather than hardcoded, so
+            // recalibrating (a normal, frequent event on this project) can't break this test - only
+            // the *relationship* (a tag actually at 1.5 m should out-match one at 2 m) is under test.
+            double RssiAt(double distance) =>
+                RfidDistanceCalculator.ReferenceRssi - 10 * RfidDistanceCalculator.PathLoss * Math.Log10(distance);
+
+            int near = (int)Math.Round(RssiAt(1.5));
+            int far = (int)Math.Round(RssiAt(2.0));
+
             var logs = new List<Log>
             {
-                TagLog("AT_1_5M", 190), TagLog("AT_1_5M", 191), TagLog("AT_1_5M", 190),
-                TagLog("AT_2M", 181), TagLog("AT_2M", 180), TagLog("AT_2M", 181)
+                TagLog("AT_1_5M", near), TagLog("AT_1_5M", near + 1), TagLog("AT_1_5M", near),
+                TagLog("AT_2M", far - 1), TagLog("AT_2M", far), TagLog("AT_2M", far - 1)
             };
 
             var readings = TagReadingAnalyzer.Aggregate(logs);

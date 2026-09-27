@@ -24,7 +24,7 @@ namespace _3DTrackingProducts.Api.Core.Repositories
 
         Task<List<Log>> GetLogsSince(DateTime since, string? ipAddress = null);
 
-        Task<List<Log>> GetReadingWindow(int windowSeconds, int maxAgeSeconds, string? ipAddress = null);
+        Task<List<Log>> GetReadingWindow(int windowSeconds, int maxAgeSeconds, string? ipAddress = null, DateTime? since = null);
 
         Task<bool> AddLog(Log newLog);
 
