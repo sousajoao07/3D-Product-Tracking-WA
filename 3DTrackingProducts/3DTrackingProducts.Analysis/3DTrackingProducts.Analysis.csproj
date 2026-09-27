@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <RootNamespace>_3DTrackingProducts.Analysis</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>12.0</LangVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- reuses ApplicationDbContext, TagReadingAnalyzer and RfidDistanceCalculator so the
+         numbers reported here are the numbers the running system behaves with -->
+    <ProjectReference Include="..\3DTrackingProducts.Api\3DTrackingProducts.Api.csproj" />
+    <!-- match the version EF Core 7 pulls in through the API project, so the exe has it at runtime -->
+    <PackageReference Include="System.Text.Json" Version="7.0.3" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="7.0.2" />
+  </ItemGroup>
+
+</Project>
