@@ -19,12 +19,6 @@ namespace _3DTrackingProducts.Api.Models
         [Required]
         public Guid RoomId { get; set; }
 
-        [Required]
-        public double PositionX { get; set; }
-
-        [Required]
-        public double PositionY{ get; set; }
-
         [ForeignKey("RoomId")]
         [JsonIgnore]
         public virtual Room? Room { get; set; }

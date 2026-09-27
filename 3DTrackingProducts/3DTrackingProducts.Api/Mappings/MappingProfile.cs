@@ -28,10 +28,7 @@ namespace _3DTrackingProducts.Api.Mappings
                 .ForMember(c => c.Name, opt => opt.MapFrom(cr => cr.Name));
 
             CreateMap<ControlTagResource, ControlTag>()
-                .ForMember(p => p.PositionX, opt => opt.MapFrom(pr => pr.PositionX));
-
-            CreateMap<Tag3DPosition, Position3DDto>()
-                .ForMember(c => c.RelTagX, opt => opt.MapFrom(pr => pr.RelativePosX));
+                .ForMember(ct => ct.EPC, opt => opt.MapFrom(ctr => ctr.Epc));
 
             CreateMap<RoomResource, Room>()
                 .ForMember(r => r.Name, opt => opt.MapFrom(mr => mr.Name));
