@@ -28,6 +28,10 @@ request on a device with tens of kilobytes of RAM, and would duplicate logic
 that already exists. Keeping the flow in JavaScript makes the sketch a
 rangefinder driver:
 
+Every response carries `Access-Control-Allow-Origin: *` (`server.enableCORS(true)`)
+so the web app — served from another origin — can pull a reading from
+`GET /measure` straight into its scan form instead of the operator typing it.
+
 | Route | |
 |---|---|
 | `GET /measure` | Fire the laser, return the distance in meters. `504` if it does not answer |
@@ -51,6 +55,16 @@ first reading and the operator aims the next one blind.
 The module is always woken and lit *for* the reading regardless — that is
 required to get an answer at all — so the toggle governs what happens between
 readings, not during them.
+
+## Dark mode
+
+The page follows the phone's `prefers-color-scheme` on its own — every colour is
+a CSS variable with a dark palette behind a media query, so a phone set to dark
+serves a dark page with no code running. The header carries a **Dark / Light**
+toggle for when the operator wants the other one anyway (a bright aisle, a dim
+storeroom); that choice is written to `localStorage` and re-applied before the
+first paint on the next visit, so it does not flash the wrong theme. It lives on
+the device's browser, not the ESP8266 — each phone remembers its own.
 
 ## The beeper
 

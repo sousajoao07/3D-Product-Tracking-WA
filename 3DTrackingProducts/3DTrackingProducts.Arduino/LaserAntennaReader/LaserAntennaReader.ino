@@ -63,57 +63,94 @@ const char index_html[] PROGMEM = R"rawliteral(
   <title>Scan Product</title>
   <link rel="icon" href="data:,">
   <style>
-    :root { --ink:#195B6A; --accent:#5CE1E6; --line:#d8dee0; }
+    :root {
+      --ink:#195B6A; --accent:#5CE1E6; --on-accent:#12454f; --line:#d8dee0;
+      --bg:#fff; --fg:#222; --panel:#f4f7f8; --panel-2:#eceff0;
+      --muted:#5a6a6f; --rule:#eef2f3; --btn-fg:#fff; --btn-off:#9fb0b5;
+      --go:#2e7d32; --sel:#f0fbfc; --laser-bg:rgba(255,255,255,.45); --dot:#9aa;
+      --err-bg:#fdecec; --err-fg:#a33; --warn-bg:#fff5e0; --warn-fg:#8a5a00;
+      --ok-bg:#e8f5e9; --ok-fg:#2e7d32;
+    }
+    /* Dark palette: follows the device setting, and the header button
+       forces one via data-theme (which the :not() lets win). */
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --ink:#5CE1E6; --accent:#0d2c33; --on-accent:#d7f7f9; --line:#33414a;
+        --bg:#12181b; --fg:#e7edef; --panel:#1b2429; --panel-2:#26323a;
+        --muted:#9db0b6; --rule:#26323a; --btn-fg:#0b1417; --btn-off:#3c4a52;
+        --go:#3fa246; --sel:#10313a; --laser-bg:rgba(255,255,255,.12); --dot:#6b7a80;
+        --err-bg:#3a1f1f; --err-fg:#f2a6a6; --warn-bg:#3a2f14; --warn-fg:#f0cf8a;
+        --ok-bg:#16301a; --ok-fg:#9fe0a6;
+      }
+    }
+    :root[data-theme="dark"] {
+      --ink:#5CE1E6; --accent:#0d2c33; --on-accent:#d7f7f9; --line:#33414a;
+      --bg:#12181b; --fg:#e7edef; --panel:#1b2429; --panel-2:#26323a;
+      --muted:#9db0b6; --rule:#26323a; --btn-fg:#0b1417; --btn-off:#3c4a52;
+      --go:#3fa246; --sel:#10313a; --laser-bg:rgba(255,255,255,.12); --dot:#6b7a80;
+      --err-bg:#3a1f1f; --err-fg:#f2a6a6; --warn-bg:#3a2f14; --warn-fg:#f0cf8a;
+      --ok-bg:#16301a; --ok-fg:#9fe0a6;
+    }
     * { box-sizing: border-box; }
-    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,sans-serif; color:#222; }
-    header { background:var(--accent); color:var(--ink); padding:14px 16px;
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,sans-serif;
+           background:var(--bg); color:var(--fg); }
+    header { background:var(--accent); color:var(--on-accent); padding:14px 16px;
              display:flex; justify-content:space-between; align-items:center; gap:16px; }
     header b { font-size:1.05rem; }
     header span { font-size:.75rem; opacity:.8; }
     main { padding:12px; max-width:640px; margin:0 auto; }
     .step { border:1px solid var(--line); border-radius:10px; margin-bottom:12px; overflow:hidden; }
-    .step > h2 { margin:0; padding:12px 14px; font-size:.95rem; background:#f4f7f8;
+    .step > h2 { margin:0; padding:12px 14px; font-size:.95rem; background:var(--panel);
                  border-bottom:1px solid var(--line); display:flex; gap:8px; align-items:center; }
-    .num { background:var(--ink); color:#fff; width:22px; height:22px; border-radius:50%;
+    .num { background:var(--ink); color:var(--btn-fg); width:22px; height:22px; border-radius:50%;
            display:inline-flex; align-items:center; justify-content:center; font-size:.8rem; flex:none; }
-    .step.done > h2 .num { background:#2e7d32; }
+    .step.done > h2 .num { background:var(--go); color:#fff; }
     .body { padding:14px; }
-    .hint { margin:0 0 12px; font-size:.85rem; color:#5a6a6f; }
+    .hint { margin:0 0 12px; font-size:.85rem; color:var(--muted); }
     button { width:100%; padding:16px; font-size:1rem; border:0; border-radius:8px;
-             background:var(--ink); color:#fff; cursor:pointer; }
-    button:disabled { background:#9fb0b5; cursor:not-allowed; }
-    button.ghost { background:#eceff0; color:var(--ink); padding:11px; font-size:.9rem; }
-    button.go { background:#2e7d32; }
+             background:var(--ink); color:var(--btn-fg); cursor:pointer; }
+    button:disabled { background:var(--btn-off); cursor:not-allowed; }
+    button.ghost { background:var(--panel-2); color:var(--ink); padding:11px; font-size:.9rem; }
+    button.go { background:var(--go); color:#fff; }
     .row { display:flex; gap:8px; align-items:flex-end; }
     .row > * { flex:1; }
     .row > button { flex:0 0 42%; }
-    label { display:block; font-size:.75rem; color:#5a6a6f; margin-bottom:4px; }
-    input { width:100%; padding:14px; font-size:1.05rem; border:1px solid var(--line); border-radius:8px; }
+    label { display:block; font-size:.75rem; color:var(--muted); margin-bottom:4px; }
+    input { width:100%; padding:14px; font-size:1.05rem; border:1px solid var(--line);
+            border-radius:8px; background:var(--bg); color:var(--fg); }
     .card { border:1px solid var(--line); border-radius:8px; padding:12px; margin-top:12px; }
     .card .big { font-size:1.2rem; font-weight:600; }
-    .card .sub { color:#5a6a6f; font-size:.85rem; margin-top:2px; }
-    .epc { font-family:ui-monospace,monospace; font-size:.72rem; color:#5a6a6f; word-break:break-all; }
+    .card .sub { color:var(--muted); font-size:.85rem; margin-top:2px; }
+    .epc { font-family:ui-monospace,monospace; font-size:.72rem; color:var(--muted); word-break:break-all; }
     .msg { padding:10px 12px; border-radius:8px; font-size:.85rem; margin-top:12px; }
-    .err { background:#fdecec; color:#a33; }
-    .warn { background:#fff5e0; color:#8a5a00; }
-    .ok { background:#e8f5e9; color:#2e7d32; }
+    .err { background:var(--err-bg); color:var(--err-fg); }
+    .warn { background:var(--warn-bg); color:var(--warn-fg); }
+    .ok { background:var(--ok-bg); color:var(--ok-fg); }
     ul { list-style:none; padding:0; margin:12px 0 0; }
     li { border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:6px; cursor:pointer; }
-    li.sel { border-color:var(--ink); background:#f0fbfc; }
-    li .tag { float:right; font-size:.7rem; background:var(--ink); color:#fff; padding:1px 7px; border-radius:9px; }
+    li.sel { border-color:var(--ink); background:var(--sel); }
+    li .tag { float:right; font-size:.7rem; background:var(--ink); color:var(--btn-fg); padding:1px 7px; border-radius:9px; }
     table { width:100%; border-collapse:collapse; font-size:.9rem; }
-    td { padding:6px 0; border-bottom:1px solid #eef2f3; }
-    td:first-child { color:#5a6a6f; width:38%; }
+    td { padding:6px 0; border-bottom:1px solid var(--rule); }
+    td:first-child { color:var(--muted); width:38%; }
     .hidden { display:none; }
-    /* width:auto undoes the full-width rule above, which would otherwise
-       stretch this button across the header and shove it against the title. */
-    .laser { display:flex; align-items:center; gap:7px; cursor:pointer;
-             width:auto; flex:none; white-space:nowrap;
-             background:rgba(255,255,255,.45); border:0; border-radius:16px;
-             padding:6px 11px; font-size:.78rem; color:var(--ink); }
-    .dot { width:10px; height:10px; border-radius:50%; background:#9aa; flex:none; }
+    .tools { display:flex; gap:7px; align-items:center; flex:none; }
+    /* width:auto undoes the full-width button rule, which would otherwise
+       stretch these across the header and shove them against the title. */
+    .chip { width:auto; flex:none; white-space:nowrap; border:0; border-radius:16px;
+            padding:6px 11px; font-size:.78rem; cursor:pointer;
+            background:var(--laser-bg); color:var(--on-accent); }
+    .laser { display:flex; align-items:center; gap:7px; }
+    .dot { width:10px; height:10px; border-radius:50%; background:var(--dot); flex:none; }
     .laser.on .dot { background:#e53935; box-shadow:0 0 6px #e53935; }
   </style>
+  <script>
+    // Apply a saved theme override before first paint so there is no flash.
+    try {
+      var savedTheme = localStorage.getItem('theme');
+      if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
+    } catch (e) {}
+  </script>
 </head>
 <body>
 <header>
@@ -121,9 +158,14 @@ const char index_html[] PROGMEM = R"rawliteral(
     <b>Scan Product</b>
     <div><span id="api" style="font-size:.7rem; opacity:.75"></span></div>
   </div>
-  <button class="laser on" id="laserBtn" onclick="toggleLaser()">
-    <i class="dot"></i><span id="laserTxt">Aim on</span>
-  </button>
+  <div class="tools">
+    <button class="chip" id="themeBtn" onclick="toggleTheme()">
+      <span id="themeTxt">Dark</span>
+    </button>
+    <button class="chip laser on" id="laserBtn" onclick="toggleLaser()">
+      <i class="dot"></i><span id="laserTxt">Aim on</span>
+    </button>
+  </div>
 </header>
 <main>
 
@@ -173,6 +215,7 @@ const char index_html[] PROGMEM = R"rawliteral(
 <script>
 var API = "";
 var position = null;      // the rack slot resolved from the control tag
+var ctlLastSeen = null;   // when the control tag was last heard; the product window starts there
 var candidates = [];      // every tag heard, best match first
 var picked = -1;          // which candidate the operator settled on
 var lastId = null;        // registration id, so a mis-scan can be undone
@@ -210,10 +253,12 @@ async function readControlTag() {
   msg('ctlMsg', '', '');
   el('ctlCard').classList.add('hidden');
   position = null;
+  ctlLastSeen = null;
 
   try {
     var reading = await call('/api/readings/controlTags/strongest?windowSeconds=5');
     position = await call('/api/rackPositions/controlTags/' + encodeURIComponent(reading.epc));
+    ctlLastSeen = reading.lastSeen;
 
     el('ctlRack').textContent = position.rack.name;
     el('ctlSlot').textContent = 'Line ' + position.line + ' · Column ' + position.column
@@ -259,7 +304,7 @@ async function identify() {
     var result = await call('/api/readings/match', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ laserDistance: distance, windowSeconds: 5 })
+      body: JSON.stringify({ laserDistance: distance, windowSeconds: 5, since: ctlLastSeen || undefined })
     });
 
     candidates = result.candidates || [];
@@ -354,13 +399,15 @@ async function undo() {
 }
 
 // Several boxes usually go into the same slot, so the position is kept and
-// only the product is cleared.
+// only the product is cleared. The step 1 timestamp goes too: from here the
+// antenna only points at boxes, so there is no floor read to exclude.
 function nextProduct() {
   el('dist').value = '';
   el('cands').innerHTML = '';
   el('summary').innerHTML = '';
   candidates = [];
   picked = -1;
+  ctlLastSeen = null;
   el('s2').classList.remove('done');
   msg('idMsg', '', '');
 }
@@ -379,7 +426,7 @@ function resetAll() {
 var laserOn = true;
 
 function paintLaser() {
-  el('laserBtn').className = 'laser' + (laserOn ? ' on' : '');
+  el('laserBtn').className = 'chip laser' + (laserOn ? ' on' : '');
   el('laserTxt').textContent = laserOn ? 'Aim on' : 'Aim off';
 }
 
@@ -394,6 +441,26 @@ async function toggleLaser() {
   }
   paintLaser();
 }
+
+// Dark mode follows the device setting until the operator picks one here;
+// that choice is then remembered on the device.
+function themeNow() {
+  return document.documentElement.getAttribute('data-theme')
+    || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+}
+
+function paintTheme() {
+  el('themeTxt').textContent = themeNow() === 'dark' ? 'Light' : 'Dark';
+}
+
+function toggleTheme() {
+  var next = themeNow() === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem('theme', next); } catch (e) {}
+  paintTheme();
+}
+
+paintTheme();
 
 // The API address is configured on the device, not baked into this page.
 fetch('/config')
@@ -790,6 +857,10 @@ void setup() {
 
   Serial1.write(LASER_ON);
   delay(CMD_SETTLE_MS);
+
+  // The web app (served from another origin) calls GET /measure to pull the laser
+  // reading straight into its scan form, so the browser needs the CORS header.
+  server.enableCORS(true);
 
   server.on("/", handleRoot);
   server.on("/config", handleConfig);
